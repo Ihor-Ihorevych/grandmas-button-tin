@@ -488,6 +488,7 @@ const LANGS = {
     labels: { color: ['red', 'blue', 'green', 'yellow', 'cream'], holes: ['2 holes', '4 holes'],
               size: ['small', 'medium', 'large'], material: ['plastic', 'metal', 'wood'] },
     wrongJar: 'Not this jar.',
+    keptInfo: (n, m, t) => `keepsake ${n} of ${m} · tin ${t}`,
     hintMode: 'Rub the dust off if you like. Then drag it to the jar with the matching label.',
     whole: g => `The ${g.name} is whole again.`,
     short: g => `${g.en}, one button short`, mended: g => `${g.en}, mended`,
@@ -500,7 +501,7 @@ const LANGS = {
       'It may be dusty. Rub it with your finger or the pointer to clean it. You don\'t have to: pull the button off its spot and it goes into a jar dusty.',
       'Drag the button to a jar. In the "as you like" mode there are four jars, any button fits any of them and nothing is ever wrong.',
       'The Mode button in the menu switches to sorting by colour (five jars), by holes (two), by size (three) or by material (three). The jars are then labelled, and a button only goes into its own jar; a wrong one simply slides back. Material shows in the shine: plastic has a soft spot of light, metal a sharp bright streak, wood is matt with grain, and each clicks differently. Changing the mode re-sorts what is already in the jars.',
-      'Now and then the tin gives up a keepsake instead of a button. ' + TAP + ' to keep it. There are five in every tin.',
+      'Now and then the tin gives up a keepsake instead of a button. ' + TAP + ' to keep it. There are five in every tin. ' + TAP + ' a kept one to read about it again.',
       'The garment in the corner is one button short. The missing button is somewhere in the last third of the tin and looks like its two neighbours. Drag any button onto the garment to compare: only the real one stays. It cannot go into a jar.',
       'Then sew it on: ' + TAP.toLowerCase() + ' the holes one after another. Six stitches and it is done.',
       'When the tin is empty, a new one arrives with a new garment to mend. The game never ends: no score, no timer, no way to lose.',
@@ -523,6 +524,7 @@ const LANGS = {
     labels: { color: ['красные', 'синие', 'зелёные', 'жёлтые', 'светлые'], holes: ['2 дырочки', '4 дырочки'],
               size: ['маленькие', 'средние', 'большие'], material: ['пластик', 'металл', 'дерево'] },
     wrongJar: 'Не та банка.',
+    keptInfo: (n, m, t) => `вещица ${n} из ${m} · жестянка ${t}`,
     hintMode: 'Сотрите пыль, если хочется. Потом перетащите пуговицу в банку с подходящей подписью.',
     whole: g => g.ru[0],
     short: g => g.ru[1] + ', не хватает пуговицы', mended: g => g.ru[1] + ', починено',
@@ -535,7 +537,7 @@ const LANGS = {
       'Пуговица может быть в пыли. Потрите её пальцем или курсором, чтобы очистить. Это необязательно: потяните пуговицу с места, и она отправится в банку пыльной.',
       'Перетащите пуговицу в банку. В режиме «как хочется» банок четыре, любая пуговица подходит к любой, и ошибок не бывает.',
       'Кнопка «Режим» в меню включает сортировку по цвету (пять банок), по дырочкам (две), по размеру (три) или по материалу (три). Банки тогда подписаны, и пуговица ложится только в свою; чужая просто вернётся на стол. Материал виден по блеску: у пластика мягкое пятнышко света, у металла резкий яркий блик, дерево матовое и с прожилками, и звучат они по-разному. При смене режима уже разобранные пуговицы сами раскладываются по новым банкам.',
-      'Иногда вместо пуговицы попадается памятная вещица. Нажмите, чтобы сохранить её. В каждой жестянке их пять.',
+      'Иногда вместо пуговицы попадается памятная вещица. Нажмите, чтобы сохранить её. В каждой жестянке их пять. Нажмите на сохранённую вещицу, чтобы снова прочитать о ней.',
       'На одежде в углу не хватает одной пуговицы. Она лежит где-то в последней трети жестянки и выглядит как две соседние. Перетащите любую пуговицу на одежду, чтобы сравнить: останется только настоящая. В банку её положить нельзя.',
       'Потом пуговицу нужно пришить: нажимайте на дырочки по очереди. Шесть стежков, и готово.',
       'Когда жестянка опустеет, появится новая, а с ней новая вещь для починки. Игра не кончается: нет ни очков, ни таймера, ни проигрыша.',
@@ -753,7 +755,20 @@ function setup() {
 }
 const keptCount = () => KEEP_POS.filter(p => p < S.next && !(cur && cur.idx === p)).length;
 const remaining = () => TOTAL - S.next;
-function say(text, sec) { caption.text = text; caption.t = sec || 4; }
+function say(text, sec) { caption.text = text; caption.sub = ''; caption.sel = -1; caption.t = sec || 4; }
+// kept keepsakes on the shelf can be tapped to read them again
+const shelfSpot = n => ({ x: SHELF.x + n * SHELF.dx, y: SHELF.y + n * SHELF.dy });
+function shelfHit(p) {
+  for (let n = keptCount() - 1; n >= 0; n--) if (dist(p, shelfSpot(n)) < 42) return n;
+  return -1;
+}
+function showKept(n) {
+  const it = pile.items[KEEP_POS[n]];
+  say(L.keep(it.k), 8);
+  caption.sub = L.keptInfo(n + 1, KEEP_POS.length, S.tin);
+  caption.sel = n;
+  chime();
+}
 
 // ---------------------------------------------------------------- play actions
 function drawNext() {
@@ -1003,6 +1018,10 @@ cv.addEventListener('pointerdown', e => {
   ptr.x = p.x; ptr.y = p.y;
   if (fx.fade > 0.5) return;
   if (phase === 'sew') { sewClick(p); return; }
+  if (!cur || (cur.state === 'idle' && cur.item.t !== 'keep')) {
+    const kn = shelfHit(p);
+    if (kn >= 0) { showKept(kn); return; }
+  }
   if (cur) {
     if (cur.state !== 'idle') return;
     if (cur.item.t === 'keep') { keepIt(); return; }
@@ -1227,7 +1246,13 @@ function drawPlayDynamic(g) {
   }
   if (caption.t > 0 && !(cur && cur.item.t === 'keep' && cur.state === 'idle')) {
     g.globalAlpha = Math.min(1, caption.t / 0.6);
-    text(g, caption.text, CX, CY + 225, 26, '#f6ecd6', 'italic', capW());
+    const hgt = text(g, caption.text, CX, CY + 225, 26, '#f6ecd6', 'italic', capW());
+    if (caption.sub) text(g, caption.sub, CX, CY + 225 + hgt + 4, 18, 'rgba(246,236,214,.6)');
+    if (caption.sel >= 0 && caption.sel < keptCount()) {
+      const q = shelfSpot(caption.sel);
+      g.strokeStyle = 'rgba(255,240,200,.85)'; g.lineWidth = 3;
+      g.beginPath(); g.arc(q.x, q.y, 36, 0, TAU); g.stroke();
+    }
     g.globalAlpha = 1;
   }
 }
@@ -1324,7 +1349,7 @@ if (!S) S = freshState();
 setup();
 resize();
 openMenu();
-window.__tin = () => ({ S, cur, phase, pile, stitches });
+window.__tin = () => ({ S, cur, phase, pile, stitches, caption });
 requestAnimationFrame(frame);
 })();
 </script>
