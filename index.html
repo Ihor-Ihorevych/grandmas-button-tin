@@ -60,6 +60,14 @@
   .pink li { margin-bottom: 9px; }
   #rules .card { width: min(580px, 92vw); padding: 26px 30px 18px; }
 
+  .overlay { animation: ovIn .3s ease both; }
+  .pink .card { animation: cardIn .42s cubic-bezier(.2, .9, .3, 1.15) both; }
+  @keyframes ovIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes cardIn { from { opacity: 0; transform: translateY(18px) scale(.96); } to { opacity: 1; transform: none; } }
+  button { transition: transform .12s ease, background-color .2s ease; }
+  button:active { transform: scale(.96); }
+  @media (prefers-reduced-motion: reduce) { .overlay, .pink .card { animation: none; } }
+
   /* ---------- quiet ending ---------- */
   #end { background: rgba(28, 19, 15, .86); color: #eadfc9; animation: fade 2.2s ease; }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
@@ -270,6 +278,7 @@ const $ = id => document.getElementById(id);
 const show = (el, on) => el.classList.toggle('hidden', !on);
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 const easeOut = u => 1 - Math.pow(1 - u, 3);
+const easeOutBack = u => 1 + 2.2 * Math.pow(u - 1, 3) + 1.2 * Math.pow(u - 1, 2);   // lands with a small overshoot
 
 function mulberry32(a) {
   return function () {
@@ -666,10 +675,17 @@ function stitchSound() { if (AC && settings.sfx > 0) { tone(520, 'sine', 0.08, 0
 
 // ---------------------------------------------------------------- tweens
 const tweens = [];
-function tween(o, to, dur, done) {
+const ripples = [], xfade = { a: 0 };
+let wantXfade = false;
+function ripple(x, y, R) {
+  const r = { x, y, r: R * 0.55, a: 0.55 };
+  ripples.push(r);
+  tween(r, { r: R + 18, a: 0 }, 0.55, () => ripples.splice(ripples.indexOf(r), 1));
+}
+function tween(o, to, dur, done, ease) {
   const from = {};
   for (const k in to) from[k] = o[k];
-  tweens.push({ o, from, to, dur, t: 0, done });
+  tweens.push({ o, from, to, dur, t: 0, done, ease });
 }
 function after(sec, fn) { tween({ a: 0 }, { a: 1 }, sec, fn); }
 function killTweens(o) { for (let i = tweens.length - 1; i >= 0; i--) if (tweens[i].o === o) tweens.splice(i, 1); }
@@ -677,7 +693,7 @@ function stepTweens(dt) {
   for (let i = tweens.length - 1; i >= 0; i--) {
     const w = tweens[i];
     w.t += dt;
-    const u = Math.min(1, w.t / w.dur), e = easeOut(u);
+    const u = Math.min(1, w.t / w.dur), e = (w.ease || easeOut)(u);
     for (const k in w.to) w.o[k] = w.from[k] + (w.to[k] - w.from[k]) * e;
     if (u >= 1) { tweens.splice(tweens.indexOf(w), 1); if (w.done) w.done(); }
   }
@@ -750,18 +766,18 @@ function setup() {
   if (S.next >= TOTAL && !S.cur && S.sewn) rollTin();   // closed on an empty tin
   if (S.jars.length !== MODES[S.mode].n) regroupJars();
   else { jarN = S.jars.length; layoutJars(); }
-  tweens.length = 0;
+  tweens.length = 0; ripples.length = 0; xfade.a = 0;
   cur = null; fx.fade = 0; caption.t = 0; rolling = false;
   stitches = []; lastHole = -1; sewLocked = false;
   phase = (S.placed && !S.sewn) ? 'sew' : 'play';
   if (S.cur && S.next > 0 && phase === 'play') {
     const it = pile.items[S.next - 1];
-    cur = { idx: S.next - 1, item: it, x: CX, y: CY, R: bigR(it), rot: 0.15, dust: S.cur.dust || 0, state: 'idle' };
+    cur = { idx: S.next - 1, item: it, x: CX, y: CY, R: bigR(it), rot: 0.15, dust: S.cur.dust || 0, state: 'idle', tilt: 0 };
   }
 }
 const keptCount = () => KEEP_POS.filter(p => p < S.next && !(cur && cur.idx === p)).length;
 const remaining = () => TOTAL - S.next;
-function say(text, sec) { caption.text = text; caption.sub = ''; caption.sel = -1; caption.t = sec || 4; }
+function say(text, sec) { caption.text = text; caption.sub = ''; caption.sel = -1; caption.t = caption.t0 = sec || 4; }
 // kept keepsakes on the shelf can be tapped to read them again
 const shelfSpot = n => ({ x: SHELF.x + n * SHELF.dx, y: SHELF.y + n * SHELF.dy });
 function shelfHit(p) {
@@ -783,8 +799,9 @@ function drawNext() {
   let dust = 0;
   if (it.t === 'coat') dust = 1;
   else if (it.t === 'btn' && Math.random() < 0.75) dust = 0.5 + Math.random() * 0.5;
-  const c = cur = { idx, item: it, x: TIN.x + p.x, y: TIN.y + p.y, R: pileR(it), rot: p.rot, dust, state: 'anim' };
-  tween(c, { x: CX, y: CY, R: bigR(it), rot: (Math.random() - 0.5) * 0.6 }, 0.55, () => {
+  const c = cur = { idx, item: it, x: TIN.x + p.x, y: TIN.y + p.y, R: pileR(it), rot: p.rot, dust, state: 'anim', tilt: 0 };
+  tween(c, { R: bigR(it) }, 0.62, null, easeOutBack);   // pops up to size
+  tween(c, { x: CX, y: CY, rot: (Math.random() - 0.5) * 0.6 }, 0.55, () => {
     c.state = 'idle';
     if (it.t === 'keep') chime();
     else if (idx === 0) say(MODES[S.mode].key ? L.hintMode : L.hint, 8);
@@ -809,14 +826,14 @@ function startDrag(p) {
   if (touching) grab ={ x: 0, y: dragR(cur.item) + 45 };   // hold the button above the fingertip
   killTweens(cur);
   tween(cur, { R: dragR(cur.item) }, 0.15);
-  cur.x = p.x - grab.x; cur.y = p.y - grab.y;
+  cur.tx = p.x - grab.x; cur.ty = p.y - grab.y;
 }
 
 function goHome() {
   const c = cur;
   c.state = 'anim';
   killTweens(c);
-  tween(c, { x: CX, y: CY, R: bigR(c.item) }, 0.35, () => { c.state = 'idle'; });
+  tween(c, { x: CX, y: CY, R: bigR(c.item), tilt: 0 }, 0.45, () => { c.state = 'idle'; }, easeOutBack);
 }
 
 const overCoat = p => p.x > COAT.x - 20 && p.x < COAT.x + COAT.w + 20 && p.y < COAT.y + COAT.h + 20;
@@ -827,8 +844,9 @@ function drop() {
   c.state = 'anim';
   killTweens(c);
 
-  if (overCoat(c)) {
-    tween(c, { x: COAT.bx, y: COAT.by[1], R: COAT.br * sizeOf(it), rot: 0 }, 0.3, () => {
+  const at = { x: c.tx, y: c.ty };   // where the pointer holds it, not where it has glided to
+  if (overCoat(at)) {
+    tween(c, { x: COAT.bx, y: COAT.by[1], R: COAT.br * sizeOf(it), rot: 0, tilt: 0 }, 0.34, () => {
       if (it.t === 'coat') {
         S.placed = true; cur = null; save();
         clickSound(1, 1);
@@ -842,17 +860,18 @@ function drop() {
     return;
   }
 
-  const j = overJar(c);
+  const j = overJar(at);
   if (j >= 0) {
     if (it.t === 'coat') { say(L.noJar, 4); goHome(); return; }
     const key = MODES[S.mode].key;
     if (key && it[key] !== j) { say(L.wrongJar, 3); goHome(); return; }
     const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * (JR - 32);
     const tx = Math.round(Math.cos(a) * d), ty = Math.round(Math.sin(a) * d);
-    tween(c, { x: JARS[j].x + tx, y: JARS[j].y + ty, R: jarR(it), rot: c.rot + (Math.random() - 0.5) * 3 }, 0.3, () => {
+    tween(c, { x: JARS[j].x + tx, y: JARS[j].y + ty, R: jarR(it), rot: c.rot + (Math.random() - 0.5) * 3, tilt: 0 }, 0.34, () => {
       S.jars[j].push({ t: 'btn', c: it.c, s: it.s, h: it.h, m: it.m, x: tx, y: ty, r: +c.rot.toFixed(2), d: +c.dust.toFixed(2) });
       if (S.jars[j].length > JAR_KEEP) S.jars[j].shift();
       S.sorted++;
+      ripple(JARS[j].x, JARS[j].y, JR);
       cur = null;
       clickSound(matOf(it), sizeOf(it));
       save();
@@ -889,7 +908,7 @@ function sewClick(p) {
   let h = -1, best = Infinity;
   pts.forEach(([x, y], i) => { const d = Math.hypot(p.x - SEW.x - x, p.y - SEW.y - y); if (d < best) { best = d; h = i; } });
   if (h < 0 || h === lastHole) return;
-  if (lastHole >= 0) stitches.push([lastHole, h]);
+  if (lastHole >= 0) { const sti = [lastHole, h]; sti.p = 0; stitches.push(sti); tween(sti, { p: 1 }, 0.3); }
   lastHole = h;
   stitchSound();
   if (stitches.length >= STITCHES) {
@@ -950,6 +969,7 @@ $('bBack').addEventListener('click', () => show(elRules, false));
 // the mode button lives on the table, next to the jars
 function cycleMode() {
   S.mode = MODE_ORDER[(MODE_ORDER.indexOf(S.mode) + 1) % MODE_ORDER.length];
+  wantXfade = true;
   regroupJars();
   say(L.mode + ': ' + L.modes[S.mode], 2.5);
   clickSound(0, 1, 0.6);
@@ -986,6 +1006,7 @@ const cv = $('game'), ctx = cv.getContext('2d', { alpha: false });
 const layer = document.createElement('canvas'), lctx = layer.getContext('2d', { alpha: false });
 let dirty = true, lastSig = '', frameNo = 0;
 const PIXEL_BUDGET = 2.4e6;
+const prev = document.createElement('canvas'), pctx = prev.getContext('2d', { alpha: false });
 let scale = 1, offX = 0, offY = 0, dpr = 1;
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -999,7 +1020,8 @@ function resize() {
     }
   }
   if (cw * ch * dpr * dpr > PIXEL_BUDGET) dpr = Math.max(1, Math.sqrt(PIXEL_BUDGET / (cw * ch)));
-  cv.width = layer.width = Math.round(cw * dpr); cv.height = layer.height = Math.round(ch * dpr);
+  cv.width = layer.width = prev.width = Math.round(cw * dpr); cv.height = layer.height = prev.height = Math.round(ch * dpr);
+  xfade.a = 0;
   dirty = true;
   scale = Math.min(cw / W, ch / H);
   offX = (cw - W * scale) / 2; offY = (ch - H * scale) / 2;
@@ -1054,7 +1076,7 @@ cv.addEventListener('pointermove', e => {
     rubLast = p;
     if (cur.dust <= 0.02) { cur.dust = 0; cur.state = 'idle'; chime(); save(); rubLast = null; }
   } else if (cur.state === 'drag') {
-    cur.x = p.x - grab.x; cur.y = p.y - grab.y;
+    cur.tx = p.x - grab.x; cur.ty = p.y - grab.y;
   }
 });
 
@@ -1253,6 +1275,10 @@ function drawPlayStatic(g) {
 }
 
 function drawPlayDynamic(g) {
+  for (const r of ripples) {
+    g.strokeStyle = `rgba(255,245,220,${r.a})`; g.lineWidth = 4;
+    g.beginPath(); g.arc(r.x, r.y, r.r, 0, TAU); g.stroke();
+  }
   text(g, '⏱ ' + fmtTime(S.time), CLOCK.x, CLOCK.y, 22, 'rgba(243,231,207,.8)');
   if (!cur && remaining() > 0) {   // the tin invites a tap
     g.strokeStyle = `rgba(255,240,200,${0.35 + 0.3 * Math.sin(clock * 3)})`; g.lineWidth = 5;
@@ -1266,14 +1292,14 @@ function drawPlayDynamic(g) {
   }
   if (cur) {
     const it = cur.item;
-    drawItem(g, it, cur.x, cur.y, cur.R, cur.rot, cur.dust, true);
+    drawItem(g, it, cur.x, cur.y, cur.R, cur.rot + cur.tilt, cur.dust, true);
     if (it.t === 'keep' && cur.state === 'idle') {
       const hgt = text(g, L.keep(it.k), CX, CY + 215, 26, '#f6ecd6', 'italic', capW());
       text(g, L.keepIt, CX, CY + 215 + hgt + 4, 18, 'rgba(246,236,214,.6)');
     }
   }
   if (caption.t > 0 && !(cur && cur.item.t === 'keep' && cur.state === 'idle')) {
-    g.globalAlpha = Math.min(1, caption.t / 0.6);
+    g.globalAlpha = Math.max(0, Math.min(1, caption.t / 0.6, ((caption.t0 || 0) - caption.t) / 0.3 + 0.05));
     const hgt = text(g, caption.text, CX, CY + 225, 26, '#f6ecd6', 'italic', capW());
     if (caption.sub) text(g, caption.sub, CX, CY + 225 + hgt + 4, 18, 'rgba(246,236,214,.6)');
     if (caption.sel >= 0 && caption.sel < keptCount()) {
@@ -1315,10 +1341,11 @@ function drawSewDynamic(g) {
   // thread
   const seen = {};
   g.lineCap = 'round';
-  for (const [a, b] of stitches) {
+  for (const sti of stitches) {
+    const [a, b] = sti, sp = Math.max(0.02, sti.p === undefined ? 1 : sti.p);
     const key = Math.min(a, b) * 4 + Math.max(a, b), n = seen[key] = (seen[key] || 0) + 1;
     const off = (n % 2 ? -1 : 1) * Math.floor(n / 2) * 9;
-    const [x1, y1] = pts[a], [x2, y2] = pts[b];
+    const [x1, y1] = pts[a], x2 = x1 + (pts[b][0] - x1) * sp, y2 = y1 + (pts[b][1] - y1) * sp;
     const len = Math.hypot(x2 - x1, y2 - y1), nx = -(y2 - y1) / len * off, ny = (x2 - x1) / len * off;
     g.strokeStyle = '#a99d82'; g.lineWidth = 15;
     g.beginPath(); g.moveTo(x1 + nx, y1 + ny + 2); g.lineTo(x2 + nx, y2 + ny + 2); g.stroke();
@@ -1347,11 +1374,17 @@ function render() {
   const sig = [phase, S.seed, S.tin, S.next, S.sorted, S.placed, S.sewn, settings.lang, S.mode, cur ? cur.idx : -1].join('|');
   if (dirty || sig !== lastSig) {
     dirty = false; lastSig = sig;
+    if (wantXfade) {   // keep the old picture to fade out over the new one
+      wantXfade = false;
+      pctx.setTransform(1, 0, 0, 1, 0, 0); pctx.drawImage(layer, 0, 0);
+      killTweens(xfade); xfade.a = 1; tween(xfade, { a: 0 }, 0.45);
+    }
     setView(lctx);
     (sew ? drawSewStatic : drawPlayStatic)(lctx);
   }
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.drawImage(layer, 0, 0);
+  if (xfade.a > 0.01) { g.globalAlpha = xfade.a; g.drawImage(prev, 0, 0); g.globalAlpha = 1; }
   setView(g);
   (sew ? drawSewDynamic : drawPlayDynamic)(g);
   if (fx.fade > 0) { g.fillStyle = `rgba(20,14,10,${fx.fade})`; g.fillRect(-W, -H, W * 3, H * 3); }
@@ -1374,11 +1407,16 @@ function frame(now) {
     if (hasSave && Math.floor(S.time / 15) !== before) save();
   }
   stepTweens(dt);
+  if (cur && cur.state === 'drag') {
+    const k = 1 - Math.exp(-dt * 24), dx = cur.tx - cur.x;
+    cur.x += dx * k; cur.y += (cur.ty - cur.y) * k;
+    cur.tilt += (Math.max(-0.4, Math.min(0.4, dx * 0.012)) - cur.tilt) * Math.min(1, dt * 10);
+  }
   if (caption.t > 0) caption.t -= dt;
   // nothing to paint behind the menu; when nothing moves, a few frames a second
   // are enough for the slow glow on the tin
   const moving = tweens.length > 0 || caption.t > 0 || activePtr !== null || fx.fade > 0 || dirty;
-  if (elMenu.classList.contains('hidden') && (moving || frameNo++ % 4 === 0)) render();
+  if (elMenu.classList.contains('hidden') && (moving || frameNo++ % 2 === 0)) render();
   requestAnimationFrame(frame);
 }
 
