@@ -350,6 +350,22 @@ function sprite(it) {
   return c;
 }
 
+let bigSpr = null, bigKey = '';
+function bigSprite(it) {
+  const px = Math.ceil(bigR(it) * scale * dpr) + 2;
+  const key = (it.t === 'coat' ? 'coat' + garment().name : '' + it.c + it.s + it.h + it.m) + '|' + px;
+  if (key !== bigKey) {
+    bigKey = key;
+    if (!bigSpr) bigSpr = document.createElement('canvas');
+    bigSpr.width = bigSpr.height = px * 2;
+    bigSpr.px = px;
+    const c = bigSpr.getContext('2d');
+    c.setTransform(1, 0, 0, 1, px, px);
+    drawButton(c, it, px - 2);
+  }
+  return bigSpr;
+}
+
 function drawDust(g, R, dust, speckle) {
   if (dust <= 0) return;
   g.fillStyle = `rgba(166,156,138,${dust * 0.84})`;
@@ -378,8 +394,10 @@ function drawItem(g, it, x, y, R, rot, dust, detail) {
   g.fillStyle = 'rgba(0,0,0,.28)';
   g.beginPath(); g.arc(so, so * 1.4, R, 0, TAU); g.fill();
   g.rotate(rot);
-  if (detail) drawButton(g, it, R);
-  else {
+  if (detail) {
+    const sp = bigSprite(it), half = R * sp.px / (sp.px - 2);
+    g.drawImage(sp, -half, -half, half * 2, half * 2);
+  } else {
     const k = R / SPR, half = (SPR + SPR_PAD) * k;
     g.drawImage(sprite(it), -half, -half, half * 2, half * 2);
   }
@@ -837,7 +855,13 @@ $('bKeep').addEventListener('click', () => { show(elEnd, false); show(elMenuBtn,
 $('bAgain').addEventListener('click', () => { startNew(); show(elMenuBtn, true); });
 
 // ---------------------------------------------------------------- input
-const cv = $('game'), ctx = cv.getContext('2d');
+const cv = $('game'), ctx = cv.getContext('2d', { alpha: false });
+// Everything that sits still (table, tin and pile, jars, garment) is painted once into
+// this layer and only repainted when the game state changes. A frame is then one image
+// copy plus the few things that move, which is what keeps slow phones smooth.
+const layer = document.createElement('canvas'), lctx = layer.getContext('2d', { alpha: false });
+let dirty = true, lastSig = '', frameNo = 0;
+const PIXEL_BUDGET = 2.4e6;
 let scale = 1, offX = 0, offY = 0, dpr = 1;
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -850,7 +874,9 @@ function resize() {
       cur.x = CX; cur.y = CY; cur.R = bigR(cur.item); cur.state = 'idle';
     }
   }
-  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  if (cw * ch * dpr * dpr > PIXEL_BUDGET) dpr = Math.max(1, Math.sqrt(PIXEL_BUDGET / (cw * ch)));
+  cv.width = layer.width = Math.round(cw * dpr); cv.height = layer.height = Math.round(ch * dpr);
+  dirty = true;
   scale = Math.min(cw / W, ch / H);
   offX = (cw - W * scale) / 2; offY = (ch - H * scale) / 2;
   TS = Math.min(1.7, Math.max(1, 0.6 / scale));   // keep text readable on small screens
@@ -993,21 +1019,15 @@ function drawTin(g) {
   g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 14;
   g.beginPath(); g.arc(TIN.x, TIN.y, 185, 0, TAU); g.stroke();
 
-  if (!cur && remaining() > 0) {
-    const a = 0.35 + 0.3 * Math.sin(clock * 3);
-    g.strokeStyle = `rgba(255,240,200,${a})`; g.lineWidth = 5;
-    g.beginPath(); g.arc(TIN.x, TIN.y, TIN.r + 8, 0, TAU); g.stroke();
-    if (S.next === 0) text(g, L.tapTin, TIN.x, tinLabelY(), 28, '#f3e7cf', 'italic');
-  }
+  if (!cur && S.next === 0) text(g, L.tapTin, TIN.x, tinLabelY(), 28, '#f3e7cf', 'italic');
   if (S.next > 0) text(g, remaining() > 0 ? L.left(S.tin, remaining()) : L.empty,
                        TIN.x, tinLabelY(), 22, 'rgba(243,231,207,.75)', 'italic');
 }
 
 function drawJars(g) {
-  const hot = cur && cur.state === 'drag' ? overJar(cur) : -1;
   JARS.forEach((J, j) => {
     g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(J.x + 5, J.y + 7, JR + 6, 0, TAU); g.fill();
-    g.fillStyle = hot === j ? 'rgba(255,250,235,.34)' : 'rgba(235,240,240,.2)';
+    g.fillStyle = 'rgba(235,240,240,.2)';
     g.beginPath(); g.arc(J.x, J.y, JR, 0, TAU); g.fill();
     for (const b of S.jars[j]) drawItem(g, b, J.x + b.x, J.y + b.y, jarR(b), b.r, b.d * 0.7, false);
     g.strokeStyle = 'rgba(215,235,240,.6)'; g.lineWidth = 10;
@@ -1023,7 +1043,7 @@ function drawFabric(g, x, y, w, h) {
 }
 
 function drawCoat(g) {
-  const C = COAT, hot = cur && cur.state === 'drag' && overCoat(cur);
+  const C = COAT;
   g.fillStyle = 'rgba(0,0,0,.3)'; rr(g, C.x + 5, C.y + 7, C.w, C.h, 26); g.fill();
   g.save();
   rr(g, C.x, C.y, C.w, C.h, 26); g.clip();
@@ -1036,7 +1056,6 @@ function drawCoat(g) {
   rr(g, C.x + 44, C.y + 130, 110, 66, 10); g.stroke();
   g.setLineDash([]);
   g.restore();
-  if (hot) { g.strokeStyle = 'rgba(255,240,200,.7)'; g.lineWidth = 4; rr(g, C.x, C.y, C.w, C.h, 26); g.stroke(); }
 
   drawItem(g, COAT_ITEM, C.bx, C.by[0], C.br, 0.4, 0, false);
   drawItem(g, COAT_ITEM, C.bx, C.by[2], C.br, -0.7, 0, false);
@@ -1062,7 +1081,7 @@ function drawCoat(g) {
   g.fillText((S.sewn ? L.mended : L.short)(garment()), C.x + 22, C.y + 34);
 }
 
-function drawPlay(g) {
+function drawPlayStatic(g) {
   drawTable(g);
   drawDoily(g);
   drawTin(g);
@@ -1072,7 +1091,19 @@ function drawPlay(g) {
   // kept keepsakes
   const kept = keptCount();
   for (let n = 0; n < kept; n++) drawItem(g, pile.items[KEEP_POS[n]], SHELF.x + n * SHELF.dx, SHELF.y + n * SHELF.dy, 24, 0, 0, false);
+}
 
+function drawPlayDynamic(g) {
+  if (!cur && remaining() > 0) {   // the tin invites a tap
+    g.strokeStyle = `rgba(255,240,200,${0.35 + 0.3 * Math.sin(clock * 3)})`; g.lineWidth = 5;
+    g.beginPath(); g.arc(TIN.x, TIN.y, TIN.r + 8, 0, TAU); g.stroke();
+  }
+  if (cur && cur.state === 'drag') {   // where the button would land
+    const j = overJar(cur);
+    g.strokeStyle = 'rgba(255,240,200,.8)'; g.lineWidth = 5;
+    if (overCoat(cur)) { rr(g, COAT.x, COAT.y, COAT.w, COAT.h, 26); g.stroke(); }
+    else if (j >= 0) { g.beginPath(); g.arc(JARS[j].x, JARS[j].y, JR + 9, 0, TAU); g.stroke(); }
+  }
   if (cur) {
     const it = cur.item;
     drawItem(g, it, cur.x, cur.y, cur.R, cur.rot, cur.dust, true);
@@ -1088,7 +1119,7 @@ function drawPlay(g) {
   }
 }
 
-function drawSew(g) {
+function drawSewStatic(g) {
   g.fillStyle = garment().fabric; g.fillRect(-W, -H, W * 3, H * 3);
   drawFabric(g, -W, -H, W * 3, H * 3);
   const v = g.createRadialGradient(SEW.x, SEW.y, 250, SEW.x, SEW.y, 1100);
@@ -1099,7 +1130,12 @@ function drawSew(g) {
   g.translate(SEW.x, SEW.y);
   g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(10, 14, SEW.R, 0, TAU); g.fill();
   drawButton(g, COAT_ITEM, SEW.R);
+  g.restore();
+}
 
+function drawSewDynamic(g) {
+  g.save();
+  g.translate(SEW.x, SEW.y);
   const pts = holePts(4, SEW.R);
   // holes still to visit glow softly
   if (!sewLocked) {
@@ -1138,12 +1174,20 @@ function drawSew(g) {
                              SEW.x, SEW.y + SEW.R + 110, 24, 'rgba(241,230,207,.8)', 'italic', capW());
 }
 
+const setView = g => g.setTransform(dpr * scale, 0, 0, dpr * scale, offX * dpr, offY * dpr);
 function render() {
-  const g = ctx;
+  const g = ctx, sew = phase === 'sew';
+  // anything the still layer depends on; a change means repaint it
+  const sig = [phase, S.seed, S.tin, S.next, S.sorted, S.placed, S.sewn, settings.lang, cur ? cur.idx : -1].join('|');
+  if (dirty || sig !== lastSig) {
+    dirty = false; lastSig = sig;
+    setView(lctx);
+    (sew ? drawSewStatic : drawPlayStatic)(lctx);
+  }
   g.setTransform(1, 0, 0, 1, 0, 0);
-  g.clearRect(0, 0, cv.width, cv.height);
-  g.setTransform(dpr * scale, 0, 0, dpr * scale, offX * dpr, offY * dpr);
-  if (phase === 'sew') drawSew(g); else drawPlay(g);
+  g.drawImage(layer, 0, 0);
+  setView(g);
+  (sew ? drawSewDynamic : drawPlayDynamic)(g);
   if (fx.fade > 0) { g.fillStyle = `rgba(20,14,10,${fx.fade})`; g.fillRect(-W, -H, W * 3, H * 3); }
 }
 
@@ -1153,7 +1197,10 @@ function frame(now) {
   lastT = now; clock += dt;
   stepTweens(dt);
   if (caption.t > 0) caption.t -= dt;
-  render();
+  // nothing to paint behind the menu; when nothing moves, a few frames a second
+  // are enough for the slow glow on the tin
+  const moving = tweens.length > 0 || caption.t > 0 || activePtr !== null || fx.fade > 0 || dirty;
+  if (elMenu.classList.contains('hidden') && (moving || frameNo++ % 4 === 0)) render();
   requestAnimationFrame(frame);
 }
 
