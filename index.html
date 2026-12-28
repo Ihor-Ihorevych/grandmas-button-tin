@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Button Tin">
+<meta name="theme-color" content="#2a1d14">
+<title>Grandma's Button Tin</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #2a1d14; overflow: hidden;
+    font-family: Georgia, 'Times New Roman', serif; position: fixed; inset: 0;
+    overscroll-behavior: none; touch-action: none; -webkit-touch-callout: none;
+    -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%; }
+  button { touch-action: manipulation; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block;
+    touch-action: none; user-select: none; -webkit-user-select: none; }
+  .hidden { display: none !important; }
+
+  /* ---------- pink menu ---------- */
+  #menuBtn { position: fixed; top: calc(10px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left));
+    z-index: 5; border: 2px solid #ff7fb0; min-height: 44px;
+    background: #ffd6e7; color: #a81e63; font: bold 15px Georgia, serif; padding: 8px 18px;
+    border-radius: 999px; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+  #menuBtn:hover { background: #ffc2db; }
+  .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center;
+    justify-content: center; text-align: center; box-sizing: border-box;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  #menu { background: radial-gradient(circle at 30% 20%, #ffe6f0, #ffb6d3 55%, #ff8fbc); }
+  #menu .card { background: #fff0f6; border: 3px solid #ff8fbc; border-radius: 28px;
+    padding: 34px 44px 28px; width: min(420px, 84vw); max-height: 92vh; overflow: auto;
+    box-shadow: 0 14px 40px rgba(190, 40, 110, .35); box-sizing: border-box; }
+  #menu h1 { margin: 0 0 6px; color: #c2247a; font-size: 34px; line-height: 1.15; }
+  #menu .tag { margin: 0 0 22px; color: #d9649b; font-style: italic; }
+  #menu button { display: block; width: 100%; margin: 10px 0; padding: 13px 10px;
+    font: bold 18px Georgia, serif; border-radius: 999px; cursor: pointer;
+    border: 2px solid #ff5c9d; background: #ff5c9d; color: #fff; }
+  #menu button:hover { background: #f0468a; border-color: #f0468a; }
+  #menu button.soft { background: #ffe0ec; color: #c2247a; border-color: #ffa9cb; }
+  #menu button.soft:hover { background: #ffd0e3; }
+  #menu .row { display: flex; gap: 10px; }
+  @media (max-height: 460px) {
+    #menu .card { padding: 16px 30px 12px; }
+    #menu h1 { font-size: 24px; } #menu .tag { margin-bottom: 8px; }
+    #menu button { margin: 6px 0; padding: 9px 10px; font-size: 16px; }
+    #end h2 { font-size: 28px; } #end .btns { margin-top: 16px; }
+  }
+  #end > div { padding: 0 20px; }
+  #end button { min-height: 44px; margin-bottom: 8px; }
+
+  /* ---------- quiet ending ---------- */
+  #end { background: rgba(28, 19, 15, .86); color: #eadfc9; animation: fade 2.2s ease; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+  #end h2 { font-weight: normal; font-size: 40px; margin: 0 0 14px; }
+  #end p { margin: 6px 0; color: #b9ab93; }
+  #end .btns { margin-top: 30px; }
+  #end button { margin: 0 8px; padding: 10px 22px; font: 17px Georgia, serif; cursor: pointer;
+    background: transparent; color: #eadfc9; border: 1px solid #8d7f6b; border-radius: 999px; }
+  #end button:hover { background: rgba(255,255,255,.08); }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<button id="menuBtn" class="hidden">Menu</button>
+
+<div id="menu" class="overlay">
+  <div class="card">
+    <h1>Grandma's Button Tin</h1>
+    <p class="tag">tin after tin, one rainy evening</p>
+    <button id="bPlay">Play</button>
+    <button id="bNew" class="soft hidden">New game</button>
+    <div class="row">
+      <button id="bSound" class="soft">Sound: on</button>
+      <button id="bRain" class="soft">Ambience: on</button>
+    </div>
+  </div>
+</div>
+
+<div id="end" class="overlay hidden">
+  <div>
+    <h2 id="endTitle">The coat is whole again.</h2>
+    <p id="endStats"></p>
+    <p><i>The rain keeps on. There are always more tins.</i></p>
+    <div class="btns">
+      <button id="bKeep">Keep sorting</button>
+      <button id="bAgain">Start again</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+// ---------------------------------------------------------------- constants
+let W = 1600, H = 900;
+const TAU = Math.PI * 2;
+const TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+const TAP = TOUCH ? 'Tap' : 'Click';
+const SAVE_KEY = 'buttonTin.save.v1', SET_KEY = 'buttonTin.settings.v1';
+
+const COLORS = ['#c8504f', '#5a8cc2', '#74a05f', '#e0b84f', '#efe4cc'];
+const SIZES = [0.75, 1, 1.25];
+const HOLES = [2, 4];
+// materials: 0 plastic, 1 metal, 2 wood
+const KEEPSAKES = [
+  ['🧵', 'A wooden spool, still wound with the blue she used on every hem.'],
+  ['🎫', 'A bus ticket to the seaside. August. Punched twice.'],
+  ['🪙', 'A foreign coin she kept "for when we go back".'],
+  ['🧷', 'A bent safety pin, from the day your school bag broke.'],
+  ['✉️', 'A folded note: "The last button is in here somewhere."'],
+  ['🔑', 'A small key. Nobody ever found out what it opened.'],
+  ['🪡', 'Her darning needle, pushed through a scrap of felt.'],
+  ['🎀', 'A length of ribbon from a cake box, ironed flat and saved.'],
+  ['🐚', 'A shell from the cold beach, still a little sandy.'],
+  ['📎', 'A paper clip bent into a heart. That one was yours.'],
+  ['🕯️', 'A birthday candle, burnt down to the last stripe.'],
+  ['🧩', 'One jigsaw piece. Sky, probably.'],
+  ['💌', 'A valentine, unsigned, in careful handwriting.'],
+  ['🌰', 'A conker, shrunk hard and shiny as a button.'],
+  ['📮', 'A stamp soaked off an envelope, from somewhere warm.']
+];
+const GARMENTS = [
+  { name: 'coat', fabric: '#46515c', base: '#23355a', rim: '#c9a44c' },
+  { name: 'cardigan', fabric: '#7a4a52', base: '#3b2a22', rim: '#d9c9a8' },
+  { name: 'raincoat', fabric: '#8f7228', base: '#1f1f22', rim: '#c8c8cc' },
+  { name: 'waistcoat', fabric: '#3f5a48', base: '#5a1f2a', rim: '#c9a44c' },
+  { name: 'duffel coat', fabric: '#6f5c44', base: '#2a3a2f', rim: '#e6dcc4' }
+];
+const JAR_KEEP = 60;   // buttons kept visible per jar; older ones settle out of sight
+const KEEP_POS = [12, 40, 70, 100, 130];
+const N_BUTTONS = 150, TOTAL = N_BUTTONS + KEEP_POS.length;
+const STITCHES = 6;
+
+const JR = 100;
+const TIN = { x: 0, y: 0, r: 215 }, LID = { x: 0, y: 0 }, SHELF = { x: 0, y: 0, dx: 0, dy: 0 };
+const JARS = [0, 1, 2, 3].map(() => ({ x: 0, y: 0 }));
+const COAT = { x: 0, y: 0, w: 440, h: 240, bx: 0, by: [0, 0, 0], br: 24 };
+const SEW = { x: 0, y: 0, R: 230 };
+let CX = 0, CY = 0, TS = 1, portrait = false;
+// two arrangements of the same table: wide (desktop, phone on its side) and tall (phone upright)
+function applyLayout(tall) {
+  portrait = tall;
+  if (tall) {
+    W = 900; H = 1600;
+    COAT.x = 230; COAT.y = 90;
+    JARS.forEach((J, i) => { J.x = 120 + i * 220; J.y = 460; });
+    CX = 450; CY = 770;
+    TIN.x = 450; TIN.y = 1310; LID.x = 765; LID.y = 1500;
+    SHELF.x = 70; SHELF.y = 1130; SHELF.dx = 0; SHELF.dy = 85;
+    SEW.x = 450; SEW.y = 800; SEW.R = 330;
+  } else {
+    W = 1600; H = 900;
+    COAT.x = 1140; COAT.y = 22;
+    JARS.forEach((J, i) => { J.x = i % 2 ? 1475 : 1255; J.y = i < 2 ? 405 : 655; });
+    CX = 790; CY = 470;
+    TIN.x = 290; TIN.y = 470; LID.x = 150; LID.y = 792;
+    SHELF.x = 620; SHELF.y = 846; SHELF.dx = 85; SHELF.dy = 0;
+    SEW.x = 800; SEW.y = 480; SEW.R = 230;
+  }
+  COAT.bx = COAT.x + 220;
+  COAT.by = [48, 120, 192].map(d => COAT.y + d);
+}
+applyLayout(false);
+const COAT_ITEM = { t: 'coat' };
+
+// ---------------------------------------------------------------- helpers
+const $ = id => document.getElementById(id);
+const show = (el, on) => el.classList.toggle('hidden', !on);
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const easeOut = u => 1 - Math.pow(1 - u, 3);
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = a + 0x6D2B79F5 | 0;
+    let t = Math.imul(a ^ a >>> 15, 1 | a);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+
+function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const t = amt < 0 ? 0 : 255, k = Math.abs(amt);
+  const ch = s => Math.round(((n >> s) & 255) * (1 - k) + t * k);
+  return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
+}
+
+function rr(g, x, y, w, h, r) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+
+// ---------------------------------------------------------------- pile
+function buildPile(seed, tin) {
+  const rng = mulberry32(seed);
+  let coatPos = Math.floor(TOTAL * 0.7) + 1 + Math.floor(rng() * (TOTAL - Math.floor(TOTAL * 0.7) - 1));
+  if (KEEP_POS.includes(coatPos)) coatPos++;
+  const items = [], pos = [];
+  for (let k = 0; k < TOTAL; k++) {
+    const ki = KEEP_POS.indexOf(k);
+    if (ki >= 0) items.push({ t: 'keep', k: ((tin - 1) * KEEP_POS.length + ki) % KEEPSAKES.length });
+    else if (k === coatPos) items.push(COAT_ITEM);
+    else items.push({ t: 'btn', c: Math.floor(rng() * 5), s: Math.floor(rng() * 3),
+                      h: Math.floor(rng() * 2), m: Math.floor(rng() * 3) });
+    const a = rng() * TAU, d = Math.sqrt(rng()) * 150;
+    pos.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, rot: rng() * TAU });
+  }
+  return { items, pos };
+}
+
+const sizeOf = it => it.t === 'btn' ? SIZES[it.s] : 1;
+const matOf = it => it.t === 'btn' ? it.m : 1;
+const pileR = it => it.t === 'keep' ? 16 : 20 * sizeOf(it);
+const jarR = it => 15 * sizeOf(it);
+const bigR = it => it.t === 'keep' ? 90 : 95 * sizeOf(it);
+const dragR = it => 52 * sizeOf(it);
+
+const garment = () => GARMENTS[(((S && S.tin) || 1) - 1) % GARMENTS.length];
+
+// ---------------------------------------------------------------- button art
+function holePts(n, R) {
+  const o = R * 0.2;
+  return n === 2 ? [[-o, 0], [o, 0]] : [[-o, -o], [o, -o], [o, o], [-o, o]];
+}
+
+function drawButton(g, it, R) {
+  const coat = it.t === 'coat';
+  const G = garment();
+  const base = coat ? G.base : COLORS[it.c];
+  const holes = coat ? 4 : HOLES[it.h];
+  const mat = matOf(it);
+
+  const gr = g.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.1, 0, 0, R * 1.05);
+  gr.addColorStop(0, shade(base, 0.22));
+  gr.addColorStop(0.7, base);
+  gr.addColorStop(1, shade(base, -0.3));
+  g.fillStyle = gr;
+  g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+
+  // dish and rim
+  g.globalAlpha = 0.45;
+  g.fillStyle = shade(base, -0.12);
+  g.beginPath(); g.arc(0, 0, R * 0.74, 0, TAU); g.fill();
+  g.globalAlpha = 1;
+  g.lineWidth = R * 0.07;
+  g.strokeStyle = coat ? G.rim : shade(base, -0.22);
+  g.beginPath(); g.arc(0, 0, R * 0.8, 0, TAU); g.stroke();
+  if (coat) {
+    g.lineWidth = R * 0.08;
+    g.beginPath(); g.arc(0, 0, R * 0.95, 0, TAU); g.stroke();
+    g.lineWidth = R * 0.03;
+    g.beginPath(); g.arc(0, 0, R * 0.48, 0, TAU); g.stroke();
+  }
+
+  // material highlight
+  if (mat === 0) {
+    g.fillStyle = 'rgba(255,255,255,.38)';
+    g.beginPath(); g.ellipse(-R * 0.38, -R * 0.45, R * 0.3, R * 0.15, -0.6, 0, TAU); g.fill();
+  } else if (mat === 1) {
+    g.save();
+    g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip();
+    const lg = g.createLinearGradient(-R, -R, R, R);
+    lg.addColorStop(0.3, 'rgba(255,255,255,0)');
+    lg.addColorStop(0.42, 'rgba(255,255,255,.55)');
+    lg.addColorStop(0.52, 'rgba(255,255,255,0)');
+    g.fillStyle = lg;
+    g.fillRect(-R, -R, R * 2, R * 2);
+    g.restore();
+    g.strokeStyle = 'rgba(255,255,255,.8)';
+    g.lineWidth = R * 0.05;
+    g.beginPath(); g.arc(0, 0, R * 0.92, -2.7, -1.7); g.stroke();
+  } else {
+    g.strokeStyle = 'rgba(60,35,15,.28)';
+    g.lineWidth = Math.max(0.6, R * 0.025);
+    for (let i = 0; i < 4; i++) {
+      g.beginPath(); g.arc(-R * 1.6, R * 0.2 * i - R * 0.3, R * (1.2 + i * 0.32), -0.55, 0.55); g.stroke();
+    }
+    g.fillStyle = 'rgba(255,255,255,.12)';
+    g.beginPath(); g.ellipse(-R * 0.25, -R * 0.3, R * 0.5, R * 0.3, -0.6, 0, TAU); g.fill();
+  }
+
+  // holes
+  for (const [hx, hy] of holePts(holes, R)) {
+    g.fillStyle = '#1a120d';
+    g.beginPath(); g.arc(hx, hy, R * 0.09, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.3)';
+    g.lineWidth = Math.max(0.5, R * 0.02);
+    g.beginPath(); g.arc(hx, hy, R * 0.09, 0.3, 2.6); g.stroke();
+  }
+}
+
+const SPR = 52, SPR_PAD = 3;
+const sprites = new Map();
+function sprite(it) {
+  const key = it.t === 'coat' ? 'coat' + garment().name : `${it.c}${it.s}${it.h}${it.m}`;
+  let c = sprites.get(key);
+  if (!c) {
+    c = document.createElement('canvas');
+    c.width = c.height = (SPR + SPR_PAD) * 2;
+    const g = c.getContext('2d');
+    g.translate(SPR + SPR_PAD, SPR + SPR_PAD);
+    drawButton(g, it, SPR);
+    sprites.set(key, c);
+  }
+  return c;
+}
+
+function drawDust(g, R, dust, speckle) {
+  if (dust <= 0) return;
+  g.fillStyle = `rgba(166,156,138,${dust * 0.84})`;
+  g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+  if (!speckle) return;
+  g.fillStyle = `rgba(110,100,86,${dust * 0.55})`;
+  for (let i = 0; i < 16; i++) {
+    const a = i * 2.4, d = R * (0.15 + 0.78 * ((i * 37 % 10) / 10));
+    g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, R * (0.03 + (i % 3) * 0.015), 0, TAU); g.fill();
+  }
+}
+
+// draws a button (sprite or full detail) or keepsake at a spot
+function drawItem(g, it, x, y, R, rot, dust, detail) {
+  g.save();
+  g.translate(x, y);
+  if (it.t === 'keep') {
+    g.font = `${R * 1.5}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",serif`;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#000';
+    g.fillText(KEEPSAKES[it.k][0], 0, 0);
+    g.restore();
+    return;
+  }
+  const so = 1.5 + R * 0.05;
+  g.fillStyle = 'rgba(0,0,0,.28)';
+  g.beginPath(); g.arc(so, so * 1.4, R, 0, TAU); g.fill();
+  g.rotate(rot);
+  if (detail) drawButton(g, it, R);
+  else {
+    const k = R / SPR, half = (SPR + SPR_PAD) * k;
+    g.drawImage(sprite(it), -half, -half, half * 2, half * 2);
+  }
+  drawDust(g, R, dust || 0, detail);
+  g.restore();
+}
+
+// ---------------------------------------------------------------- audio
+let settings = { sound: true, rain: true };
+try { Object.assign(settings, JSON.parse(localStorage.getItem(SET_KEY)) || {}); } catch (e) {}
+let AC = null, master = null, rainGain = null, noiseBuf = null;
+
+// Recorded ambience: Rain.mp3 and Tick.mp3 loop, Kettle.mp3 boils when a garment is mended.
+// If Rain.mp3 can't be loaded, filtered white noise stands in for it.
+let amb = null, synthRain = false;
+function ambInit() {
+  if (amb) return;
+  amb = {};
+  if (typeof Audio === 'undefined') { synthRain = true; return; }
+  const mk = (file, loop, vol) => { const a = new Audio(file); a.loop = loop; a.volume = vol; a.preload = 'auto'; return a; };
+  amb.rain = mk('Rain.mp3', true, 0.55);
+  amb.tick = mk('Tick.mp3', true, 0.3);
+  amb.kettle = mk('Kettle.mp3', false, 0.5);
+  amb.rain.addEventListener('error', () => { synthRain = true; applyAmbience(); });
+  // iOS only lets a sound start later if a touch started it once: play it silently now
+  const k = amb.kettle;
+  k.muted = true;
+  const p = k.play();
+  if (p && p.then) p.then(() => { k.pause(); k.currentTime = 0; k.muted = false; }).catch(() => { k.muted = false; });
+}
+function applyAmbience() {
+  const hidden = document.hidden === true, on = settings.rain && !hidden;
+  if (amb) {
+    for (const key of ['rain', 'tick']) {
+      const a = amb[key];
+      if (!a) continue;
+      if (on) { const p = a.play(); if (p && p.catch) p.catch(() => {}); } else a.pause();
+    }
+    if (amb.kettle && !amb.kettle.muted && (hidden || !settings.sound)) amb.kettle.pause();
+  }
+  if (rainGain) rainGain.gain.value = on && synthRain ? 0.06 : 0;
+  if (master) master.gain.value = settings.sound ? 1 : 0;
+}
+function kettleSound() {
+  if (!amb || !amb.kettle || !settings.sound) return;
+  try { amb.kettle.muted = false; amb.kettle.currentTime = 0; } catch (e) {}
+  const p = amb.kettle.play();
+  if (p && p.catch) p.catch(() => {});
+}
+
+function audioInit() {
+  ambInit();
+  if (AC) { if (AC.state !== 'running') AC.resume(); applyAmbience(); return; }
+  const C = window.AudioContext || window.webkitAudioContext;
+  if (C) try {
+    AC = new C();
+    master = AC.createGain();
+    master.connect(AC.destination);
+    noiseBuf = AC.createBuffer(1, AC.sampleRate * 3, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const src = AC.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const hp = AC.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 450;
+    const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600;
+    rainGain = AC.createGain(); rainGain.gain.value = 0;
+    src.connect(hp); hp.connect(lp); lp.connect(rainGain); rainGain.connect(AC.destination);
+    src.start();
+  } catch (e) { AC = null; master = null; rainGain = null; }
+  applyAmbience();
+}
+
+function tone(f, type, vol, decay) {
+  const t = AC.currentTime, o = AC.createOscillator(), g = AC.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+  o.connect(g); g.connect(master);
+  o.start(t); o.stop(t + decay + 0.03);
+}
+function noise(freq, q, vol, decay) {
+  const t = AC.currentTime, s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = noiseBuf;
+  f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+  g.gain.setValueAtTime(vol, t);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+  s.connect(f); f.connect(g); g.connect(master);
+  s.start(t, Math.random() * 2, decay + 0.05);
+}
+const MAT_SOUND = [
+  { f: 950, type: 'triangle', decay: 0.07, n: 0.10 },   // plastic: short tick
+  { f: 2300, type: 'sine', decay: 0.30, n: 0.04 },      // metal: bright ring
+  { f: 430, type: 'sine', decay: 0.06, n: 0.20 }        // wood: dull knock
+];
+function clickSound(mat, sf, vol) {
+  if (!AC || !settings.sound) return;
+  const P = MAT_SOUND[mat], f = P.f / sf * (0.95 + Math.random() * 0.1), v = vol || 1;
+  tone(f, P.type, 0.22 * v, P.decay);
+  if (mat === 1) tone(f * 1.52, 'sine', 0.1 * v, P.decay * 0.8);
+  noise(f, 1.2, P.n * v, 0.035);
+}
+function shuffleSound() { if (AC && settings.sound) noise(1400, 0.8, 0.10, 0.16); }
+function chime() { if (AC && settings.sound) { tone(1320, 'sine', 0.05, 0.5); tone(1980, 'sine', 0.03, 0.6); } }
+function stitchSound() { if (AC && settings.sound) { tone(520, 'sine', 0.08, 0.08); noise(2500, 1, 0.06, 0.06); } }
+
+// ---------------------------------------------------------------- tweens
+const tweens = [];
+function tween(o, to, dur, done) {
+  const from = {};
+  for (const k in to) from[k] = o[k];
+  tweens.push({ o, from, to, dur, t: 0, done });
+}
+function after(sec, fn) { tween({ a: 0 }, { a: 1 }, sec, fn); }
+function killTweens(o) { for (let i = tweens.length - 1; i >= 0; i--) if (tweens[i].o === o) tweens.splice(i, 1); }
+function stepTweens(dt) {
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const w = tweens[i];
+    w.t += dt;
+    const u = Math.min(1, w.t / w.dur), e = easeOut(u);
+    for (const k in w.to) w.o[k] = w.from[k] + (w.to[k] - w.from[k]) * e;
+    if (u >= 1) { tweens.splice(tweens.indexOf(w), 1); if (w.done) w.done(); }
+  }
+}
+
+// ---------------------------------------------------------------- state
+let S = null;            // saved state
+let pile = null;         // { items, pos } rebuilt from S.seed
+let cur = null;          // the thing on the table
+let phase = 'play';      // 'play' | 'sew'
+let stitches = [], lastHole = -1, sewLocked = false;
+let caption = { text: '', t: 0 };
+const fx = { fade: 0 };
+const ptr = { x: CX, y: CY };
+let grab = { x: 0, y: 0 }, rubLast = null, activePtr = null;
+let clock = 0, rolling = false, touching = false;
+
+function save() {
+  S.cur = cur ? { dust: +cur.dust.toFixed(2) } : null;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
+}
+function loadSave() {
+  try {
+    const s = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (s && s.v === 1 && Array.isArray(s.jars) && s.jars.length === 4 && s.next >= 0 && s.next <= TOTAL) return s;
+  } catch (e) {}
+  return null;
+}
+function freshState() {
+  return { v: 1, seed: (Math.random() * 0x7fffffff) | 0, next: 0, cur: null,
+           jars: [[], [], [], []], placed: false, sewn: false, tin: 1, sorted: 0, keptTotal: 0 };
+}
+function rollTin() {
+  S.seed = (Math.random() * 0x7fffffff) | 0;
+  S.next = 0; S.cur = null; S.placed = false; S.sewn = false;
+  S.tin++;
+  pile = buildPile(S.seed, S.tin);
+}
+function setup() {
+  S.tin = S.tin || 1;
+  pile = buildPile(S.seed, S.tin);
+  // older saves stored jar buttons as pile indexes; give each its own design
+  for (const jar of S.jars) for (const b of jar) if (b.i !== undefined) {
+    const it = pile.items[b.i] || {};
+    b.t = 'btn'; b.c = it.c || 0; b.s = it.s || 0; b.h = it.h || 0; b.m = it.m || 0;
+    delete b.i;
+  }
+  if (S.sorted === undefined) S.sorted = S.jars.reduce((n, j) => n + j.length, 0);
+  if (S.keptTotal === undefined) S.keptTotal = KEEP_POS.filter(p => p < S.next - (S.cur ? 1 : 0)).length;
+  if (S.next >= TOTAL && !S.cur && S.sewn) rollTin();   // closed on an empty tin
+  tweens.length = 0;
+  cur = null; fx.fade = 0; caption.t = 0; rolling = false;
+  stitches = []; lastHole = -1; sewLocked = false;
+  phase = (S.placed && !S.sewn) ? 'sew' : 'play';
+  if (S.cur && S.next > 0 && phase === 'play') {
+    const it = pile.items[S.next - 1];
+    cur = { idx: S.next - 1, item: it, x: CX, y: CY, R: bigR(it), rot: 0.15, dust: S.cur.dust || 0, state: 'idle' };
+  }
+}
+const keptCount = () => KEEP_POS.filter(p => p < S.next && !(cur && cur.idx === p)).length;
+const remaining = () => TOTAL - S.next;
+function say(text, sec) { caption.text = text; caption.t = sec || 4; }
+
+// ---------------------------------------------------------------- play actions
+function drawNext() {
+  if (cur || S.next >= TOTAL) return;
+  const idx = S.next++, it = pile.items[idx], p = pile.pos[idx];
+  let dust = 0;
+  if (it.t === 'coat') dust = 1;
+  else if (it.t === 'btn' && Math.random() < 0.75) dust = 0.5 + Math.random() * 0.5;
+  const c = cur = { idx, item: it, x: TIN.x + p.x, y: TIN.y + p.y, R: pileR(it), rot: p.rot, dust, state: 'anim' };
+  tween(c, { x: CX, y: CY, R: bigR(it), rot: (Math.random() - 0.5) * 0.6 }, 0.55, () => {
+    c.state = 'idle';
+    if (it.t === 'keep') chime();
+    else if (idx === 0) say('Rub the dust off, or leave it. Then drag it to any jar.', 8);
+  });
+  shuffleSound();
+  save();
+}
+
+function keepIt() {
+  const c = cur, n = keptCount();
+  c.state = 'anim';
+  tween(c, { x: SHELF.x + n * SHELF.dx, y: SHELF.y + n * SHELF.dy, R: 24 }, 0.45, () => { cur = null; S.keptTotal++; save(); checkEmpty(); });
+}
+
+function startDrag(p) {
+  const k = dragR(cur.item) / cur.R;
+  cur.state = 'drag';
+  grab = { x: (p.x - cur.x) * k, y: (p.y - cur.y) * k };
+  if (touching) grab = { x: 0, y: dragR(cur.item) + 45 };   // hold the button above the fingertip
+  killTweens(cur);
+  tween(cur, { R: dragR(cur.item) }, 0.15);
+  cur.x = p.x - grab.x; cur.y = p.y - grab.y;
+}
+
+function goHome() {
+  const c = cur;
+  c.state = 'anim';
+  killTweens(c);
+  tween(c, { x: CX, y: CY, R: bigR(c.item) }, 0.35, () => { c.state = 'idle'; });
+}
+
+const overCoat = p => p.x > COAT.x - 20 && p.x < COAT.x + COAT.w + 20 && p.y < COAT.y + COAT.h + 20;
+const overJar = p => JARS.findIndex(J => dist(p, J) < JR + 25);
+
+function drop() {
+  const c = cur, it = c.item;
+  c.state = 'anim';
+  killTweens(c);
+
+  if (overCoat(c)) {
+    tween(c, { x: COAT.bx, y: COAT.by[1], R: COAT.br * sizeOf(it), rot: 0 }, 0.3, () => {
+      if (it.t === 'coat') {
+        S.placed = true; cur = null; save();
+        clickSound(1, 1);
+        say('That\'s the one.', 3);
+        after(1.3, startSew);
+      } else {
+        clickSound(matOf(it), sizeOf(it), 0.5);
+        after(0.6, () => { say('Close, but not this one.', 3); goHome(); });
+      }
+    });
+    return;
+  }
+
+  const j = overJar(c);
+  if (j >= 0) {
+    if (it.t === 'coat') { say('This one doesn\'t feel like it belongs in a jar.', 4); goHome(); return; }
+    const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * (JR - 32);
+    const tx = Math.round(Math.cos(a) * d), ty = Math.round(Math.sin(a) * d);
+    tween(c, { x: JARS[j].x + tx, y: JARS[j].y + ty, R: jarR(it), rot: c.rot + (Math.random() - 0.5) * 3 }, 0.3, () => {
+      S.jars[j].push({ t: 'btn', c: it.c, s: it.s, h: it.h, m: it.m, x: tx, y: ty, r: +c.rot.toFixed(2), d: +c.dust.toFixed(2) });
+      if (S.jars[j].length > JAR_KEEP) S.jars[j].shift();
+      S.sorted++;
+      cur = null;
+      clickSound(matOf(it), sizeOf(it));
+      save();
+      checkEmpty();
+    });
+    return;
+  }
+  goHome();
+}
+
+// the tins never run out: an empty one is swapped for the next
+function checkEmpty() {
+  if (rolling || S.next < TOTAL || cur || !S.sewn) return;
+  rolling = true;
+  after(1.0, () => tween(fx, { fade: 1 }, 0.6, () => {
+    rollTin(); rolling = false; save();
+    tween(fx, { fade: 0 }, 0.6);
+    say('Another tin, from the back of the cupboard.', 6);
+  }));
+}
+
+// ---------------------------------------------------------------- sewing
+function startSew() {
+  tween(fx, { fade: 1 }, 0.5, () => {
+    phase = 'sew'; stitches = []; lastHole = -1; sewLocked = false; caption.t = 0;
+    tween(fx, { fade: 0 }, 0.6);
+  });
+}
+function sewClick(p) {
+  if (sewLocked) return;
+  const pts = holePts(4, SEW.R);
+  // nearest hole wins, so a fingertip doesn't have to be exact
+  if (Math.hypot(p.x - SEW.x, p.y - SEW.y) > SEW.R * 0.6) return;
+  let h = -1, best = Infinity;
+  pts.forEach(([x, y], i) => { const d = Math.hypot(p.x - SEW.x - x, p.y - SEW.y - y); if (d < best) { best = d; h = i; } });
+  if (h < 0 || h === lastHole) return;
+  if (lastHole >= 0) stitches.push([lastHole, h]);
+  lastHole = h;
+  stitchSound();
+  if (stitches.length >= STITCHES) {
+    sewLocked = true;
+    after(1.4, () => tween(fx, { fade: 1 }, 0.8, () => {
+      S.sewn = true; phase = 'play'; save();
+      tween(fx, { fade: 0 }, 0.8);
+      showEnding();
+    }));
+  }
+}
+
+// ---------------------------------------------------------------- overlays
+const elMenu = $('menu'), elEnd = $('end'), elMenuBtn = $('menuBtn');
+const bPlay = $('bPlay'), bNew = $('bNew'), bSound = $('bSound'), bRain = $('bRain');
+let newArmed = false, hasSave = false;
+
+function refreshMenu() {
+  const progress = hasSave && (S.next > 0 || S.sewn);
+  bPlay.textContent = progress ? 'Continue' : 'Play';
+  show(bNew, progress);
+  bNew.textContent = newArmed ? 'Start over? Tap again' : 'New game';
+  bSound.textContent = 'Sound: ' + (settings.sound ? 'on' : 'off');
+  bRain.textContent = 'Ambience: ' + (settings.rain ? 'on' : 'off');
+}
+function openMenu() { newArmed = false; refreshMenu(); show(elMenu, true); show(elMenuBtn, false); }
+function closeMenu() { show(elMenu, false); show(elMenuBtn, true); }
+function saveSettings() {
+  try { localStorage.setItem(SET_KEY, JSON.stringify(settings)); } catch (e) {}
+  applyAmbience();
+  refreshMenu();
+}
+function startNew() {
+  S = freshState(); setup(); hasSave = true; save();
+  show(elEnd, false);
+}
+
+bPlay.addEventListener('click', () => { audioInit(); hasSave = true; closeMenu(); });
+bNew.addEventListener('click', () => {
+  if (!newArmed) { newArmed = true; refreshMenu(); return; }
+  audioInit(); startNew(); closeMenu();
+});
+bSound.addEventListener('click', () => { audioInit(); settings.sound = !settings.sound; saveSettings(); });
+bRain.addEventListener('click', () => { audioInit(); settings.rain = !settings.rain; saveSettings(); });
+elMenuBtn.addEventListener('click', openMenu);
+window.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !elEnd.classList.contains('hidden')) return;
+  if (elMenu.classList.contains('hidden')) openMenu(); else if (hasSave) closeMenu();
+});
+
+function showEnding() {
+  $('endTitle').textContent = `The ${garment().name} is whole again.`;
+  $('endStats').textContent = `Tin ${S.tin} · ${S.sorted} buttons sorted · ${S.keptTotal} keepsakes found`;
+  show(elEnd, true);
+  show(elMenuBtn, false);
+  kettleSound();
+}
+$('bKeep').addEventListener('click', () => { show(elEnd, false); show(elMenuBtn, true); checkEmpty(); });
+$('bAgain').addEventListener('click', () => { startNew(); show(elMenuBtn, true); });
+
+// ---------------------------------------------------------------- input
+const cv = $('game'), ctx = cv.getContext('2d');
+let scale = 1, offX = 0, offY = 0, dpr = 1;
+function resize() {
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const cw = window.innerWidth, ch = window.innerHeight;
+  if ((ch > cw) !== portrait) {
+    applyLayout(ch > cw);
+    activePtr = null;
+    if (cur) {   // put whatever is in hand back on the doily of the new layout
+      killTweens(cur);
+      cur.x = CX; cur.y = CY; cur.R = bigR(cur.item); cur.state = 'idle';
+    }
+  }
+  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  scale = Math.min(cw / W, ch / H);
+  offX = (cw - W * scale) / 2; offY = (ch - H * scale) / 2;
+  TS = Math.min(1.7, Math.max(1, 0.6 / scale));   // keep text readable on small screens
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 250));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+if (document.addEventListener) {
+  document.addEventListener('gesturestart', e => e.preventDefault());
+  document.addEventListener('visibilitychange', () => applyAmbience());
+}
+const toLogical = e => ({ x: (e.clientX - offX) / scale, y: (e.clientY - offY) / scale });
+
+cv.addEventListener('pointerdown', e => {
+  if (activePtr !== null) return;
+  activePtr = e.pointerId;
+  touching = e.pointerType === 'touch';
+  if (AC && AC.state !== 'running') AC.resume();   // iOS suspends audio after a call or app switch
+  try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+  const p = toLogical(e);
+  ptr.x = p.x; ptr.y = p.y;
+  if (fx.fade > 0.5) return;
+  if (phase === 'sew') { sewClick(p); return; }
+  if (cur) {
+    if (cur.state !== 'idle') return;
+    if (cur.item.t === 'keep') { keepIt(); return; }
+    if (dist(p, cur) <= cur.R) {
+      if (cur.dust > 0.02) { cur.state = 'rub'; rubLast = p; }
+      else startDrag(p);
+    }
+  } else if (dist(p, TIN) < TIN.r) drawNext();
+});
+
+cv.addEventListener('pointermove', e => {
+  if (activePtr !== null && e.pointerId !== activePtr) return;
+  const p = toLogical(e);
+  ptr.x = p.x; ptr.y = p.y;
+  if (!cur || activePtr === null) return;
+  if (cur.state === 'rub') {
+    if (dist(p, cur) > cur.R * 1.1) { startDrag(p); return; }   // pulled off the button: skip cleaning
+    cur.dust -= dist(p, rubLast) / 800;
+    rubLast = p;
+    if (cur.dust <= 0.02) { cur.dust = 0; cur.state = 'idle'; chime(); save(); rubLast = null; }
+  } else if (cur.state === 'drag') {
+    cur.x = p.x - grab.x; cur.y = p.y - grab.y;
+  }
+});
+
+function release(e) {
+  if (e.pointerId !== activePtr) return;
+  activePtr = null;
+  if (!cur) return;
+  if (cur.state === 'rub') { cur.state = 'idle'; save(); }
+  else if (cur.state === 'drag') drop();
+}
+cv.addEventListener('pointerup', release);
+cv.addEventListener('pointercancel', release);
+
+// ---------------------------------------------------------------- drawing
+function wrapLines(g, s, maxW) {
+  const lines = [];
+  let line = '';
+  for (const w of s.split(' ')) {
+    const t = line ? line + ' ' + w : w, m = g.measureText(t);
+    if (line && m && m.width > maxW) { lines.push(line); line = w; } else line = t;
+  }
+  lines.push(line);
+  return lines;
+}
+// draws centred text, wrapped to maxW if given; returns the height used
+function text(g, s, x, y, px, color, style, maxW) {
+  px *= TS;
+  g.font = `${style || ''} ${px}px Georgia, 'Times New Roman', serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  const lines = maxW ? wrapLines(g, s, maxW) : [s], lh = px * 1.25;
+  lines.forEach((ln, i) => {
+    g.fillStyle = 'rgba(0,0,0,.45)'; g.fillText(ln, x + 1.5, y + i * lh + 2);
+    g.fillStyle = color; g.fillText(ln, x, y + i * lh);
+  });
+  return lines.length * lh;
+}
+const capW = () => Math.min(W - 70, 1000);
+const tinLabelY = () => portrait ? TIN.y + TIN.r + 36 : TIN.y - TIN.r - 32;
+
+function drawTable(g) {
+  const gr = g.createLinearGradient(0, 0, 0, H);
+  gr.addColorStop(0, '#8d6a4a'); gr.addColorStop(1, '#6d4e35');
+  g.fillStyle = gr; g.fillRect(-W, -H, W * 3, H * 3);
+  g.strokeStyle = 'rgba(40,25,15,.22)'; g.lineWidth = 3;
+  for (let y = -H; y < H * 2; y += 150) { g.beginPath(); g.moveTo(-W, y); g.lineTo(W * 2, y); g.stroke(); }
+  const v = g.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 1150);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.42)');
+  g.fillStyle = v; g.fillRect(-W, -H, W * 3, H * 3);
+}
+
+function drawDoily(g) {
+  g.fillStyle = 'rgba(0,0,0,.18)';
+  g.beginPath(); g.arc(CX + 4, CY + 6, 190, 0, TAU); g.fill();
+  g.fillStyle = '#eadfca';
+  for (let i = 0; i < 26; i++) {
+    const a = i / 26 * TAU;
+    g.beginPath(); g.arc(CX + Math.cos(a) * 172, CY + Math.sin(a) * 172, 22, 0, TAU); g.fill();
+  }
+  g.beginPath(); g.arc(CX, CY, 172, 0, TAU); g.fill();
+  g.strokeStyle = 'rgba(170,140,110,.45)'; g.lineWidth = 2;
+  g.setLineDash([6, 8]);
+  g.beginPath(); g.arc(CX, CY, 150, 0, TAU); g.stroke();
+  g.setLineDash([]);
+}
+
+function drawTin(g) {
+  // lid, lying beside the tin
+  const lx = LID.x, ly = LID.y;
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(lx + 5, ly + 7, 130, 0, TAU); g.fill();
+  g.fillStyle = '#2c6a6e'; g.beginPath(); g.arc(lx, ly, 130, 0, TAU); g.fill();
+  g.strokeStyle = '#d2b46a'; g.lineWidth = 3;
+  g.beginPath(); g.arc(lx, ly, 116, 0, TAU); g.stroke();
+  g.beginPath(); g.arc(lx, ly, 62, 0, TAU); g.stroke();
+  g.font = 'bold 20px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#d2b46a'; g.fillText('BISCUITS', lx, ly);
+
+  // tin body
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(TIN.x + 6, TIN.y + 9, TIN.r, 0, TAU); g.fill();
+  const og = g.createRadialGradient(TIN.x - 60, TIN.y - 80, 40, TIN.x, TIN.y, TIN.r);
+  og.addColorStop(0, '#4a9296'); og.addColorStop(1, '#24575b');
+  g.fillStyle = og; g.beginPath(); g.arc(TIN.x, TIN.y, TIN.r, 0, TAU); g.fill();
+  g.strokeStyle = '#d2b46a'; g.lineWidth = 3;
+  g.beginPath(); g.arc(TIN.x, TIN.y, TIN.r - 6, 0, TAU); g.stroke();
+  const ig = g.createRadialGradient(TIN.x, TIN.y, 30, TIN.x, TIN.y, 192);
+  ig.addColorStop(0, '#c9c3b6'); ig.addColorStop(1, '#8f897d');
+  g.fillStyle = ig; g.beginPath(); g.arc(TIN.x, TIN.y, 192, 0, TAU); g.fill();
+
+  // the pile: next to be drawn lies on top
+  for (let k = TOTAL - 1; k >= S.next; k--) {
+    const it = pile.items[k];
+    if (it.t === 'keep') continue;
+    const p = pile.pos[k];
+    drawItem(g, it, TIN.x + p.x, TIN.y + p.y, pileR(it), p.rot, 0.12, false);
+  }
+  g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 14;
+  g.beginPath(); g.arc(TIN.x, TIN.y, 185, 0, TAU); g.stroke();
+
+  if (!cur && remaining() > 0) {
+    const a = 0.35 + 0.3 * Math.sin(clock * 3);
+    g.strokeStyle = `rgba(255,240,200,${a})`; g.lineWidth = 5;
+    g.beginPath(); g.arc(TIN.x, TIN.y, TIN.r + 8, 0, TAU); g.stroke();
+    if (S.next === 0) text(g, TAP + ' the tin', TIN.x, tinLabelY(), 28, '#f3e7cf', 'italic');
+  }
+  if (S.next > 0) text(g, remaining() > 0 ? `tin ${S.tin} · ${remaining()} left` : 'the tin is empty',
+                       TIN.x, tinLabelY(), 22, 'rgba(243,231,207,.75)', 'italic');
+}
+
+function drawJars(g) {
+  const hot = cur && cur.state === 'drag' ? overJar(cur) : -1;
+  JARS.forEach((J, j) => {
+    g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(J.x + 5, J.y + 7, JR + 6, 0, TAU); g.fill();
+    g.fillStyle = hot === j ? 'rgba(255,250,235,.34)' : 'rgba(235,240,240,.2)';
+    g.beginPath(); g.arc(J.x, J.y, JR, 0, TAU); g.fill();
+    for (const b of S.jars[j]) drawItem(g, b, J.x + b.x, J.y + b.y, jarR(b), b.r, b.d * 0.7, false);
+    g.strokeStyle = 'rgba(215,235,240,.6)'; g.lineWidth = 10;
+    g.beginPath(); g.arc(J.x, J.y, JR, 0, TAU); g.stroke();
+    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 4;
+    g.beginPath(); g.arc(J.x, J.y, JR - 9, -2.6, -1.7); g.stroke();
+  });
+}
+
+function drawFabric(g, x, y, w, h) {
+  g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 2;
+  for (let d = -h; d < w; d += 14) { g.beginPath(); g.moveTo(x + d, y + h); g.lineTo(x + d + h, y); g.stroke(); }
+}
+
+function drawCoat(g) {
+  const C = COAT, hot = cur && cur.state === 'drag' && overCoat(cur);
+  g.fillStyle = 'rgba(0,0,0,.3)'; rr(g, C.x + 5, C.y + 7, C.w, C.h, 26); g.fill();
+  g.save();
+  rr(g, C.x, C.y, C.w, C.h, 26); g.clip();
+  g.fillStyle = garment().fabric; g.fillRect(C.x, C.y, C.w, C.h);
+  drawFabric(g, C.x, C.y, C.w, C.h);
+  // front edge with stitching, and a pocket
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(C.x, C.y, C.bx - 44 - C.x, C.h);
+  g.strokeStyle = 'rgba(230,220,200,.35)'; g.lineWidth = 2; g.setLineDash([7, 6]);
+  g.beginPath(); g.moveTo(C.bx - 34, C.y); g.lineTo(C.bx - 34, C.y + C.h); g.stroke();
+  rr(g, C.x + 44, C.y + 130, 110, 66, 10); g.stroke();
+  g.setLineDash([]);
+  g.restore();
+  if (hot) { g.strokeStyle = 'rgba(255,240,200,.7)'; g.lineWidth = 4; rr(g, C.x, C.y, C.w, C.h, 26); g.stroke(); }
+
+  drawItem(g, COAT_ITEM, C.bx, C.by[0], C.br, 0.4, 0, false);
+  drawItem(g, COAT_ITEM, C.bx, C.by[2], C.br, -0.7, 0, false);
+  if (S.placed) {
+    drawItem(g, COAT_ITEM, C.bx, C.by[1], C.br, 0, 0, false);
+    if (S.sewn) {
+      const o = C.br * 0.2;
+      g.strokeStyle = '#efe6d0'; g.lineWidth = 2.5; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(C.bx - o, C.by[1] - o); g.lineTo(C.bx + o, C.by[1] + o);
+      g.moveTo(C.bx + o, C.by[1] - o); g.lineTo(C.bx - o, C.by[1] + o); g.stroke();
+      g.lineCap = 'butt';
+    }
+  } else {
+    g.strokeStyle = 'rgba(240,230,210,.7)'; g.lineWidth = 2; g.setLineDash([5, 5]);
+    g.beginPath(); g.arc(C.bx, C.by[1], C.br, 0, TAU); g.stroke();
+    g.setLineDash([]);
+    g.strokeStyle = '#efe6d0'; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(C.bx - 3, C.by[1]); g.quadraticCurveTo(C.bx + 8, C.by[1] + 6, C.bx + 4, C.by[1] + 14);
+    g.moveTo(C.bx + 3, C.by[1] - 2); g.quadraticCurveTo(C.bx - 9, C.by[1] - 8, C.bx - 6, C.by[1] - 13); g.stroke();
+  }
+  g.font = `italic ${20 * Math.min(TS, 1.25)}px Georgia, serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  g.fillStyle = 'rgba(240,230,210,.7)';
+  g.fillText(`the ${garment().name}, ${S.sewn ? 'mended' : 'one button short'}`, C.x + 22, C.y + 34);
+}
+
+function drawPlay(g) {
+  drawTable(g);
+  drawDoily(g);
+  drawTin(g);
+  drawJars(g);
+  drawCoat(g);
+
+  // kept keepsakes
+  const kept = keptCount();
+  for (let n = 0; n < kept; n++) drawItem(g, pile.items[KEEP_POS[n]], SHELF.x + n * SHELF.dx, SHELF.y + n * SHELF.dy, 24, 0, 0, false);
+
+  if (cur) {
+    const it = cur.item;
+    drawItem(g, it, cur.x, cur.y, cur.R, cur.rot, cur.dust, true);
+    if (it.t === 'keep' && cur.state === 'idle') {
+      const hgt = text(g, KEEPSAKES[it.k][1], CX, CY + 215, 26, '#f6ecd6', 'italic', capW());
+      text(g, TAP.toLowerCase() + ' to keep it', CX, CY + 215 + hgt + 4, 18, 'rgba(246,236,214,.6)');
+    }
+  }
+  if (caption.t > 0 && !(cur && cur.item.t === 'keep' && cur.state === 'idle')) {
+    g.globalAlpha = Math.min(1, caption.t / 0.6);
+    text(g, caption.text, CX, CY + 225, 26, '#f6ecd6', 'italic', capW());
+    g.globalAlpha = 1;
+  }
+}
+
+function drawSew(g) {
+  g.fillStyle = garment().fabric; g.fillRect(-W, -H, W * 3, H * 3);
+  drawFabric(g, -W, -H, W * 3, H * 3);
+  const v = g.createRadialGradient(SEW.x, SEW.y, 250, SEW.x, SEW.y, 1100);
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.5)');
+  g.fillStyle = v; g.fillRect(-W, -H, W * 3, H * 3);
+
+  g.save();
+  g.translate(SEW.x, SEW.y);
+  g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(10, 14, SEW.R, 0, TAU); g.fill();
+  drawButton(g, COAT_ITEM, SEW.R);
+
+  const pts = holePts(4, SEW.R);
+  // holes still to visit glow softly
+  if (!sewLocked) {
+    const a = 0.3 + 0.25 * Math.sin(clock * 4);
+    pts.forEach(([x, y], h) => {
+      if (h === lastHole) return;
+      g.strokeStyle = `rgba(255,236,190,${a})`; g.lineWidth = 4;
+      g.beginPath(); g.arc(x, y, SEW.R * 0.12, 0, TAU); g.stroke();
+    });
+  }
+  // thread
+  const seen = {};
+  g.lineCap = 'round';
+  for (const [a, b] of stitches) {
+    const key = Math.min(a, b) * 4 + Math.max(a, b), n = seen[key] = (seen[key] || 0) + 1;
+    const off = (n % 2 ? -1 : 1) * Math.floor(n / 2) * 9;
+    const [x1, y1] = pts[a], [x2, y2] = pts[b];
+    const len = Math.hypot(x2 - x1, y2 - y1), nx = -(y2 - y1) / len * off, ny = (x2 - x1) / len * off;
+    g.strokeStyle = '#a99d82'; g.lineWidth = 15;
+    g.beginPath(); g.moveTo(x1 + nx, y1 + ny + 2); g.lineTo(x2 + nx, y2 + ny + 2); g.stroke();
+    g.strokeStyle = '#efe6d0'; g.lineWidth = 12;
+    g.beginPath(); g.moveTo(x1 + nx, y1 + ny); g.lineTo(x2 + nx, y2 + ny); g.stroke();
+  }
+  if (lastHole >= 0 && !sewLocked) {
+    const [x, y] = pts[lastHole];
+    g.strokeStyle = 'rgba(239,230,208,.75)'; g.lineWidth = 4;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(ptr.x - SEW.x, ptr.y - SEW.y); g.stroke();
+  }
+  g.lineCap = 'butt';
+  g.restore();
+
+  text(g, sewLocked ? 'There.' : 'Sew it on', SEW.x, SEW.y - SEW.R - 154, 46, '#f1e6cf');
+  text(g, `stitch ${Math.min(stitches.length + (sewLocked ? 0 : 1), STITCHES)} of ${STITCHES}`,
+       SEW.x, SEW.y - SEW.R - 90, 22, 'rgba(241,230,207,.65)', 'italic');
+  if (!stitches.length) text(g, lastHole < 0 ? TAP + ' a hole to start the thread.' : 'Now ' + TAP.toLowerCase() + ' another hole.',
+                             SEW.x, SEW.y + SEW.R + 110, 24, 'rgba(241,230,207,.8)', 'italic', capW());
+}
+
+function render() {
+  const g = ctx;
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.clearRect(0, 0, cv.width, cv.height);
+  g.setTransform(dpr * scale, 0, 0, dpr * scale, offX * dpr, offY * dpr);
+  if (phase === 'sew') drawSew(g); else drawPlay(g);
+  if (fx.fade > 0) { g.fillStyle = `rgba(20,14,10,${fx.fade})`; g.fillRect(-W, -H, W * 3, H * 3); }
+}
+
+let lastT = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000 || 0);
+  lastT = now; clock += dt;
+  stepTweens(dt);
+  if (caption.t > 0) caption.t -= dt;
+  render();
+  requestAnimationFrame(frame);
+}
+
+// ---------------------------------------------------------------- boot
+S = loadSave();
+hasSave = !!S;
+if (!S) S = freshState();
+setup();
+resize();
+openMenu();
+window.__tin = () => ({ S, cur, phase, pile, stitches });
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
