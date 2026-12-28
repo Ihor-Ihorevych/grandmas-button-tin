@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -8,11 +8,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Button Tin">
 <meta name="theme-color" content="#2a1d14">
-<title>Grandma's Button Tin</title>
+<title>Бабушкина жестянка с пуговицами</title>
 <style>
   html, body { margin: 0; height: 100%; background: #2a1d14; overflow: hidden;
     font-family: Georgia, 'Times New Roman', serif; position: fixed; inset: 0;
-    overscroll-behavior: none; touch-action: none; -webkit-touch-callout: none;
+    overscroll-behavior: none; -webkit-touch-callout: none;
     -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%; }
   button { touch-action: manipulation; }
@@ -29,27 +29,36 @@
   .overlay { position: fixed; inset: 0; z-index: 10; display: flex; align-items: center;
     justify-content: center; text-align: center; box-sizing: border-box;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
-  #menu { background: radial-gradient(circle at 30% 20%, #ffe6f0, #ffb6d3 55%, #ff8fbc); }
-  #menu .card { background: #fff0f6; border: 3px solid #ff8fbc; border-radius: 28px;
+  .pink { background: radial-gradient(circle at 30% 20%, #ffe6f0, #ffb6d3 55%, #ff8fbc); }
+  .pink .card { background: #fff0f6; border: 3px solid #ff8fbc; border-radius: 28px;
     padding: 34px 44px 28px; width: min(420px, 84vw); max-height: 92vh; overflow: auto;
     box-shadow: 0 14px 40px rgba(190, 40, 110, .35); box-sizing: border-box; }
-  #menu h1 { margin: 0 0 6px; color: #c2247a; font-size: 34px; line-height: 1.15; }
-  #menu .tag { margin: 0 0 22px; color: #d9649b; font-style: italic; }
-  #menu button { display: block; width: 100%; margin: 10px 0; padding: 13px 10px;
+  .pink h1 { margin: 0 0 6px; color: #c2247a; font-size: 34px; line-height: 1.15; }
+  .pink .tag { margin: 0 0 22px; color: #d9649b; font-style: italic; }
+  .pink button { display: block; width: 100%; margin: 10px 0; padding: 13px 10px;
     font: bold 18px Georgia, serif; border-radius: 999px; cursor: pointer;
     border: 2px solid #ff5c9d; background: #ff5c9d; color: #fff; }
-  #menu button:hover { background: #f0468a; border-color: #f0468a; }
-  #menu button.soft { background: #ffe0ec; color: #c2247a; border-color: #ffa9cb; }
-  #menu button.soft:hover { background: #ffd0e3; }
-  #menu .row { display: flex; gap: 10px; }
+  .pink button:hover { background: #f0468a; border-color: #f0468a; }
+  .pink button.soft { background: #ffe0ec; color: #c2247a; border-color: #ffa9cb; }
+  .pink button.soft:hover { background: #ffd0e3; }
+  .pink .row { display: flex; gap: 10px; }
   @media (max-height: 460px) {
-    #menu .card { padding: 16px 30px 12px; }
-    #menu h1 { font-size: 24px; } #menu .tag { margin-bottom: 8px; }
-    #menu button { margin: 6px 0; padding: 9px 10px; font-size: 16px; }
+    .pink .card { padding: 16px 30px 12px; }
+    .pink h1 { font-size: 24px; } .pink .tag { margin-bottom: 8px; }
+    .pink button { margin: 6px 0; padding: 9px 10px; font-size: 16px; }
     #end h2 { font-size: 28px; } #end .btns { margin-top: 16px; }
   }
   #end > div { padding: 0 20px; }
   #end button { min-height: 44px; margin-bottom: 8px; }
+
+  .pink .card { touch-action: pan-y; -webkit-overflow-scrolling: touch; }
+  .pink .vol { display: block; margin: 12px 0 2px; color: #c2247a; font-weight: bold; text-align: left; font-size: 16px; }
+  .pink .vol b { float: right; font-weight: normal; color: #d9649b; }
+  .pink input[type=range] { width: 100%; height: 34px; margin: 0; accent-color: #ff5c9d; cursor: pointer; }
+  .pink h2 { color: #c2247a; margin: 0 0 14px; font-size: 26px; }
+  .pink ol { text-align: left; color: #8f1a57; padding-left: 24px; margin: 0 0 12px; font-size: 16px; line-height: 1.4; }
+  .pink li { margin-bottom: 9px; }
+  #rules .card { width: min(580px, 92vw); padding: 26px 30px 18px; }
 
   /* ---------- quiet ending ---------- */
   #end { background: rgba(28, 19, 15, .86); color: #eadfc9; animation: fade 2.2s ease; }
@@ -64,29 +73,39 @@
 </head>
 <body>
 <canvas id="game"></canvas>
-<button id="menuBtn" class="hidden">Menu</button>
+<button id="menuBtn" class="hidden"></button>
 
-<div id="menu" class="overlay">
+<div id="menu" class="overlay pink">
   <div class="card">
-    <h1>Grandma's Button Tin</h1>
-    <p class="tag">tin after tin, one rainy evening</p>
-    <button id="bPlay">Play</button>
-    <button id="bNew" class="soft hidden">New game</button>
-    <div class="row">
-      <button id="bSound" class="soft">Sound: on</button>
-      <button id="bRain" class="soft">Ambience: on</button>
-    </div>
+    <h1 id="mTitle"></h1>
+    <p class="tag" id="mTag"></p>
+    <button id="bPlay"></button>
+    <button id="bNew" class="soft hidden"></button>
+    <button id="bRules" class="soft"></button>
+    <label class="vol"><span id="lSfx"></span><b id="nSfx"></b>
+      <input id="vSfx" type="range" min="0" max="100" step="1"></label>
+    <label class="vol"><span id="lAmb"></span><b id="nAmb"></b>
+      <input id="vAmb" type="range" min="0" max="100" step="1"></label>
+    <button id="bLang" class="soft"></button>
+  </div>
+</div>
+
+<div id="rules" class="overlay pink hidden">
+  <div class="card">
+    <h2 id="rTitle"></h2>
+    <ol id="rList"></ol>
+    <button id="bBack"></button>
   </div>
 </div>
 
 <div id="end" class="overlay hidden">
   <div>
-    <h2 id="endTitle">The coat is whole again.</h2>
+    <h2 id="endTitle"></h2>
     <p id="endStats"></p>
-    <p><i>The rain keeps on. There are always more tins.</i></p>
+    <p><i id="endLine"></i></p>
     <div class="btns">
-      <button id="bKeep">Keep sorting</button>
-      <button id="bAgain">Start again</button>
+      <button id="bKeep"></button>
+      <button id="bAgain"></button>
     </div>
   </div>
 </div>
@@ -124,11 +143,28 @@ const KEEPSAKES = [
   ['📮', 'A stamp soaked off an envelope, from somewhere warm.']
 ];
 const GARMENTS = [
-  { name: 'coat', fabric: '#46515c', base: '#23355a', rim: '#c9a44c' },
-  { name: 'cardigan', fabric: '#7a4a52', base: '#3b2a22', rim: '#d9c9a8' },
-  { name: 'raincoat', fabric: '#8f7228', base: '#1f1f22', rim: '#c8c8cc' },
-  { name: 'waistcoat', fabric: '#3f5a48', base: '#5a1f2a', rim: '#c9a44c' },
-  { name: 'duffel coat', fabric: '#6f5c44', base: '#2a3a2f', rim: '#e6dcc4' }
+  { name: 'coat', ru: ['Пальто снова целое.', 'пальто'], fabric: '#46515c', base: '#23355a', rim: '#c9a44c' },
+  { name: 'cardigan', ru: ['Кардиган снова целый.', 'кардиган'], fabric: '#7a4a52', base: '#3b2a22', rim: '#d9c9a8' },
+  { name: 'raincoat', ru: ['Плащ снова целый.', 'плащ'], fabric: '#8f7228', base: '#1f1f22', rim: '#c8c8cc' },
+  { name: 'waistcoat', ru: ['Жилет снова целый.', 'жилет'], fabric: '#3f5a48', base: '#5a1f2a', rim: '#c9a44c' },
+  { name: 'duffel coat', ru: ['Куртка снова целая.', 'куртка'], fabric: '#6f5c44', base: '#2a3a2f', rim: '#e6dcc4' }
+];
+const KEEP_RU = [
+  'Деревянная катушка. На ней всё ещё та синяя нить, которой она подшивала каждый подол.',
+  'Автобусный билет к морю. Август. Пробит дважды.',
+  'Иностранная монетка. Она хранила её «на случай, если вернёмся».',
+  'Погнутая булавка, с того дня, когда у тебя порвался школьный портфель.',
+  'Сложенная записка: «Последняя пуговица где-то здесь».',
+  'Маленький ключик. Никто так и не узнал, что он открывал.',
+  'Её штопальная игла, воткнутая в лоскуток фетра.',
+  'Ленточка от коробки с тортом, разглаженная и припрятанная.',
+  'Ракушка с холодного пляжа. В ней до сих пор песок.',
+  'Скрепка, согнутая сердечком. Это твоя работа.',
+  'Свечка с именинного торта, догоревшая до последней полоски.',
+  'Один кусочек пазла. Кажется, небо.',
+  'Валентинка без подписи, выведенная старательным почерком.',
+  'Каштан, высохший и блестящий, как пуговица.',
+  'Марка, отклеенная с конверта. Откуда-то, где тепло.'
 ];
 const JAR_KEEP = 60;   // buttons kept visible per jar; older ones settle out of sight
 const KEEP_POS = [12, 40, 70, 100, 130];
@@ -352,21 +388,99 @@ function drawItem(g, it, x, y, R, rot, dust, detail) {
 }
 
 // ---------------------------------------------------------------- audio
-let settings = { sound: true, rain: true };
-try { Object.assign(settings, JSON.parse(localStorage.getItem(SET_KEY)) || {}); } catch (e) {}
+let settings = { sfx: 0.8, amb: 0.8, lang: 'ru' };
+try {
+  const old = JSON.parse(localStorage.getItem(SET_KEY)) || {};
+  if (old.sound === false) old.sfx = 0;      // settings from before the volume sliders
+  if (old.rain === false) old.amb = 0;
+  for (const k in settings) if (typeof old[k] === typeof settings[k]) settings[k] = old[k];
+} catch (e) {}
+
+const LANGS = {
+  en: {
+    title: "Grandma's Button Tin", tag: 'tin after tin, one rainy evening',
+    play: 'Play', cont: 'Continue', newGame: 'New game', confirmNew: 'Start over? ' + TAP + ' again',
+    rules: 'Rules', back: 'Back', menu: 'Menu', other: 'Русский', sfx: 'Sounds', amb: 'Rain and clock', off: 'off',
+    tapTin: TAP + ' the tin', left: (t, n) => `tin ${t} · ${n} left`, empty: 'the tin is empty',
+    hint: 'Rub the dust off, or leave it. Then drag it to any jar.',
+    theOne: "That's the one.", notOne: 'Close, but not this one.',
+    noJar: "This one doesn't feel like it belongs in a jar.",
+    nextTin: 'Another tin, from the back of the cupboard.', keepIt: TAP.toLowerCase() + ' to keep it',
+    sew: 'Sew it on', sewDone: 'There.', stitch: (n, m) => `stitch ${n} of ${m}`,
+    sewStart: TAP + ' a hole to start the thread.', sewNext: 'Now ' + TAP.toLowerCase() + ' another hole.',
+    lid: 'BISCUITS',
+    whole: g => `The ${g.name} is whole again.`,
+    short: g => `the ${g.name}, one button short`, mended: g => `the ${g.name}, mended`,
+    stats: (t, n, k) => `Tin ${t} · ${n} buttons sorted · ${k} keepsakes found`,
+    endLine: 'The rain keeps on. There are always more tins.', keepSorting: 'Keep sorting', again: 'Start again',
+    keep: k => KEEPSAKES[k][1],
+    rulesTitle: 'How to play',
+    rulesList: [
+      TAP + ' the tin and one button rolls out onto the table.',
+      'It may be dusty. Rub it with your finger or the pointer to clean it. You don\'t have to: pull the button off its spot and it goes into a jar dusty.',
+      'Drag the button to any of the four jars. Sort however you like: by colour, size, holes or material. Nothing is ever wrong.',
+      'Now and then the tin gives up a keepsake instead of a button. ' + TAP + ' to keep it. There are five in every tin.',
+      'The garment in the corner is one button short. The missing button is somewhere in the last third of the tin and looks like its two neighbours. Drag any button onto the garment to compare: only the real one stays. It cannot go into a jar.',
+      'Then sew it on: ' + TAP.toLowerCase() + ' the holes one after another. Six stitches and it is done.',
+      'When the tin is empty, a new one arrives with a new garment to mend. The game never ends: no score, no timer, no way to lose.',
+      'Everything is saved by itself after every button. The two sliders in the menu set the volume of the sounds and of the rain and clock.'
+    ]
+  },
+  ru: {
+    title: 'Бабушкина жестянка с пуговицами', tag: 'жестянка за жестянкой, дождливым вечером',
+    play: 'Играть', cont: 'Продолжить', newGame: 'Новая игра', confirmNew: 'Начать заново? Нажмите ещё раз',
+    rules: 'Правила', back: 'Назад', menu: 'Меню', other: 'English', sfx: 'Звуки', amb: 'Дождь и часы', off: 'выкл',
+    tapTin: 'Нажмите на жестянку', left: (t, n) => `жестянка ${t} · осталось ${n}`, empty: 'жестянка пуста',
+    hint: 'Сотрите пыль или оставьте как есть. Потом перетащите пуговицу в любую банку.',
+    theOne: 'Вот она.', notOne: 'Похожа, но не та.',
+    noJar: 'Этой пуговице, кажется, не место в банке.',
+    nextTin: 'Ещё одна жестянка, из глубины шкафа.', keepIt: 'нажмите, чтобы сохранить',
+    sew: 'Пришейте пуговицу', sewDone: 'Вот так.', stitch: (n, m) => `стежок ${n} из ${m}`,
+    sewStart: 'Нажмите на дырочку, чтобы начать нить.', sewNext: 'Теперь на другую дырочку.',
+    lid: 'ПЕЧЕНЬЕ',
+    whole: g => g.ru[0],
+    short: g => g.ru[1] + ', не хватает пуговицы', mended: g => g.ru[1] + ', починено',
+    stats: (t, n, k) => `Жестянка ${t} · разобрано пуговиц: ${n} · найдено памятных вещиц: ${k}`,
+    endLine: 'Дождь всё идёт. Жестянки не кончаются.', keepSorting: 'Разбирать дальше', again: 'Начать заново',
+    keep: k => KEEP_RU[k],
+    rulesTitle: 'Как играть',
+    rulesList: [
+      'Нажмите на жестянку, и на стол выкатится одна пуговица.',
+      'Пуговица может быть в пыли. Потрите её пальцем или курсором, чтобы очистить. Это необязательно: потяните пуговицу с места, и она отправится в банку пыльной.',
+      'Перетащите пуговицу в любую из четырёх банок. Сортируйте как хотите: по цвету, размеру, числу дырочек или материалу. Ошибок здесь не бывает.',
+      'Иногда вместо пуговицы попадается памятная вещица. Нажмите, чтобы сохранить её. В каждой жестянке их пять.',
+      'На одежде в углу не хватает одной пуговицы. Она лежит где-то в последней трети жестянки и выглядит как две соседние. Перетащите любую пуговицу на одежду, чтобы сравнить: останется только настоящая. В банку её положить нельзя.',
+      'Потом пуговицу нужно пришить: нажимайте на дырочки по очереди. Шесть стежков, и готово.',
+      'Когда жестянка опустеет, появится новая, а с ней новая вещь для починки. Игра не кончается: нет ни очков, ни таймера, ни проигрыша.',
+      'Всё сохраняется само после каждой пуговицы. Два ползунка в меню задают громкость звуков и дождя с часами.'
+    ]
+  }
+};
+let L = LANGS[settings.lang] || LANGS.ru;
 let AC = null, master = null, rainGain = null, noiseBuf = null;
 
 // Recorded ambience: Rain.mp3 and Tick.mp3 loop, Kettle.mp3 boils when a garment is mended.
 // If Rain.mp3 can't be loaded, filtered white noise stands in for it.
+// On a web server each file runs through its own gain node, because iPhones ignore
+// audio.volume; opened straight from disk, browsers silence that route, so volume is used.
 let amb = null, synthRain = false;
 function ambInit() {
   if (amb) return;
   amb = {};
   if (typeof Audio === 'undefined') { synthRain = true; return; }
-  const mk = (file, loop, vol) => { const a = new Audio(file); a.loop = loop; a.volume = vol; a.preload = 'auto'; return a; };
-  amb.rain = mk('Rain.mp3', true, 0.55);
-  amb.tick = mk('Tick.mp3', true, 0.3);
-  amb.kettle = mk('Kettle.mp3', false, 0.5);
+  const wired = !!AC && typeof location !== 'undefined' && /^https?:$/.test(location.protocol);
+  const mk = (file, loop) => {
+    const a = new Audio(file); a.loop = loop; a.preload = 'auto';
+    if (wired) try {
+      const src = AC.createMediaElementSource(a);
+      a.gainNode = AC.createGain();
+      src.connect(a.gainNode); a.gainNode.connect(AC.destination);
+    } catch (e) { a.gainNode = null; }
+    return a;
+  };
+  amb.rain = mk('Rain.mp3', true);
+  amb.tick = mk('Tick.mp3', true);
+  amb.kettle = mk('Kettle.mp3', false);
   amb.rain.addEventListener('error', () => { synthRain = true; applyAmbience(); });
   // iOS only lets a sound start later if a touch started it once: play it silently now
   const k = amb.kettle;
@@ -374,29 +488,36 @@ function ambInit() {
   const p = k.play();
   if (p && p.then) p.then(() => { k.pause(); k.currentTime = 0; k.muted = false; }).catch(() => { k.muted = false; });
 }
+function setVol(a, v) {
+  if (!a) return;
+  if (a.gainNode) a.gainNode.gain.value = v;
+  else try { a.volume = Math.max(0, Math.min(1, v)); } catch (e) {}
+}
 function applyAmbience() {
-  const hidden = document.hidden === true, on = settings.rain && !hidden;
+  const hidden = document.hidden === true, on = settings.amb > 0 && !hidden;
   if (amb) {
     for (const key of ['rain', 'tick']) {
       const a = amb[key];
       if (!a) continue;
       if (on) { const p = a.play(); if (p && p.catch) p.catch(() => {}); } else a.pause();
     }
-    if (amb.kettle && !amb.kettle.muted && (hidden || !settings.sound)) amb.kettle.pause();
+    setVol(amb.rain, 0.7 * settings.amb);
+    setVol(amb.tick, 0.4 * settings.amb);
+    setVol(amb.kettle, 0.6 * settings.sfx);
+    if (amb.kettle && !amb.kettle.muted && (hidden || settings.sfx <= 0)) amb.kettle.pause();
   }
-  if (rainGain) rainGain.gain.value = on && synthRain ? 0.06 : 0;
-  if (master) master.gain.value = settings.sound ? 1 : 0;
+  if (rainGain) rainGain.gain.value = on && synthRain ? 0.08 * settings.amb : 0;
+  if (master) master.gain.value = 1.25 * settings.sfx;
 }
 function kettleSound() {
-  if (!amb || !amb.kettle || !settings.sound) return;
+  if (!amb || !amb.kettle || settings.sfx <= 0) return;
   try { amb.kettle.muted = false; amb.kettle.currentTime = 0; } catch (e) {}
   const p = amb.kettle.play();
   if (p && p.catch) p.catch(() => {});
 }
 
 function audioInit() {
-  ambInit();
-  if (AC) { if (AC.state !== 'running') AC.resume(); applyAmbience(); return; }
+  if (AC) { if (AC.state !== 'running') AC.resume(); ambInit(); applyAmbience(); return; }
   const C = window.AudioContext || window.webkitAudioContext;
   if (C) try {
     AC = new C();
@@ -412,6 +533,7 @@ function audioInit() {
     src.connect(hp); hp.connect(lp); lp.connect(rainGain); rainGain.connect(AC.destination);
     src.start();
   } catch (e) { AC = null; master = null; rainGain = null; }
+  ambInit();
   applyAmbience();
 }
 
@@ -438,15 +560,15 @@ const MAT_SOUND = [
   { f: 430, type: 'sine', decay: 0.06, n: 0.20 }        // wood: dull knock
 ];
 function clickSound(mat, sf, vol) {
-  if (!AC || !settings.sound) return;
+  if (!AC || settings.sfx <= 0) return;
   const P = MAT_SOUND[mat], f = P.f / sf * (0.95 + Math.random() * 0.1), v = vol || 1;
   tone(f, P.type, 0.22 * v, P.decay);
   if (mat === 1) tone(f * 1.52, 'sine', 0.1 * v, P.decay * 0.8);
   noise(f, 1.2, P.n * v, 0.035);
 }
-function shuffleSound() { if (AC && settings.sound) noise(1400, 0.8, 0.10, 0.16); }
-function chime() { if (AC && settings.sound) { tone(1320, 'sine', 0.05, 0.5); tone(1980, 'sine', 0.03, 0.6); } }
-function stitchSound() { if (AC && settings.sound) { tone(520, 'sine', 0.08, 0.08); noise(2500, 1, 0.06, 0.06); } }
+function shuffleSound() { if (AC && settings.sfx > 0) noise(1400, 0.8, 0.10, 0.16); }
+function chime() { if (AC && settings.sfx > 0) { tone(1320, 'sine', 0.05, 0.5); tone(1980, 'sine', 0.03, 0.6); } }
+function stitchSound() { if (AC && settings.sfx > 0) { tone(520, 'sine', 0.08, 0.08); noise(2500, 1, 0.06, 0.06); } }
 
 // ---------------------------------------------------------------- tweens
 const tweens = [];
@@ -536,7 +658,7 @@ function drawNext() {
   tween(c, { x: CX, y: CY, R: bigR(it), rot: (Math.random() - 0.5) * 0.6 }, 0.55, () => {
     c.state = 'idle';
     if (it.t === 'keep') chime();
-    else if (idx === 0) say('Rub the dust off, or leave it. Then drag it to any jar.', 8);
+    else if (idx === 0) say(L.hint, 8);
   });
   shuffleSound();
   save();
@@ -578,11 +700,11 @@ function drop() {
       if (it.t === 'coat') {
         S.placed = true; cur = null; save();
         clickSound(1, 1);
-        say('That\'s the one.', 3);
+        say(L.theOne, 3);
         after(1.3, startSew);
       } else {
         clickSound(matOf(it), sizeOf(it), 0.5);
-        after(0.6, () => { say('Close, but not this one.', 3); goHome(); });
+        after(0.6, () => { say(L.notOne, 3); goHome(); });
       }
     });
     return;
@@ -590,7 +712,7 @@ function drop() {
 
   const j = overJar(c);
   if (j >= 0) {
-    if (it.t === 'coat') { say('This one doesn\'t feel like it belongs in a jar.', 4); goHome(); return; }
+    if (it.t === 'coat') { say(L.noJar, 4); goHome(); return; }
     const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * (JR - 32);
     const tx = Math.round(Math.cos(a) * d), ty = Math.round(Math.sin(a) * d);
     tween(c, { x: JARS[j].x + tx, y: JARS[j].y + ty, R: jarR(it), rot: c.rot + (Math.random() - 0.5) * 3 }, 0.3, () => {
@@ -614,7 +736,7 @@ function checkEmpty() {
   after(1.0, () => tween(fx, { fade: 1 }, 0.6, () => {
     rollTin(); rolling = false; save();
     tween(fx, { fade: 0 }, 0.6);
-    say('Another tin, from the back of the cupboard.', 6);
+    say(L.nextTin, 6);
   }));
 }
 
@@ -648,16 +770,26 @@ function sewClick(p) {
 
 // ---------------------------------------------------------------- overlays
 const elMenu = $('menu'), elEnd = $('end'), elMenuBtn = $('menuBtn');
-const bPlay = $('bPlay'), bNew = $('bNew'), bSound = $('bSound'), bRain = $('bRain');
+const elRules = $('rules'), bPlay = $('bPlay'), bNew = $('bNew'), vSfx = $('vSfx'), vAmb = $('vAmb');
 let newArmed = false, hasSave = false;
 
 function refreshMenu() {
-  const progress = hasSave && (S.next > 0 || S.sewn);
-  bPlay.textContent = progress ? 'Continue' : 'Play';
+  const progress = hasSave && (S.next > 0 || S.sewn || S.tin > 1);
+  const pct = v => v > 0 ? Math.round(v * 100) + '%' : L.off;
+  document.title = L.title;
+  if (document.documentElement) document.documentElement.lang = settings.lang;
+  $('mTitle').textContent = L.title; $('mTag').textContent = L.tag;
+  bPlay.textContent = progress ? L.cont : L.play;
   show(bNew, progress);
-  bNew.textContent = newArmed ? 'Start over? Tap again' : 'New game';
-  bSound.textContent = 'Sound: ' + (settings.sound ? 'on' : 'off');
-  bRain.textContent = 'Ambience: ' + (settings.rain ? 'on' : 'off');
+  bNew.textContent = newArmed ? L.confirmNew : L.newGame;
+  $('bRules').textContent = L.rules; $('bLang').textContent = L.other;
+  $('lSfx').textContent = L.sfx; $('nSfx').textContent = pct(settings.sfx);
+  $('lAmb').textContent = L.amb; $('nAmb').textContent = pct(settings.amb);
+  vSfx.value = Math.round(settings.sfx * 100); vAmb.value = Math.round(settings.amb * 100);
+  elMenuBtn.textContent = L.menu;
+  $('rTitle').textContent = L.rulesTitle; $('bBack').textContent = L.back;
+  $('rList').innerHTML = L.rulesList.map(r => '<li>' + r + '</li>').join('');
+  $('endLine').textContent = L.endLine; $('bKeep').textContent = L.keepSorting; $('bAgain').textContent = L.again;
 }
 function openMenu() { newArmed = false; refreshMenu(); show(elMenu, true); show(elMenuBtn, false); }
 function closeMenu() { show(elMenu, false); show(elMenuBtn, true); }
@@ -676,17 +808,27 @@ bNew.addEventListener('click', () => {
   if (!newArmed) { newArmed = true; refreshMenu(); return; }
   audioInit(); startNew(); closeMenu();
 });
-bSound.addEventListener('click', () => { audioInit(); settings.sound = !settings.sound; saveSettings(); });
-bRain.addEventListener('click', () => { audioInit(); settings.rain = !settings.rain; saveSettings(); });
+vSfx.addEventListener('input', () => { audioInit(); settings.sfx = (+vSfx.value || 0) / 100; saveSettings(); });
+vSfx.addEventListener('change', () => clickSound(1, 1));   // a sample at the new level
+vAmb.addEventListener('input', () => { audioInit(); settings.amb = (+vAmb.value || 0) / 100; saveSettings(); });
+$('bRules').addEventListener('click', () => show(elRules, true));
+$('bBack').addEventListener('click', () => show(elRules, false));
+$('bLang').addEventListener('click', () => {
+  settings.lang = settings.lang === 'ru' ? 'en' : 'ru';
+  L = LANGS[settings.lang];
+  caption.t = 0;
+  saveSettings();
+});
 elMenuBtn.addEventListener('click', openMenu);
 window.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !elEnd.classList.contains('hidden')) return;
+  if (!elRules.classList.contains('hidden')) { show(elRules, false); return; }
   if (elMenu.classList.contains('hidden')) openMenu(); else if (hasSave) closeMenu();
 });
 
 function showEnding() {
-  $('endTitle').textContent = `The ${garment().name} is whole again.`;
-  $('endStats').textContent = `Tin ${S.tin} · ${S.sorted} buttons sorted · ${S.keptTotal} keepsakes found`;
+  $('endTitle').textContent = L.whole(garment());
+  $('endStats').textContent = L.stats(S.tin, S.sorted, S.keptTotal);
   show(elEnd, true);
   show(elMenuBtn, false);
   kettleSound();
@@ -828,7 +970,7 @@ function drawTin(g) {
   g.beginPath(); g.arc(lx, ly, 116, 0, TAU); g.stroke();
   g.beginPath(); g.arc(lx, ly, 62, 0, TAU); g.stroke();
   g.font = 'bold 20px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#d2b46a'; g.fillText('BISCUITS', lx, ly);
+  g.fillStyle = '#d2b46a'; g.fillText(L.lid, lx, ly);
 
   // tin body
   g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(TIN.x + 6, TIN.y + 9, TIN.r, 0, TAU); g.fill();
@@ -855,9 +997,9 @@ function drawTin(g) {
     const a = 0.35 + 0.3 * Math.sin(clock * 3);
     g.strokeStyle = `rgba(255,240,200,${a})`; g.lineWidth = 5;
     g.beginPath(); g.arc(TIN.x, TIN.y, TIN.r + 8, 0, TAU); g.stroke();
-    if (S.next === 0) text(g, TAP + ' the tin', TIN.x, tinLabelY(), 28, '#f3e7cf', 'italic');
+    if (S.next === 0) text(g, L.tapTin, TIN.x, tinLabelY(), 28, '#f3e7cf', 'italic');
   }
-  if (S.next > 0) text(g, remaining() > 0 ? `tin ${S.tin} · ${remaining()} left` : 'the tin is empty',
+  if (S.next > 0) text(g, remaining() > 0 ? L.left(S.tin, remaining()) : L.empty,
                        TIN.x, tinLabelY(), 22, 'rgba(243,231,207,.75)', 'italic');
 }
 
@@ -917,7 +1059,7 @@ function drawCoat(g) {
   }
   g.font = `italic ${20 * Math.min(TS, 1.25)}px Georgia, serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
   g.fillStyle = 'rgba(240,230,210,.7)';
-  g.fillText(`the ${garment().name}, ${S.sewn ? 'mended' : 'one button short'}`, C.x + 22, C.y + 34);
+  g.fillText((S.sewn ? L.mended : L.short)(garment()), C.x + 22, C.y + 34);
 }
 
 function drawPlay(g) {
@@ -935,8 +1077,8 @@ function drawPlay(g) {
     const it = cur.item;
     drawItem(g, it, cur.x, cur.y, cur.R, cur.rot, cur.dust, true);
     if (it.t === 'keep' && cur.state === 'idle') {
-      const hgt = text(g, KEEPSAKES[it.k][1], CX, CY + 215, 26, '#f6ecd6', 'italic', capW());
-      text(g, TAP.toLowerCase() + ' to keep it', CX, CY + 215 + hgt + 4, 18, 'rgba(246,236,214,.6)');
+      const hgt = text(g, L.keep(it.k), CX, CY + 215, 26, '#f6ecd6', 'italic', capW());
+      text(g, L.keepIt, CX, CY + 215 + hgt + 4, 18, 'rgba(246,236,214,.6)');
     }
   }
   if (caption.t > 0 && !(cur && cur.item.t === 'keep' && cur.state === 'idle')) {
@@ -989,10 +1131,10 @@ function drawSew(g) {
   g.lineCap = 'butt';
   g.restore();
 
-  text(g, sewLocked ? 'There.' : 'Sew it on', SEW.x, SEW.y - SEW.R - 154, 46, '#f1e6cf');
-  text(g, `stitch ${Math.min(stitches.length + (sewLocked ? 0 : 1), STITCHES)} of ${STITCHES}`,
+  text(g, sewLocked ? L.sewDone : L.sew, SEW.x, SEW.y - SEW.R - 154, 46, '#f1e6cf');
+  text(g, L.stitch(Math.min(stitches.length + (sewLocked ? 0 : 1), STITCHES), STITCHES),
        SEW.x, SEW.y - SEW.R - 90, 22, 'rgba(241,230,207,.65)', 'italic');
-  if (!stitches.length) text(g, lastHole < 0 ? TAP + ' a hole to start the thread.' : 'Now ' + TAP.toLowerCase() + ' another hole.',
+  if (!stitches.length) text(g, lastHole < 0 ? L.sewStart : L.sewNext,
                              SEW.x, SEW.y + SEW.R + 110, 24, 'rgba(241,230,207,.8)', 'italic', capW());
 }
 
