@@ -81,6 +81,7 @@
     <p class="tag" id="mTag"></p>
     <button id="bPlay"></button>
     <button id="bNew" class="soft hidden"></button>
+    <button id="bMode" class="soft"></button>
     <button id="bRules" class="soft"></button>
     <label class="vol"><span id="lSfx"></span><b id="nSfx"></b>
       <input id="vSfx" type="range" min="0" max="100" step="1"></label>
@@ -166,14 +167,38 @@ const KEEP_RU = [
   'Каштан, высохший и блестящий, как пуговица.',
   'Марка, отклеенная с конверта. Откуда-то, где тепло.'
 ];
+// sorting modes: "free" takes any button in any jar; the others give every jar a label
+// and a button only goes into the jar that matches (key = the button property compared)
+const MODES = {
+  free: { n: 4, key: null }, color: { n: 5, key: 'c' }, holes: { n: 2, key: 'h' },
+  size: { n: 3, key: 's' }, material: { n: 3, key: 'm' }
+};
+const MODE_ORDER = ['free', 'color', 'holes', 'size', 'material'];
 const JAR_KEEP = 60;   // buttons kept visible per jar; older ones settle out of sight
 const KEEP_POS = [12, 40, 70, 100, 130];
 const N_BUTTONS = 150, TOTAL = N_BUTTONS + KEEP_POS.length;
 const STITCHES = 6;
 
-const JR = 100;
+let JR = 100, jarN = 4;
 const TIN = { x: 0, y: 0, r: 215 }, LID = { x: 0, y: 0 }, SHELF = { x: 0, y: 0, dx: 0, dy: 0 };
-const JARS = [0, 1, 2, 3].map(() => ({ x: 0, y: 0 }));
+const JARS = [];
+function layoutJars() {
+  JR = jarN === 5 ? 80 : 100;
+  let pts;
+  if (portrait) {
+    const step = { 2: 300, 3: 260, 4: 220, 5: 180 }[jarN], x0 = 450 - step * (jarN - 1) / 2;
+    pts = Array.from({ length: jarN }, (_, i) => [x0 + i * step, 460]);
+  } else {
+    pts = {
+      2: [[1255, 530], [1475, 530]],
+      3: [[1255, 405], [1475, 405], [1365, 655]],
+      4: [[1255, 405], [1475, 405], [1255, 655], [1475, 655]],
+      5: [[1235, 385], [1495, 385], [1365, 530], [1235, 675], [1495, 675]]
+    }[jarN];
+  }
+  JARS.length = 0;
+  pts.forEach(([x, y]) => JARS.push({ x, y }));
+}
 const COAT = { x: 0, y: 0, w: 440, h: 240, bx: 0, by: [0, 0, 0], br: 24 };
 const SEW = { x: 0, y: 0, R: 230 };
 let CX = 0, CY = 0, TS = 1, portrait = false;
@@ -183,7 +208,6 @@ function applyLayout(tall) {
   if (tall) {
     W = 900; H = 1600;
     COAT.x = 230; COAT.y = 90;
-    JARS.forEach((J, i) => { J.x = 120 + i * 220; J.y = 460; });
     CX = 450; CY = 770;
     TIN.x = 450; TIN.y = 1310; LID.x = 765; LID.y = 1500;
     SHELF.x = 70; SHELF.y = 1130; SHELF.dx = 0; SHELF.dy = 85;
@@ -191,7 +215,6 @@ function applyLayout(tall) {
   } else {
     W = 1600; H = 900;
     COAT.x = 1140; COAT.y = 22;
-    JARS.forEach((J, i) => { J.x = i % 2 ? 1475 : 1255; J.y = i < 2 ? 405 : 655; });
     CX = 790; CY = 470;
     TIN.x = 290; TIN.y = 470; LID.x = 150; LID.y = 792;
     SHELF.x = 620; SHELF.y = 846; SHELF.dx = 85; SHELF.dy = 0;
@@ -199,6 +222,7 @@ function applyLayout(tall) {
   }
   COAT.bx = COAT.x + 220;
   COAT.by = [48, 120, 192].map(d => COAT.y + d);
+  layoutJars();
 }
 applyLayout(false);
 const COAT_ITEM = { t: 'coat' };
@@ -427,6 +451,11 @@ const LANGS = {
     sew: 'Sew it on', sewDone: 'There.', stitch: (n, m) => `stitch ${n} of ${m}`,
     sewStart: TAP + ' a hole to start the thread.', sewNext: 'Now ' + TAP.toLowerCase() + ' another hole.',
     lid: 'BISCUITS',
+    mode: 'Mode', modes: { free: 'as you like', color: 'by colour', holes: 'by holes', size: 'by size', material: 'by material' },
+    labels: { color: ['red', 'blue', 'green', 'yellow', 'cream'], holes: ['2 holes', '4 holes'],
+              size: ['small', 'medium', 'large'], material: ['plastic', 'metal', 'wood'] },
+    wrongJar: 'Not this jar.',
+    hintMode: 'Rub the dust off if you like. Then drag it to the jar with the matching label.',
     whole: g => `The ${g.name} is whole again.`,
     short: g => `the ${g.name}, one button short`, mended: g => `the ${g.name}, mended`,
     stats: (t, n, k) => `Tin ${t} · ${n} buttons sorted · ${k} keepsakes found`,
@@ -436,7 +465,8 @@ const LANGS = {
     rulesList: [
       TAP + ' the tin and one button rolls out onto the table.',
       'It may be dusty. Rub it with your finger or the pointer to clean it. You don\'t have to: pull the button off its spot and it goes into a jar dusty.',
-      'Drag the button to any of the four jars. Sort however you like: by colour, size, holes or material. Nothing is ever wrong.',
+      'Drag the button to a jar. In the "as you like" mode there are four jars, any button fits any of them and nothing is ever wrong.',
+      'The Mode button in the menu switches to sorting by colour (five jars), by holes (two), by size (three) or by material (three). The jars are then labelled, and a button only goes into its own jar; a wrong one simply slides back. Material shows in the shine: plastic has a soft spot of light, metal a sharp bright streak, wood is matt with grain, and each clicks differently. Changing the mode re-sorts what is already in the jars.',
       'Now and then the tin gives up a keepsake instead of a button. ' + TAP + ' to keep it. There are five in every tin.',
       'The garment in the corner is one button short. The missing button is somewhere in the last third of the tin and looks like its two neighbours. Drag any button onto the garment to compare: only the real one stays. It cannot go into a jar.',
       'Then sew it on: ' + TAP.toLowerCase() + ' the holes one after another. Six stitches and it is done.',
@@ -456,6 +486,11 @@ const LANGS = {
     sew: 'Пришейте пуговицу', sewDone: 'Вот так.', stitch: (n, m) => `стежок ${n} из ${m}`,
     sewStart: 'Нажмите на дырочку, чтобы начать нить.', sewNext: 'Теперь на другую дырочку.',
     lid: 'ПЕЧЕНЬЕ',
+    mode: 'Режим', modes: { free: 'как хочется', color: 'по цвету', holes: 'по дырочкам', size: 'по размеру', material: 'по материалу' },
+    labels: { color: ['красные', 'синие', 'зелёные', 'жёлтые', 'светлые'], holes: ['2 дырочки', '4 дырочки'],
+              size: ['маленькие', 'средние', 'большие'], material: ['пластик', 'металл', 'дерево'] },
+    wrongJar: 'Не та банка.',
+    hintMode: 'Сотрите пыль, если хочется. Потом перетащите пуговицу в банку с подходящей подписью.',
     whole: g => g.ru[0],
     short: g => g.ru[1] + ', не хватает пуговицы', mended: g => g.ru[1] + ', починено',
     stats: (t, n, k) => `Жестянка ${t} · разобрано пуговиц: ${n} · найдено памятных вещиц: ${k}`,
@@ -465,7 +500,8 @@ const LANGS = {
     rulesList: [
       'Нажмите на жестянку, и на стол выкатится одна пуговица.',
       'Пуговица может быть в пыли. Потрите её пальцем или курсором, чтобы очистить. Это необязательно: потяните пуговицу с места, и она отправится в банку пыльной.',
-      'Перетащите пуговицу в любую из четырёх банок. Сортируйте как хотите: по цвету, размеру, числу дырочек или материалу. Ошибок здесь не бывает.',
+      'Перетащите пуговицу в банку. В режиме «как хочется» банок четыре, любая пуговица подходит к любой, и ошибок не бывает.',
+      'Кнопка «Режим» в меню включает сортировку по цвету (пять банок), по дырочкам (две), по размеру (три) или по материалу (три). Банки тогда подписаны, и пуговица ложится только в свою; чужая просто вернётся на стол. Материал виден по блеску: у пластика мягкое пятнышко света, у металла резкий яркий блик, дерево матовое и с прожилками, и звучат они по-разному. При смене режима уже разобранные пуговицы сами раскладываются по новым банкам.',
       'Иногда вместо пуговицы попадается памятная вещица. Нажмите, чтобы сохранить её. В каждой жестянке их пять.',
       'На одежде в углу не хватает одной пуговицы. Она лежит где-то в последней трети жестянки и выглядит как две соседние. Перетащите любую пуговицу на одежду, чтобы сравнить: останется только настоящая. В банку её положить нельзя.',
       'Потом пуговицу нужно пришить: нажимайте на дырочки по очереди. Шесть стежков, и готово.',
@@ -626,13 +662,31 @@ function save() {
 function loadSave() {
   try {
     const s = JSON.parse(localStorage.getItem(SAVE_KEY));
-    if (s && s.v === 1 && Array.isArray(s.jars) && s.jars.length === 4 && s.next >= 0 && s.next <= TOTAL) return s;
+    if (s && s.v === 1 && Array.isArray(s.jars) && s.next >= 0 && s.next <= TOTAL) return s;
   } catch (e) {}
   return null;
 }
+// puts every sorted button into the jar the current mode wants it in
+function regroupJars() {
+  const all = [].concat(...S.jars), M = MODES[S.mode];
+  jarN = M.n;
+  layoutJars();
+  S.jars = Array.from({ length: jarN }, () => []);
+  all.forEach((b, i) => {
+    const jar = S.jars[M.key ? b[M.key] : i % jarN];
+    if (!jar) return;
+    const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * (JR - 32);
+    b.x = Math.round(Math.cos(a) * d); b.y = Math.round(Math.sin(a) * d);
+    jar.push(b);
+  });
+  S.jars.forEach(jar => { while (jar.length > JAR_KEEP) jar.shift(); });
+  dirty = true;
+}
 function freshState() {
+  const mode = (S && MODES[S.mode]) ? S.mode : 'free';
   return { v: 1, seed: (Math.random() * 0x7fffffff) | 0, next: 0, cur: null,
-           jars: [[], [], [], []], placed: false, sewn: false, tin: 1, sorted: 0, keptTotal: 0 };
+           jars: MODES[mode].n === 4 ? [[], [], [], []] : Array.from({ length: MODES[mode].n }, () => []),
+           mode, placed: false, sewn: false, tin: 1, sorted: 0, keptTotal: 0 };
 }
 function rollTin() {
   S.seed = (Math.random() * 0x7fffffff) | 0;
@@ -649,9 +703,12 @@ function setup() {
     b.t = 'btn'; b.c = it.c || 0; b.s = it.s || 0; b.h = it.h || 0; b.m = it.m || 0;
     delete b.i;
   }
+  if (!MODES[S.mode]) S.mode = 'free';
   if (S.sorted === undefined) S.sorted = S.jars.reduce((n, j) => n + j.length, 0);
   if (S.keptTotal === undefined) S.keptTotal = KEEP_POS.filter(p => p < S.next - (S.cur ? 1 : 0)).length;
   if (S.next >= TOTAL && !S.cur && S.sewn) rollTin();   // closed on an empty tin
+  if (S.jars.length !== MODES[S.mode].n) regroupJars();
+  else { jarN = S.jars.length; layoutJars(); }
   tweens.length = 0;
   cur = null; fx.fade = 0; caption.t = 0; rolling = false;
   stitches = []; lastHole = -1; sewLocked = false;
@@ -676,7 +733,7 @@ function drawNext() {
   tween(c, { x: CX, y: CY, R: bigR(it), rot: (Math.random() - 0.5) * 0.6 }, 0.55, () => {
     c.state = 'idle';
     if (it.t === 'keep') chime();
-    else if (idx === 0) say(L.hint, 8);
+    else if (idx === 0) say(MODES[S.mode].key ? L.hintMode : L.hint, 8);
   });
   shuffleSound();
   save();
@@ -692,7 +749,10 @@ function startDrag(p) {
   const k = dragR(cur.item) / cur.R;
   cur.state = 'drag';
   grab = { x: (p.x - cur.x) * k, y: (p.y - cur.y) * k };
-  if (touching) grab = { x: 0, y: dragR(cur.item) + 45 };   // hold the button above the fingertip
+  // a rub that turns into a drag starts outside the button: keep it close to the pointer
+  const gl = Math.hypot(grab.x, grab.y), gmax = dragR(cur.item) * 0.5;
+  if (gl > gmax) { grab.x *= gmax / gl; grab.y *= gmax / gl; }
+  if (touching) grab ={ x: 0, y: dragR(cur.item) + 45 };   // hold the button above the fingertip
   killTweens(cur);
   tween(cur, { R: dragR(cur.item) }, 0.15);
   cur.x = p.x - grab.x; cur.y = p.y - grab.y;
@@ -731,6 +791,8 @@ function drop() {
   const j = overJar(c);
   if (j >= 0) {
     if (it.t === 'coat') { say(L.noJar, 4); goHome(); return; }
+    const key = MODES[S.mode].key;
+    if (key && it[key] !== j) { say(L.wrongJar, 3); goHome(); return; }
     const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * (JR - 32);
     const tx = Math.round(Math.cos(a) * d), ty = Math.round(Math.sin(a) * d);
     tween(c, { x: JARS[j].x + tx, y: JARS[j].y + ty, R: jarR(it), rot: c.rot + (Math.random() - 0.5) * 3 }, 0.3, () => {
@@ -801,6 +863,7 @@ function refreshMenu() {
   show(bNew, progress);
   bNew.textContent = newArmed ? L.confirmNew : L.newGame;
   $('bRules').textContent = L.rules; $('bLang').textContent = L.other;
+  $('bMode').textContent = L.mode + ': ' + L.modes[S.mode];
   $('lSfx').textContent = L.sfx; $('nSfx').textContent = pct(settings.sfx);
   $('lAmb').textContent = L.amb; $('nAmb').textContent = pct(settings.amb);
   vSfx.value = Math.round(settings.sfx * 100); vAmb.value = Math.round(settings.amb * 100);
@@ -831,6 +894,13 @@ vSfx.addEventListener('change', () => clickSound(1, 1));   // a sample at the ne
 vAmb.addEventListener('input', () => { audioInit(); settings.amb = (+vAmb.value || 0) / 100; saveSettings(); });
 $('bRules').addEventListener('click', () => show(elRules, true));
 $('bBack').addEventListener('click', () => show(elRules, false));
+$('bMode').addEventListener('click', () => {
+  S.mode = MODE_ORDER[(MODE_ORDER.indexOf(S.mode) + 1) % MODE_ORDER.length];
+  regroupJars();
+  caption.t = 0;
+  if (hasSave) save();
+  refreshMenu();
+});
 $('bLang').addEventListener('click', () => {
   settings.lang = settings.lang === 'ru' ? 'en' : 'ru';
   L = LANGS[settings.lang];
@@ -1034,6 +1104,16 @@ function drawJars(g) {
     g.beginPath(); g.arc(J.x, J.y, JR, 0, TAU); g.stroke();
     g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 4;
     g.beginPath(); g.arc(J.x, J.y, JR - 9, -2.6, -1.7); g.stroke();
+    if (MODES[S.mode].key) {   // label pill on the lower rim
+      const lab = L.labels[S.mode][j], px = 18 * Math.min(TS, 1.3);
+      g.font = `bold ${px}px Georgia, 'Times New Roman', serif`;
+      const m = g.measureText(lab), w = ((m && m.width) || lab.length * px * 0.6) + px * 1.2, hgt = px * 1.7, y = J.y + JR - 2;
+      g.fillStyle = S.mode === 'color' ? COLORS[j] : '#f3e7cf';
+      rr(g, J.x - w / 2, y - hgt / 2, w, hgt, hgt / 2); g.fill();
+      g.strokeStyle = 'rgba(40,25,15,.65)'; g.lineWidth = 2; g.stroke();
+      g.fillStyle = '#2a1d14'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(lab, J.x, y + 1);
+    }
   });
 }
 
@@ -1178,7 +1258,7 @@ const setView = g => g.setTransform(dpr * scale, 0, 0, dpr * scale, offX * dpr, 
 function render() {
   const g = ctx, sew = phase === 'sew';
   // anything the still layer depends on; a change means repaint it
-  const sig = [phase, S.seed, S.tin, S.next, S.sorted, S.placed, S.sewn, settings.lang, cur ? cur.idx : -1].join('|');
+  const sig = [phase, S.seed, S.tin, S.next, S.sorted, S.placed, S.sewn, settings.lang, S.mode, cur ? cur.idx : -1].join('|');
   if (dirty || sig !== lastSig) {
     dirty = false; lastSig = sig;
     setView(lctx);
