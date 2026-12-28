@@ -234,6 +234,7 @@ function layoutJars() {
 const COAT = { x: 0, y: 0, w: 440, h: 240, bx: 0, by: [0, 0, 0], br: 24 };
 const SEW = { x: 0, y: 0, R: 230 };
 const MODEBTN = { x: 0, y: 0, cx: 0, w: 240, h: 50 };
+const CLOCK = { x: 0, y: 0 };
 let CX = 0, CY = 0, TS = 1, portrait = false;
 // two arrangements of the same table: wide (desktop, phone on its side) and tall (phone upright)
 function applyLayout(tall) {
@@ -246,6 +247,7 @@ function applyLayout(tall) {
     SHELF.x = 70; SHELF.y = 1130; SHELF.dx = 0; SHELF.dy = 85;
     SEW.x = 450; SEW.y = 800; SEW.R = 330;
     MODEBTN.x = 775; MODEBTN.y = 640;
+    CLOCK.x = 785; CLOCK.y = 130;
   } else {
     W = 1600; H = 900;
     COAT.x = 1140; COAT.y = 22;
@@ -254,6 +256,7 @@ function applyLayout(tall) {
     SHELF.x = 620; SHELF.y = 846; SHELF.dx = 85; SHELF.dy = 0;
     SEW.x = 800; SEW.y = 480; SEW.R = 230;
     MODEBTN.x = 1365; MODEBTN.y = 832;
+    CLOCK.x = 290; CLOCK.y = 176;
   }
   COAT.bx = COAT.x + 220;
   COAT.by = [48, 120, 192].map(d => COAT.y + d);
@@ -494,7 +497,7 @@ const LANGS = {
     hintMode: 'Rub the dust off if you like. Then drag it to the jar with the matching label.',
     whole: g => `The ${g.name} is whole again.`,
     short: g => `${g.en}, one button short`, mended: g => `${g.en}, mended`,
-    stats: (t, n, k) => `Tin ${t} · ${n} buttons sorted · ${k} keepsakes found`,
+    stats: (t, n, k, time) => `Tin ${t} · ${n} buttons sorted · ${k} keepsakes found · time ${time}`,
     endLine: 'The rain keeps on. There are always more tins.', keepSorting: 'Keep sorting', again: 'Start again',
     keep: k => KEEPSAKES[k][1],
     rulesTitle: 'How to play',
@@ -506,7 +509,7 @@ const LANGS = {
       'Now and then the tin gives up a keepsake instead of a button. ' + TAP + ' to keep it. There are five in every tin. ' + TAP + ' a kept one to read about it again.',
       'The garment in the corner is one button short. The missing button is somewhere in the last third of the tin and looks like its two neighbours. Drag any button onto the garment to compare: only the real one stays. It cannot go into a jar.',
       'Then sew it on: ' + TAP.toLowerCase() + ' the holes one after another. Six stitches and it is done.',
-      'When the tin is empty, a new one arrives with a new garment to mend. The game never ends: no score, no timer, no way to lose.',
+      'When the tin is empty, a new one arrives with a new garment to mend. The game never ends: no score, no countdown, no way to lose. The little clock on the table only shows how long you have been playing; it stops while the menu is open.',
       'Everything is saved by itself after every button. The two sliders in the menu set the volume of the sounds and of the rain and clock.'
     ]
   },
@@ -530,7 +533,7 @@ const LANGS = {
     hintMode: 'Сотрите пыль, если хочется. Потом перетащите пуговицу в банку с подходящей подписью.',
     whole: g => g.ru[0],
     short: g => g.ru[1] + ', не хватает пуговицы', mended: g => g.ru[1] + ', починено',
-    stats: (t, n, k) => `Жестянка ${t} · разобрано пуговиц: ${n} · найдено памятных вещиц: ${k}`,
+    stats: (t, n, k, time) => `Жестянка ${t} · разобрано пуговиц: ${n} · найдено памятных вещиц: ${k} · время: ${time}`,
     endLine: 'Дождь всё идёт. Жестянки не кончаются.', keepSorting: 'Разбирать дальше', again: 'Начать заново',
     keep: k => KEEP_RU[k],
     rulesTitle: 'Как играть',
@@ -542,7 +545,7 @@ const LANGS = {
       'Иногда вместо пуговицы попадается памятная вещица. Нажмите, чтобы сохранить её. В каждой жестянке их пять. Нажмите на сохранённую вещицу, чтобы снова прочитать о ней.',
       'На одежде в углу не хватает одной пуговицы. Она лежит где-то в последней трети жестянки и выглядит как две соседние. Перетащите любую пуговицу на одежду, чтобы сравнить: останется только настоящая. В банку её положить нельзя.',
       'Потом пуговицу нужно пришить: нажимайте на дырочки по очереди. Шесть стежков, и готово.',
-      'Когда жестянка опустеет, появится новая, а с ней новая вещь для починки. Игра не кончается: нет ни очков, ни таймера, ни проигрыша.',
+      'Когда жестянка опустеет, появится новая, а с ней новая вещь для починки. Игра не кончается: нет ни очков, ни обратного отсчёта, ни проигрыша. Часики на столе просто показывают, сколько вы уже играете; пока открыто меню, они стоят.',
       'Всё сохраняется само после каждой пуговицы. Два ползунка в меню задают громкость звуков и дождя с часами.'
     ]
   }
@@ -723,7 +726,7 @@ function freshState() {
   const mode = (S && MODES[S.mode]) ? S.mode : 'free';
   return { v: 1, seed: (Math.random() * 0x7fffffff) | 0, next: 0, cur: null,
            jars: MODES[mode].n === 4 ? [[], [], [], []] : Array.from({ length: MODES[mode].n }, () => []),
-           mode, placed: false, sewn: false, tin: 1, sorted: 0, keptTotal: 0 };
+           mode, placed: false, sewn: false, tin: 1, sorted: 0, keptTotal: 0, time: 0 };
 }
 function rollTin() {
   S.seed = (Math.random() * 0x7fffffff) | 0;
@@ -741,6 +744,7 @@ function setup() {
     delete b.i;
   }
   if (!MODES[S.mode]) S.mode = 'free';
+  if (typeof S.time !== 'number') S.time = 0;
   if (S.sorted === undefined) S.sorted = S.jars.reduce((n, j) => n + j.length, 0);
   if (S.keptTotal === undefined) S.keptTotal = KEEP_POS.filter(p => p < S.next - (S.cur ? 1 : 0)).length;
   if (S.next >= TOTAL && !S.cur && S.sewn) rollTin();   // closed on an empty tin
@@ -966,7 +970,7 @@ window.addEventListener('keydown', e => {
 
 function showEnding() {
   $('endTitle').textContent = L.whole(garment());
-  $('endStats').textContent = L.stats(S.tin, S.sorted, S.keptTotal);
+  $('endStats').textContent = L.stats(S.tin, S.sorted, S.keptTotal, fmtTime(S.time));
   show(elEnd, true);
   show(elMenuBtn, false);
   kettleSound();
@@ -1006,7 +1010,7 @@ window.addEventListener('orientationchange', () => setTimeout(resize, 250));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
 if (document.addEventListener) {
   document.addEventListener('gesturestart', e => e.preventDefault());
-  document.addEventListener('visibilitychange', () => applyAmbience());
+  document.addEventListener('visibilitychange', () => { applyAmbience(); if (document.hidden && hasSave) save(); });
 }
 const toLogical = e => ({ x: (e.clientX - offX) / scale, y: (e.clientY - offY) / scale });
 
@@ -1249,6 +1253,7 @@ function drawPlayStatic(g) {
 }
 
 function drawPlayDynamic(g) {
+  text(g, '⏱ ' + fmtTime(S.time), CLOCK.x, CLOCK.y, 22, 'rgba(243,231,207,.8)');
   if (!cur && remaining() > 0) {   // the tin invites a tap
     g.strokeStyle = `rgba(255,240,200,${0.35 + 0.3 * Math.sin(clock * 3)})`; g.lineWidth = 5;
     g.beginPath(); g.arc(TIN.x, TIN.y, TIN.r + 8, 0, TAU); g.stroke();
@@ -1352,10 +1357,22 @@ function render() {
   if (fx.fade > 0) { g.fillStyle = `rgba(20,14,10,${fx.fade})`; g.fillRect(-W, -H, W * 3, H * 3); }
 }
 
+const playing = () => elMenu.classList.contains('hidden') && elEnd.classList.contains('hidden') &&
+  elRules.classList.contains('hidden') && document.hidden !== true;
+function fmtTime(sec) {
+  const t = Math.floor(sec), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, ss = String(t % 60).padStart(2, '0');
+  return h ? h + ':' + String(m).padStart(2, '0') + ':' + ss : m + ':' + ss;
+}
 let lastT = 0;
 function frame(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000 || 0);
+  const real = Math.min(1, (now - lastT) / 1000 || 0);
   lastT = now; clock += dt;
+  if (playing()) {
+    const before = Math.floor(S.time / 15);
+    S.time += real;
+    if (hasSave && Math.floor(S.time / 15) !== before) save();
+  }
   stepTweens(dt);
   if (caption.t > 0) caption.t -= dt;
   // nothing to paint behind the menu; when nothing moves, a few frames a second
