@@ -89,6 +89,7 @@
     <p class="tag" id="mTag"></p>
     <button id="bPlay"></button>
     <button id="bNew" class="soft hidden"></button>
+    <button id="bDiff" class="soft"></button>
     <button id="bRules" class="soft"></button>
     <label class="vol"><span id="lSfx"></span><b id="nSfx"></b>
       <input id="vSfx" type="range" min="0" max="100" step="1"></label>
@@ -214,6 +215,9 @@ const MODES = {
   size: { n: 3, key: 's' }, material: { n: 3, key: 'm' }
 };
 const MODE_ORDER = ['free', 'color', 'holes', 'size', 'material'];
+// difficulty 1..3 = buttons missing from the garment; which of its slots are empty
+const MISSING = { 1: [1], 2: [1, 2], 3: [0, 1, 3] };
+const coatSlots = () => (S.diff === 3 ? [36, 92, 148, 204] : [48, 120, 192]).map(d => COAT.y + d);
 const JAR_KEEP = 60;   // buttons kept visible per jar; older ones settle out of sight
 const KEEP_POS = [12, 40, 70, 100, 130];
 const N_BUTTONS = 150, TOTAL = N_BUTTONS + KEEP_POS.length;
@@ -307,15 +311,22 @@ function rr(g, x, y, w, h, r) {
 }
 
 // ---------------------------------------------------------------- pile
-function buildPile(seed, tin) {
+function buildPile(seed, tin, diff) {
   const rng = mulberry32(seed);
   let coatPos = Math.floor(TOTAL * 0.7) + 1 + Math.floor(rng() * (TOTAL - Math.floor(TOTAL * 0.7) - 1));
   if (KEEP_POS.includes(coatPos)) coatPos++;
+  // extra missing buttons lie earlier: one in the middle of the pile, one near the top
+  const coatAt = [coatPos];
+  [[54, 100], [16, 50]].slice(0, (diff || 1) - 1).forEach(([lo, hi]) => {
+    let p = lo + Math.floor(rng() * (hi - lo));
+    if (KEEP_POS.includes(p)) p++;
+    coatAt.push(p);
+  });
   const items = [], pos = [];
   for (let k = 0; k < TOTAL; k++) {
     const ki = KEEP_POS.indexOf(k);
     if (ki >= 0) items.push({ t: 'keep', k: ((tin - 1) * KEEP_POS.length + ki) % KEEPSAKES.length });
-    else if (k === coatPos) items.push(COAT_ITEM);
+    else if (coatAt.includes(k)) items.push(COAT_ITEM);
     else items.push({ t: 'btn', c: Math.floor(rng() * 5), s: Math.floor(rng() * 3),
                       h: Math.floor(rng() * 2), m: Math.floor(rng() * 3) });
     const a = rng() * TAU, d = Math.sqrt(rng()) * 150;
@@ -477,7 +488,7 @@ function drawItem(g, it, x, y, R, rot, dust, detail) {
 }
 
 // ---------------------------------------------------------------- audio
-let settings = { sfx: 0.8, amb: 0.8, lang: 'ru' };
+let settings = { sfx: 0.8, amb: 0.8, lang: 'ru', diff: 1 };
 try {
   const old = JSON.parse(localStorage.getItem(SET_KEY)) || {};
   if (old.sound === false) old.sfx = 0;      // settings from before the volume sliders
@@ -502,10 +513,12 @@ const LANGS = {
     labels: { color: ['red', 'blue', 'green', 'yellow', 'cream'], holes: ['2 holes', '4 holes'],
               size: ['small', 'medium', 'large'], material: ['plastic', 'metal', 'wood'] },
     wrongJar: 'Not this jar.',
+    oneMore: n => "That's one of them. " + (n === 1 ? 'One more to find.' : n + ' more to find.'),
+    diff: 'Difficulty', diffs: ['easy · 1 button', 'medium · 2 buttons', 'hard · 3 buttons'], fromNext: ' (from the next tin)',
     keptInfo: (n, m, t) => `keepsake ${n} of ${m} · tin ${t}`,
     hintMode: 'Rub the dust off if you like. Then drag it to the jar with the matching label.',
     whole: g => `The ${g.name} is whole again.`,
-    short: g => `${g.en}, one button short`, mended: g => `${g.en}, mended`,
+    short: (g, n) => g.en + (n > 1 ? `, ${n} buttons short` : n === 1 ? ', one button short' : ''), mended: g => `${g.en}, mended`,
     stats: (t, n, k, time) => `Tin ${t} · ${n} buttons sorted · ${k} keepsakes found · time ${time}`,
     endLine: 'The rain keeps on. There are always more tins.', keepSorting: 'Keep sorting', again: 'Start again',
     keep: k => KEEPSAKES[k][1],
@@ -518,6 +531,7 @@ const LANGS = {
       'Now and then the tin gives up a keepsake instead of a button. ' + TAP + ' to keep it. There are five in every tin. ' + TAP + ' a kept one to read about it again.',
       'The garment in the corner is one button short. The missing button is somewhere in the last third of the tin and looks like its two neighbours. Drag any button onto the garment to compare: only the real one stays. It cannot go into a jar.',
       'Then sew it on: ' + TAP.toLowerCase() + ' the holes one after another. Six stitches and it is done.',
+      'Difficulty in the menu sets how many buttons the garment is missing: one, two or three. All of them must be found and put in place before you can sew, and the extra ones are hidden earlier in the tin. A change made in the middle of a tin applies from the next one.',
       'When the tin is empty, a new one arrives with a new garment to mend. The game never ends: no score, no countdown, no way to lose. The little clock on the table only shows how long you have been playing; it stops while the menu is open.',
       'Everything is saved by itself after every button. The two sliders in the menu set the volume of the sounds and of the rain and clock.'
     ]
@@ -538,10 +552,12 @@ const LANGS = {
     labels: { color: ['красные', 'синие', 'зелёные', 'жёлтые', 'светлые'], holes: ['2 дырочки', '4 дырочки'],
               size: ['маленькие', 'средние', 'большие'], material: ['пластик', 'металл', 'дерево'] },
     wrongJar: 'Не та банка.',
+    oneMore: n => 'Одна нашлась. ' + (n === 1 ? 'Осталась ещё одна.' : 'Осталось ещё ' + n + '.'),
+    diff: 'Сложность', diffs: ['лёгкая · 1 пуговица', 'средняя · 2 пуговицы', 'сложная · 3 пуговицы'], fromNext: ' (со следующей жестянки)',
     keptInfo: (n, m, t) => `вещица ${n} из ${m} · жестянка ${t}`,
     hintMode: 'Сотрите пыль, если хочется. Потом перетащите пуговицу в банку с подходящей подписью.',
     whole: g => g.ru[0],
-    short: g => g.ru[1] + ', не хватает пуговицы', mended: g => g.ru[1] + ', починено',
+    short: (g, n) => g.ru[1] + (n > 1 ? `, не хватает ${n} пуговиц` : n === 1 ? ', не хватает пуговицы' : ''), mended: g => g.ru[1] + ', починено',
     stats: (t, n, k, time) => `Жестянка ${t} · разобрано пуговиц: ${n} · найдено памятных вещиц: ${k} · время: ${time}`,
     endLine: 'Дождь всё идёт. Жестянки не кончаются.', keepSorting: 'Разбирать дальше', again: 'Начать заново',
     keep: k => KEEP_RU[k],
@@ -554,12 +570,14 @@ const LANGS = {
       'Иногда вместо пуговицы попадается памятная вещица. Нажмите, чтобы сохранить её. В каждой жестянке их пять. Нажмите на сохранённую вещицу, чтобы снова прочитать о ней.',
       'На одежде в углу не хватает одной пуговицы. Она лежит где-то в последней трети жестянки и выглядит как две соседние. Перетащите любую пуговицу на одежду, чтобы сравнить: останется только настоящая. В банку её положить нельзя.',
       'Потом пуговицу нужно пришить: нажимайте на дырочки по очереди. Шесть стежков, и готово.',
+      'Сложность в меню задаёт, скольких пуговиц не хватает на одежде: одной, двух или трёх. Найти и приложить нужно все, только потом можно пришивать; лишние спрятаны в жестянке раньше. Если сменить сложность посреди жестянки, она начнёт действовать со следующей.',
       'Когда жестянка опустеет, появится новая, а с ней новая вещь для починки. Игра не кончается: нет ни очков, ни обратного отсчёта, ни проигрыша. Часики на столе просто показывают, сколько вы уже играете; пока открыто меню, они стоят.',
       'Всё сохраняется само после каждой пуговицы. Два ползунка в меню задают громкость звуков и дождя с часами.'
     ]
   }
 };
 let L = LANGS[settings.lang] || LANGS.ru;
+if (!MISSING[settings.diff]) settings.diff = 1;
 let AC = null, master = null, rainGain = null, noiseBuf = null;
 
 // Recorded ambience: Rain.mp3 and Tick.mp3 loop, Kettle.mp3 boils when a garment is mended.
@@ -742,17 +760,20 @@ function freshState() {
   const mode = (S && MODES[S.mode]) ? S.mode : 'free';
   return { v: 1, seed: (Math.random() * 0x7fffffff) | 0, next: 0, cur: null,
            jars: MODES[mode].n === 4 ? [[], [], [], []] : Array.from({ length: MODES[mode].n }, () => []),
-           mode, placed: false, sewn: false, tin: 1, sorted: 0, keptTotal: 0, time: 0 };
+           mode, placed: false, sewn: false, tin: 1, sorted: 0, keptTotal: 0, time: 0, diff: settings.diff, found: 0 };
 }
 function rollTin() {
   S.seed = (Math.random() * 0x7fffffff) | 0;
   S.next = 0; S.cur = null; S.placed = false; S.sewn = false;
+  S.found = 0; S.diff = settings.diff;
   S.tin++;
-  pile = buildPile(S.seed, S.tin);
+  pile = buildPile(S.seed, S.tin, S.diff);
 }
 function setup() {
   S.tin = S.tin || 1;
-  pile = buildPile(S.seed, S.tin);
+  if (!MISSING[S.diff]) S.diff = 1;
+  if (typeof S.found !== 'number') S.found = S.placed ? S.diff : 0;
+  pile = buildPile(S.seed, S.tin, S.diff);
   // older saves stored jar buttons as pile indexes; give each its own design
   for (const jar of S.jars) for (const b of jar) if (b.i !== undefined) {
     const it = pile.items[b.i] || {};
@@ -846,12 +867,13 @@ function drop() {
 
   const at = { x: c.tx, y: c.ty };   // where the pointer holds it, not where it has glided to
   if (overCoat(at)) {
-    tween(c, { x: COAT.bx, y: COAT.by[1], R: COAT.br * sizeOf(it), rot: 0, tilt: 0 }, 0.34, () => {
+    tween(c, { x: COAT.bx, y: coatSlots()[MISSING[S.diff][Math.min(S.found, S.diff - 1)]], R: COAT.br * sizeOf(it), rot: 0, tilt: 0 }, 0.34, () => {
       if (it.t === 'coat') {
-        S.placed = true; cur = null; save();
+        S.found++; cur = null;
         clickSound(1, 1);
-        say(L.theOne, 3);
-        after(1.3, startSew);
+        if (S.found >= S.diff) { S.placed = true; say(L.theOne, 3); after(1.3, startSew); }
+        else say(L.oneMore(S.diff - S.found), 4);
+        save();
       } else {
         clickSound(matOf(it), sizeOf(it), 0.5);
         after(0.6, () => { say(L.notOne, 3); goHome(); });
@@ -936,6 +958,7 @@ function refreshMenu() {
   show(bNew, progress);
   bNew.textContent = newArmed ? L.confirmNew : L.newGame;
   $('bRules').textContent = L.rules; $('bLang').textContent = L.other;
+  $('bDiff').textContent = L.diff + ': ' + L.diffs[settings.diff - 1] + (S.diff !== settings.diff ? L.fromNext : '');
   $('lSfx').textContent = L.sfx; $('nSfx').textContent = pct(settings.sfx);
   $('lAmb').textContent = L.amb; $('nAmb').textContent = pct(settings.amb);
   vSfx.value = Math.round(settings.sfx * 100); vAmb.value = Math.round(settings.amb * 100);
@@ -966,6 +989,16 @@ vSfx.addEventListener('change', () => clickSound(1, 1));   // a sample at the ne
 vAmb.addEventListener('input', () => { audioInit(); settings.amb = (+vAmb.value || 0) / 100; saveSettings(); });
 $('bRules').addEventListener('click', () => show(elRules, true));
 $('bBack').addEventListener('click', () => show(elRules, false));
+$('bDiff').addEventListener('click', () => {
+  settings.diff = settings.diff % 3 + 1;
+  if (S.next === 0 && S.found === 0 && !cur) {   // tin not started yet: applies at once
+    S.diff = settings.diff;
+    pile = buildPile(S.seed, S.tin, S.diff);
+    dirty = true;
+    if (hasSave) save();
+  }
+  saveSettings();
+});
 // the mode button lives on the table, next to the jars
 function cycleMode() {
   S.mode = MODE_ORDER[(MODE_ORDER.indexOf(S.mode) + 1) % MODE_ORDER.length];
@@ -1237,28 +1270,28 @@ function drawCoat(g) {
   g.setLineDash([]);
   g.restore();
 
-  drawItem(g, COAT_ITEM, C.bx, C.by[0], C.br, 0.4, 0, false);
-  drawItem(g, COAT_ITEM, C.bx, C.by[2], C.br, -0.7, 0, false);
-  if (S.placed) {
-    drawItem(g, COAT_ITEM, C.bx, C.by[1], C.br, 0, 0, false);
-    if (S.sewn) {
-      const o = C.br * 0.2;
-      g.strokeStyle = '#efe6d0'; g.lineWidth = 2.5; g.lineCap = 'round';
-      g.beginPath(); g.moveTo(C.bx - o, C.by[1] - o); g.lineTo(C.bx + o, C.by[1] + o);
-      g.moveTo(C.bx + o, C.by[1] - o); g.lineTo(C.bx - o, C.by[1] + o); g.stroke();
-      g.lineCap = 'butt';
+  const miss = MISSING[S.diff], o = C.br * 0.2;
+  coatSlots().forEach((y, i) => {
+    const mi = miss.indexOf(i);
+    if (mi < 0 || mi < S.found) {
+      drawItem(g, COAT_ITEM, C.bx, y, C.br, mi < 0 ? (i ? -0.7 : 0.4) : 0, 0, false);
+      if (mi >= 0 && S.sewn) {
+        g.strokeStyle = '#efe6d0'; g.lineWidth = 2.5; g.lineCap = 'round';
+        g.beginPath(); g.moveTo(C.bx - o, y - o); g.lineTo(C.bx + o, y + o);
+        g.moveTo(C.bx + o, y - o); g.lineTo(C.bx - o, y + o); g.stroke();
+        g.lineCap = 'butt';
+      }
+    } else {   // an empty spot with loose thread ends
+      g.strokeStyle = 'rgba(240,230,210,.7)'; g.lineWidth = 2; g.setLineDash([5, 5]);
+      g.beginPath(); g.arc(C.bx, y, C.br, 0, TAU); g.stroke();
+      g.setLineDash([]);
+      g.strokeStyle = '#efe6d0'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(C.bx - 3, y); g.quadraticCurveTo(C.bx + 8, y + 6, C.bx + 4, y + 14);
+      g.moveTo(C.bx + 3, y - 2); g.quadraticCurveTo(C.bx - 9, y - 8, C.bx - 6, y - 13); g.stroke();
     }
-  } else {
-    g.strokeStyle = 'rgba(240,230,210,.7)'; g.lineWidth = 2; g.setLineDash([5, 5]);
-    g.beginPath(); g.arc(C.bx, C.by[1], C.br, 0, TAU); g.stroke();
-    g.setLineDash([]);
-    g.strokeStyle = '#efe6d0'; g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(C.bx - 3, C.by[1]); g.quadraticCurveTo(C.bx + 8, C.by[1] + 6, C.bx + 4, C.by[1] + 14);
-    g.moveTo(C.bx + 3, C.by[1] - 2); g.quadraticCurveTo(C.bx - 9, C.by[1] - 8, C.bx - 6, C.by[1] - 13); g.stroke();
-  }
-  g.font = `italic ${20 * Math.min(TS, 1.25)}px Georgia, serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
-  g.fillStyle = 'rgba(240,230,210,.7)';
-  g.fillText((S.sewn ? L.mended : L.short)(garment()), C.x + 22, C.y + 34);
+  });
+  text(g, S.sewn ? L.mended(garment()) : L.short(garment(), S.diff - S.found),
+       C.x + C.w / 2, portrait ? C.y - 30 : C.y + C.h + 22, 18, 'rgba(240,230,210,.85)', 'italic');
 }
 
 function drawPlayStatic(g) {
@@ -1371,7 +1404,7 @@ const setView = g => g.setTransform(dpr * scale, 0, 0, dpr * scale, offX * dpr, 
 function render() {
   const g = ctx, sew = phase === 'sew';
   // anything the still layer depends on; a change means repaint it
-  const sig = [phase, S.seed, S.tin, S.next, S.sorted, S.placed, S.sewn, settings.lang, S.mode, cur ? cur.idx : -1].join('|');
+  const sig = [phase, S.seed, S.tin, S.next, S.sorted, S.placed, S.found, S.diff, S.sewn, settings.lang, S.mode, cur ? cur.idx : -1].join('|');
   if (dirty || sig !== lastSig) {
     dirty = false; lastSig = sig;
     if (wantXfade) {   // keep the old picture to fade out over the new one
