@@ -81,7 +81,6 @@
     <p class="tag" id="mTag"></p>
     <button id="bPlay"></button>
     <button id="bNew" class="soft hidden"></button>
-    <button id="bMode" class="soft"></button>
     <button id="bRules" class="soft"></button>
     <label class="vol"><span id="lSfx"></span><b id="nSfx"></b>
       <input id="vSfx" type="range" min="0" max="100" step="1"></label>
@@ -234,6 +233,7 @@ function layoutJars() {
 }
 const COAT = { x: 0, y: 0, w: 440, h: 240, bx: 0, by: [0, 0, 0], br: 24 };
 const SEW = { x: 0, y: 0, R: 230 };
+const MODEBTN = { x: 0, y: 0, cx: 0, w: 240, h: 50 };
 let CX = 0, CY = 0, TS = 1, portrait = false;
 // two arrangements of the same table: wide (desktop, phone on its side) and tall (phone upright)
 function applyLayout(tall) {
@@ -245,6 +245,7 @@ function applyLayout(tall) {
     TIN.x = 450; TIN.y = 1310; LID.x = 765; LID.y = 1500;
     SHELF.x = 70; SHELF.y = 1130; SHELF.dx = 0; SHELF.dy = 85;
     SEW.x = 450; SEW.y = 800; SEW.R = 330;
+    MODEBTN.x = 775; MODEBTN.y = 640;
   } else {
     W = 1600; H = 900;
     COAT.x = 1140; COAT.y = 22;
@@ -252,6 +253,7 @@ function applyLayout(tall) {
     TIN.x = 290; TIN.y = 470; LID.x = 150; LID.y = 792;
     SHELF.x = 620; SHELF.y = 846; SHELF.dx = 85; SHELF.dy = 0;
     SEW.x = 800; SEW.y = 480; SEW.R = 230;
+    MODEBTN.x = 1365; MODEBTN.y = 832;
   }
   COAT.bx = COAT.x + 220;
   COAT.by = [48, 120, 192].map(d => COAT.y + d);
@@ -500,7 +502,7 @@ const LANGS = {
       TAP + ' the tin and one button rolls out onto the table.',
       'It may be dusty. Rub it with your finger or the pointer to clean it. You don\'t have to: pull the button off its spot and it goes into a jar dusty.',
       'Drag the button to a jar. In the "as you like" mode there are four jars, any button fits any of them and nothing is ever wrong.',
-      'The Mode button in the menu switches to sorting by colour (five jars), by holes (two), by size (three) or by material (three). The jars are then labelled, and a button only goes into its own jar; a wrong one simply slides back. Material shows in the shine: plastic has a soft spot of light, metal a sharp bright streak, wood is matt with grain, and each clicks differently. Changing the mode re-sorts what is already in the jars.',
+      'The pink Mode button next to the jars switches to sorting by colour (five jars), by holes (two), by size (three) or by material (three). The jars are then labelled, and a button only goes into its own jar; a wrong one simply slides back. Material shows in the shine: plastic has a soft spot of light, metal a sharp bright streak, wood is matt with grain, and each clicks differently. Changing the mode re-sorts what is already in the jars.',
       'Now and then the tin gives up a keepsake instead of a button. ' + TAP + ' to keep it. There are five in every tin. ' + TAP + ' a kept one to read about it again.',
       'The garment in the corner is one button short. The missing button is somewhere in the last third of the tin and looks like its two neighbours. Drag any button onto the garment to compare: only the real one stays. It cannot go into a jar.',
       'Then sew it on: ' + TAP.toLowerCase() + ' the holes one after another. Six stitches and it is done.',
@@ -536,7 +538,7 @@ const LANGS = {
       'Нажмите на жестянку, и на стол выкатится одна пуговица.',
       'Пуговица может быть в пыли. Потрите её пальцем или курсором, чтобы очистить. Это необязательно: потяните пуговицу с места, и она отправится в банку пыльной.',
       'Перетащите пуговицу в банку. В режиме «как хочется» банок четыре, любая пуговица подходит к любой, и ошибок не бывает.',
-      'Кнопка «Режим» в меню включает сортировку по цвету (пять банок), по дырочкам (две), по размеру (три) или по материалу (три). Банки тогда подписаны, и пуговица ложится только в свою; чужая просто вернётся на стол. Материал виден по блеску: у пластика мягкое пятнышко света, у металла резкий яркий блик, дерево матовое и с прожилками, и звучат они по-разному. При смене режима уже разобранные пуговицы сами раскладываются по новым банкам.',
+      'Розовая кнопка «Режим» рядом с банками включает сортировку по цвету (пять банок), по дырочкам (две), по размеру (три) или по материалу (три). Банки тогда подписаны, и пуговица ложится только в свою; чужая просто вернётся на стол. Материал виден по блеску: у пластика мягкое пятнышко света, у металла резкий яркий блик, дерево матовое и с прожилками, и звучат они по-разному. При смене режима уже разобранные пуговицы сами раскладываются по новым банкам.',
       'Иногда вместо пуговицы попадается памятная вещица. Нажмите, чтобы сохранить её. В каждой жестянке их пять. Нажмите на сохранённую вещицу, чтобы снова прочитать о ней.',
       'На одежде в углу не хватает одной пуговицы. Она лежит где-то в последней трети жестянки и выглядит как две соседние. Перетащите любую пуговицу на одежду, чтобы сравнить: останется только настоящая. В банку её положить нельзя.',
       'Потом пуговицу нужно пришить: нажимайте на дырочки по очереди. Шесть стежков, и готово.',
@@ -911,7 +913,6 @@ function refreshMenu() {
   show(bNew, progress);
   bNew.textContent = newArmed ? L.confirmNew : L.newGame;
   $('bRules').textContent = L.rules; $('bLang').textContent = L.other;
-  $('bMode').textContent = L.mode + ': ' + L.modes[S.mode];
   $('lSfx').textContent = L.sfx; $('nSfx').textContent = pct(settings.sfx);
   $('lAmb').textContent = L.amb; $('nAmb').textContent = pct(settings.amb);
   vSfx.value = Math.round(settings.sfx * 100); vAmb.value = Math.round(settings.amb * 100);
@@ -942,13 +943,14 @@ vSfx.addEventListener('change', () => clickSound(1, 1));   // a sample at the ne
 vAmb.addEventListener('input', () => { audioInit(); settings.amb = (+vAmb.value || 0) / 100; saveSettings(); });
 $('bRules').addEventListener('click', () => show(elRules, true));
 $('bBack').addEventListener('click', () => show(elRules, false));
-$('bMode').addEventListener('click', () => {
+// the mode button lives on the table, next to the jars
+function cycleMode() {
   S.mode = MODE_ORDER[(MODE_ORDER.indexOf(S.mode) + 1) % MODE_ORDER.length];
   regroupJars();
-  caption.t = 0;
-  if (hasSave) save();
-  refreshMenu();
-});
+  say(L.mode + ': ' + L.modes[S.mode], 2.5);
+  clickSound(0, 1, 0.6);
+  save();
+}
 $('bLang').addEventListener('click', () => {
   settings.lang = settings.lang === 'ru' ? 'en' : 'ru';
   L = LANGS[settings.lang];
@@ -1018,6 +1020,11 @@ cv.addEventListener('pointerdown', e => {
   ptr.x = p.x; ptr.y = p.y;
   if (fx.fade > 0.5) return;
   if (phase === 'sew') { sewClick(p); return; }
+  if ((!cur || cur.state === 'idle') &&
+      Math.abs(p.x - MODEBTN.cx) < MODEBTN.w / 2 + 8 && Math.abs(p.y - MODEBTN.y) < MODEBTN.h / 2 + 8) {
+    cycleMode();
+    return;
+  }
   if (!cur || (cur.state === 'idle' && cur.item.t !== 'keep')) {
     const kn = shelfHit(p);
     if (kn >= 0) { showKept(kn); return; }
@@ -1169,6 +1176,21 @@ function drawJars(g) {
   });
 }
 
+function drawModeBtn(g) {
+  const B = MODEBTN, px = 20 * Math.min(TS, 1.3);
+  const lab = (portrait ? '⇄ ' : L.mode + ': ') + L.modes[S.mode];
+  g.font = `bold ${px}px Georgia, 'Times New Roman', serif`;
+  const m = g.measureText(lab);
+  B.w = ((m && m.width) || lab.length * px * 0.6) + px * 2;
+  B.h = px * 2.3;
+  B.cx = Math.max(B.w / 2 + 10, Math.min(B.x, W - 10 - B.w / 2));   // stay on the table
+  g.fillStyle = 'rgba(0,0,0,.3)'; rr(g, B.cx - B.w / 2 + 3, B.y - B.h / 2 + 5, B.w, B.h, B.h / 2); g.fill();
+  g.fillStyle = '#ffd6e7'; rr(g, B.cx - B.w / 2, B.y - B.h / 2, B.w, B.h, B.h / 2); g.fill();
+  g.strokeStyle = '#ff7fb0'; g.lineWidth = 3; g.stroke();
+  g.fillStyle = '#a81e63'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(lab, B.cx, B.y + 1);
+}
+
 function drawFabric(g, x, y, w, h) {
   g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 2;
   for (let d = -h; d < w; d += 14) { g.beginPath(); g.moveTo(x + d, y + h); g.lineTo(x + d + h, y); g.stroke(); }
@@ -1218,6 +1240,7 @@ function drawPlayStatic(g) {
   drawDoily(g);
   drawTin(g);
   drawJars(g);
+  drawModeBtn(g);
   drawCoat(g);
 
   // kept keepsakes
