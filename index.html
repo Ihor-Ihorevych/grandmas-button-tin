@@ -126,46 +126,79 @@ const COLORS = ['#c8504f', '#5a8cc2', '#74a05f', '#e0b84f', '#efe4cc'];
 const SIZES = [0.75, 1, 1.25];
 const HOLES = [2, 4];
 // materials: 0 plastic, 1 metal, 2 wood
+// The story is never told outright. Each tin is one chapter of Vera's life, in order:
+// five keepsakes and one garment to mend. Chapter 1: she takes a bus to the sea and
+// stays, for Ilya. 2: he sails; the letters come from farther away, then stop. 3: she
+// raises their daughter Lena alone, sewing for the street, until Lena leaves for the
+// city. 4: summers with her grandchild (the player), who asks to be taken to the sea.
+// 5: old age; she saves for that trip and buys two tickets that were never used.
+// The grandchild is the one now sorting the tin.
 const KEEPSAKES = [
-  ['🧵', 'A wooden spool, still wound with the blue she used on every hem.'],
-  ['🎫', 'A bus ticket to the seaside. August. Punched twice.'],
-  ['🪙', 'A foreign coin she kept "for when we go back".'],
-  ['🧷', 'A bent safety pin, from the day your school bag broke.'],
-  ['✉️', 'A folded note: "The last button is in here somewhere."'],
-  ['🔑', 'A small key. Nobody ever found out what it opened.'],
-  ['🪡', 'Her darning needle, pushed through a scrap of felt.'],
-  ['🎀', 'A length of ribbon from a cake box, ironed flat and saved.'],
-  ['🐚', 'A shell from the cold beach, still a little sandy.'],
-  ['📎', 'A paper clip bent into a heart. That one was yours.'],
-  ['🕯️', 'A birthday candle, burnt down to the last stripe.'],
-  ['🧩', 'One jigsaw piece. Sky, probably.'],
-  ['💌', 'A valentine, unsigned, in careful handwriting.'],
-  ['🌰', 'A conker, shrunk hard and shiny as a button.'],
-  ['📮', 'A stamp soaked off an envelope, from somewhere warm.']
-];
-const GARMENTS = [
-  { name: 'coat', ru: ['Пальто снова целое.', 'пальто'], fabric: '#46515c', base: '#23355a', rim: '#c9a44c' },
-  { name: 'cardigan', ru: ['Кардиган снова целый.', 'кардиган'], fabric: '#7a4a52', base: '#3b2a22', rim: '#d9c9a8' },
-  { name: 'raincoat', ru: ['Плащ снова целый.', 'плащ'], fabric: '#8f7228', base: '#1f1f22', rim: '#c8c8cc' },
-  { name: 'waistcoat', ru: ['Жилет снова целый.', 'жилет'], fabric: '#3f5a48', base: '#5a1f2a', rim: '#c9a44c' },
-  { name: 'duffel coat', ru: ['Куртка снова целая.', 'куртка'], fabric: '#6f5c44', base: '#2a3a2f', rim: '#e6dcc4' }
+  // 1. his waistcoat
+  ['🎫', "A bus ticket to the sea. August. The outward half is punched. The return half is not."],
+  ['🐚', "A shell. Pencilled inside, very small: 'I. to V.'"],
+  ['📷', "A strip from a photo booth, four frames. In the last one they are both laughing and out of focus."],
+  ['💍', "A brass curtain ring, wound with thread on the inside so it would fit a finger."],
+  ['🪙', "A foreign coin in a twist of paper. On the paper: 'for the way back'."],
+  // 2. his coat
+  ['✉️', "A postcard from a port. Three words and the weather."],
+  ['🧭', "A compass with no glass. The needle is still looking."],
+  ['📮', "Stamps soaked off envelopes. The countries get farther and farther away, and then stop."],
+  ['🔑', "A letterbox key, worn shiny."],
+  ['📄', "A telegram, folded so many times that the creases have eaten the words."],
+  // 3. her daughter's raincoat
+  ['🧵', "A spool of navy thread. The same as on his coat. The child's raincoat is hemmed with it too."],
+  ['🧷', "A safety pin with a name tag: 'Lena, class 2B'."],
+  ['🦷', "A milk tooth in a matchbox. On the lid: 'to show Dad'."],
+  ['🪡', "A needle and a crumb of tailor's chalk. She sewed for the whole street."],
+  ['🚂', "A train ticket to the city. One. On the back, not in her handwriting: 'Mum, don't cry.'"],
+  // 4. the grandchild's jacket
+  ['🌰', "A conker from your pocket. The pocket had to be sewn up afterwards."],
+  ['📎', "A paper clip bent into a heart. Her birthday present from you, aged six."],
+  ['🖍️', "A pencil stub. It marked your height on the door frame and, once, hers."],
+  ['🧩', "One jigsaw piece: sky. The rest hangs framed in her hall, with the gap."],
+  ['💌', "A card in your handwriting: 'Granny, when are we going to the sea?'"],
+  // 5. her cardigan
+  ['👓', "Her glasses, mended at the hinge with thread. Navy."],
+  ['📝', "A note to herself: 'The stove is off. Checked. Vera.'"],
+  ['🗓️', "A calendar page, August. One date is circled, crossed out, and circled again."],
+  ['💰', "An envelope of small banknotes. On it: 'For the sea. For two.'"],
+  ['🎟️', "Two bus tickets to the sea. This August. Neither is punched."]
 ];
 const KEEP_RU = [
-  'Деревянная катушка. На ней всё ещё та синяя нить, которой она подшивала каждый подол.',
-  'Автобусный билет к морю. Август. Пробит дважды.',
-  'Иностранная монетка. Она хранила её «на случай, если вернёмся».',
-  'Погнутая булавка, с того дня, когда у тебя порвался школьный портфель.',
-  'Сложенная записка: «Последняя пуговица где-то здесь».',
-  'Маленький ключик. Никто так и не узнал, что он открывал.',
-  'Её штопальная игла, воткнутая в лоскуток фетра.',
-  'Ленточка от коробки с тортом, разглаженная и припрятанная.',
-  'Ракушка с холодного пляжа. В ней до сих пор песок.',
-  'Скрепка, согнутая сердечком. Это твоя работа.',
-  'Свечка с именинного торта, догоревшая до последней полоски.',
-  'Один кусочек пазла. Кажется, небо.',
-  'Валентинка без подписи, выведенная старательным почерком.',
-  'Каштан, высохший и блестящий, как пуговица.',
-  'Марка, отклеенная с конверта. Откуда-то, где тепло.'
+  'Автобусный билет до моря. Август. «Туда» пробит. «Обратно» нет.',
+  'Ракушка. Внутри карандашом, совсем мелко: «И. — В.»',
+  'Полоска снимков из фотобудки, четыре кадра. На последнем оба смеются и не в фокусе.',
+  'Латунное кольцо от занавески. Изнутри обмотано ниткой, чтобы держалось на пальце.',
+  'Иностранная монетка в бумажке. На бумажке: «на обратную дорогу».',
+  'Открытка из порта. Три слова и погода.',
+  'Компас без стекла. Стрелка всё ещё ищет.',
+  'Марки, отмоченные с конвертов. Страны всё дальше и дальше, а потом обрываются.',
+  'Ключ от почтового ящика, стёртый до блеска.',
+  'Телеграмма, сложенная столько раз, что на сгибах слов уже не прочесть.',
+  'Катушка синей нити. Той же, что на его пальто. Ею подшит и детский плащик.',
+  'Булавка с биркой: «Лена, 2 „Б“».',
+  'Молочный зуб в спичечном коробке. На крышке: «показать папе».',
+  'Игла и крошка портновского мела. Она шила на весь двор.',
+  'Билет на поезд до города. Один. На обороте не её почерком: «Мам, не плачь».',
+  'Каштан из твоего кармана. Карман потом пришлось зашивать.',
+  'Скрепка, согнутая сердечком. Подарок ей на день рождения, от тебя, шести лет.',
+  'Огрызок карандаша. Им на дверном косяке отмечали твой рост и один раз её.',
+  'Кусочек пазла: небо. Остальное висит у неё в прихожей в рамке, с дыркой.',
+  'Открытка твоим почерком: «Бабушка, а когда мы поедем на море?»',
+  'Её очки, перевязанные ниткой у дужки. Синей.',
+  'Записка самой себе: «Плиту выключила. Проверила. Вера».',
+  'Листок календаря, август. Одно число обведено, зачёркнуто и обведено снова.',
+  'Конверт с мелкими купюрами. На нём: «На море. На двоих».',
+  'Два автобусных билета до моря. Август этого года. Ни один не пробит.'
+];
+// one garment per chapter, in the same order
+const GARMENTS = [
+  { name: 'waistcoat', en: 'his waistcoat', ru: ['Жилет снова целый.', 'его жилет'], fabric: '#3f5a48', base: '#5a1f2a', rim: '#c9a44c' },
+  { name: 'coat', en: 'his coat', ru: ['Пальто снова целое.', 'его пальто'], fabric: '#46515c', base: '#23355a', rim: '#c9a44c' },
+  { name: 'raincoat', en: "your mother's raincoat", ru: ['Плащик снова целый.', 'мамин плащик'], fabric: '#8f7228', base: '#1f1f22', rim: '#c8c8cc' },
+  { name: 'jacket', en: 'your jacket', ru: ['Куртка снова целая.', 'твоя куртка'], fabric: '#6f5c44', base: '#2a3a2f', rim: '#e6dcc4' },
+  { name: 'cardigan', en: 'her cardigan', ru: ['Кардиган снова целый.', 'её кардиган'], fabric: '#7a4a52', base: '#3b2a22', rim: '#d9c9a8' }
 ];
 // sorting modes: "free" takes any button in any jar; the others give every jar a label
 // and a button only goes into the jar that matches (key = the button property compared)
@@ -457,7 +490,7 @@ const LANGS = {
     wrongJar: 'Not this jar.',
     hintMode: 'Rub the dust off if you like. Then drag it to the jar with the matching label.',
     whole: g => `The ${g.name} is whole again.`,
-    short: g => `the ${g.name}, one button short`, mended: g => `the ${g.name}, mended`,
+    short: g => `${g.en}, one button short`, mended: g => `${g.en}, mended`,
     stats: (t, n, k) => `Tin ${t} · ${n} buttons sorted · ${k} keepsakes found`,
     endLine: 'The rain keeps on. There are always more tins.', keepSorting: 'Keep sorting', again: 'Start again',
     keep: k => KEEPSAKES[k][1],
