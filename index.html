@@ -1328,22 +1328,54 @@ function makeNotes(from) {
 let JR = 100, jarN = 4, JX = 1365, JY = 530;   // the middle of the jars
 const TIN = { x: 0, y: 0, r: 215 }, LID = { x: 0, y: 0 }, SHELF = { x: 0, y: 0, dx: 0, dy: 0 };
 const JARS = [];
+// Everything on the table has a slot of its own, with a margin round it; nothing is placed by eye.
+const EDGE = 24, MAT = { hw: 198, hh: 206 };            // table margin; half the largest mat, with its shadow
+const MB = { r: 122, b: 54, t: 10, k: 1 };                    // the Menu button, in table units
+const LAB = { top: 0, fit: 430 }, COATCAP = { x: 0, top: 0, fit: 440 }, CAP = { x: 0, w: 420, top: 0, bottom: 0 };
+const FR = { x: 0, y: 0, pitch: 47, n: 5, fit: 200 }, JAREA = { x0: 0, x1: 0, y0: 0, y1: 0 };
+const tagH = (px, prog, cap) => px * Math.min(TS, cap || 9) * (2.28 + (prog ? 0.45 : 0));   // height of a one-line label
+const waitR = it => 36 * sizeOf(it);
+// a jar reaches JR + 8 left and up (rim), JR + 34 right (handle, shadow), JR + 20 down (its label)
 function layoutJars() {
-  JR = jarN === 5 ? 80 : 100;
+  const A = JAREA, aw = A.x1 - A.x0, n = jarN;
   let pts;
   if (portrait) {
-    const step = { 2: 300, 3: 260, 4: 220, 5: 180 }[jarN] * Math.min(1.25, W / 900), x0 = W / 2 - step * (jarN - 1) / 2;
-    pts = Array.from({ length: jarN }, (_, i) => [x0 + i * step, JY]);
+    let rows = 1;
+    JR = 100;
+    const rowW = k => (k - 1) * (2 * JR + 52) + 2 * JR + 42;
+    if (rowW(n) > aw) { JR = 80; if (rowW(n) > aw) rows = 2; }
+    const px = 2 * JR + 52, py = 2 * JR + 38, first = Math.ceil(n / rows);
+    pts = [];
+    for (let r = 0; r < rows; r++) {
+      const k = r ? n - first : first;
+      for (let c = 0; c < k; c++) pts.push([(c - (k - 1) / 2) * px, (r - (rows - 1) / 2) * py]);
+    }
   } else {
-    pts = {
-      2: [[-110, 0], [110, 0]],
-      3: [[-110, -125], [110, -125], [0, 125]],
-      4: [[-110, -125], [110, -125], [-110, 125], [110, 125]],
-      5: [[-130, -145], [130, -145], [0, 0], [-130, 145], [130, 145]]
-    }[jarN].map(([x, y]) => [JX + x, JY + y]);
+    JR = n === 5 ? 80 : 100;
+    const hx = JR + 26, hy = JR + 19;
+    pts = { 2: [[-hx, 0], [hx, 0]], 3: [[-hx, -hy], [hx, -hy], [0, hy]], 4: [[-hx, -hy], [hx, -hy], [-hx, hy], [hx, hy]],
+            5: [[-140, -160], [140, -160], [0, 0], [-140, 160], [140, 160]] }[n];
   }
+  JX = Math.round((A.x0 + A.x1) / 2); JY = Math.round((A.y0 + A.y1) / 2);
   JARS.length = 0;
-  pts.forEach(([x, y]) => JARS.push({ x, y }));
+  pts.forEach(([x, y]) => JARS.push({ x: Math.round(JX + x - 13), y: Math.round(JY + y - 6) }));   // -13, -6: the reach is lopsided
+}
+// height the note needs at width w: a title and three lines of asking, some of them wrapped
+function noteNeed(w) {
+  const px = 17 * Math.min(TS, 1.4), lh = px * 1.3, lines = Math.max(1, Math.ceil(31 * px * 0.5 / (w - 48)));
+  return Math.round(lh * (2.6 + 3 * (lines + 0.12)));
+}
+function measureMenuBtn() {
+  let r = null, k = 1;
+  try {   // called once before the page's own variables exist: then the usual size stands in
+    k = scale;
+    const hid = elMenuBtn.classList.contains('hidden');
+    if (hid) elMenuBtn.classList.remove('hidden');
+    r = elMenuBtn.getBoundingClientRect();
+    if (hid) elMenuBtn.classList.add('hidden');
+  } catch (e) {}
+  const ok = r && r.width > 0;
+  MB.r = (ok ? r.right : 112) / k; MB.b = (ok ? r.bottom : 54) / k; MB.t = (ok ? r.top : 10) / k; MB.k = k;
 }
 const COAT = { x: 0, y: 0, w: 440, h: 240, bx: 0, by: [0, 0, 0], br: 24 };
 const SEW = { x: 0, y: 0, R: 230 };
@@ -1356,33 +1388,79 @@ let CX = 0, CY = 0, TS = 1, portrait = false;
 // The table is as big as the screen: W and H follow its shape, and everything is placed from them.
 function applyLayout(tall) {
   portrait = tall;
+  measureMenuBtn();
+  const hCap = tagH(16, false, 1.3), hClock = tagH(19), hLab = Math.max(tagH(21, true), tagH(25)), hFr = tagH(16);
+  const mbH = 2.4 * 20 * Math.min(TS, 1.3) + 10;       // the mode button with its edge
+  const mg = Math.max(12, 10 / MB.k);                   // clear of the Menu button: it is sized in screen units, not table ones
+  COAT.w = 440; COAT.h = 240;
   if (tall) {
-    const xc = Math.round(W / 2), u = Math.max(0, H - 1600);   // u: the extra height of a long phone
-    COAT.x = xc - 220; COAT.y = Math.round(90 + u * 0.22);
-    JY = Math.round(460 + u * 0.36);
-    CX = xc; CY = Math.round(770 + u * 0.55);
-    TIN.x = xc; TIN.y = Math.round(1310 + u * 0.85); LID.x = xc + 350; LID.y = TIN.y + 200;
-    SHELF.x = xc - 380; SHELF.y = TIN.y - 180; SHELF.dx = 0; SHELF.dy = 85;
+    // top to bottom: garment (clock and mode button beside it), jars, note | mat | waiting button, room for a caption, kept things | tin | lid
+    const cw = Math.min(W - 2 * EDGE, 1100), L0 = (W - cw) / 2, R0 = L0 + cw, xc = W / 2;
+    const jarsH = 4 * 212 + 202 > cw ? 386 : 228;       // five jars need two rows on a narrow table
+    const r1 = Math.max(COAT.h + 17 + hCap, MB.b - EDGE + mg + mbH), r5 = 2 * TIN.r + 14 + hLab;
+    const fixed = 2 * EDGE + r1 + 16 + jarsH + 16 + 2 * MAT.hh + 110 + r5;
+    const spare = Math.max(0, H - fixed), capX = Math.min(150, spare);      // spare height goes to the caption first, then to the gaps
+    const e = Math.min(70, (spare - capX) / 3), top = EDGE + Math.max(0, (spare - capX - 3 * e) / 2);
+    COAT.x = Math.round(R0 - COAT.w); COAT.y = Math.round(top);
+    COATCAP.x = COAT.x + COAT.w / 2; COATCAP.top = COAT.y + COAT.h + 17; COATCAP.fit = COAT.w;
+    const pr = COAT.x - 20;                               // the panel left of the garment
+    CLOCK.y = Math.max(top + hClock / 2, (MB.t + MB.b) / 2);
+    CLOCK.minX = CLOCK.y - hClock / 2 < MB.b + mg ? Math.max(L0, MB.r + mg) : L0; CLOCK.maxX = pr;
+    CLOCK.x = (CLOCK.minX + CLOCK.maxX) / 2; CLOCK.fit = CLOCK.maxX - CLOCK.minX;
+    MODEBTN.x = (L0 + pr) / 2; MODEBTN.maxW = pr - L0;
+    MODEBTN.y = Math.max(CLOCK.y + hClock / 2 + 14, MB.b + mg) + (mbH - 10) / 2;
+    JAREA.x0 = L0; JAREA.x1 = R0; JAREA.y0 = top + r1 + 16 + e; JAREA.y1 = JAREA.y0 + jarsH;
+    CY = Math.round(JAREA.y1 + 16 + e + MAT.hh);
+    NOTE.w = Math.round(Math.max(232, Math.min(320, cw - 526)));   // note, gap 20, mat 396, gap 20, waiting button 90
+    const x0 = xc - (NOTE.w + 526) / 2;
+    NOTE.h = Math.min(2 * MAT.hh, Math.max(200, noteNeed(NOTE.w))); NOTE.x = Math.round(x0); NOTE.y = CY - MAT.hh;   // level with the top of the mat: a long caption has room under it
+    CX = Math.round(x0 + NOTE.w + 20 + MAT.hw); WAIT.x = Math.round(x0 + NOTE.w + 40 + 2 * MAT.hw + 45); WAIT.y = CY - MAT.hh + 45;
+    TIN.y = Math.round(CY + MAT.hh + 110 + capX + TIN.r);
+    const xs = xc - 399;                                  // kept things 48, gap 30, tin 430, gap 30, lid 260
+    SHELF.x = Math.round(xs + 24); SHELF.dx = 0; SHELF.dy = 62; SHELF.y = TIN.y - 124;
+    TIN.x = Math.round(xs + 78 + TIN.r);
+    LID.r = 130; LID.x = TIN.x + TIN.r + 30 + LID.r; LID.y = TIN.y - TIN.r + LID.r;
+    LAB.top = TIN.y + TIN.r + 14; LAB.fit = 2 * TIN.r + 40;
+    CAP.x = xc; CAP.w = cw; CAP.top = CY + MAT.hh + 10; CAP.bottom = TIN.y - TIN.r - 10; CAP.minTop = NOTE.y + NOTE.h + 16;
+    FR.x = LID.x; FR.fit = 2 * LID.r; FR.pitch = hFr + 8; FR.y = LID.y + LID.r + 14 + hFr / 2;
+    FR.n = Math.max(1, Math.floor((LAB.top + hLab - (LID.y + LID.r + 14) + 8) / FR.pitch));
+    AWAY = [[xc - 200, CAP.bottom - 52], [xc + 200, CAP.bottom - 52]];
     SEW.x = xc; SEW.y = Math.round(H / 2); SEW.R = 330;
-    MODEBTN.x = xc + 325; MODEBTN.y = CY - 130;
-    CLOCK.x = xc + 335; CLOCK.y = COAT.y + 40;
-    NOTE.x = xc - 434; NOTE.y = CY - 160; NOTE.w = 232; NOTE.h = 320;
-    WAIT.x = xc + 275; WAIT.y = CY + 30; AWAY = [[xc + 250, CY + 205], [xc - 235, CY + 230]];
   } else {
-    const cy = Math.round(H / 2 + 20);
-    TIN.x = Math.max(290, Math.round(W * 0.181)); TIN.y = cy;
-    JX = W - Math.max(235, Math.round(W * 0.147)); JY = cy + 70;
-    CX = Math.round((TIN.x + TIN.r + JX - 210) / 2 - 40 * Math.max(0, Math.min(1, (W - 1280) / 320))); CY = cy;
-    LID.x = TIN.x - 140; LID.y = cy + 322;
-    SHELF.x = CX - 170; SHELF.y = Math.min(H - 54, cy + 376); SHELF.dx = 85; SHELF.dy = 0;
+    // three columns: clock, tin label, tin, lid | note, mat, kept things and the waiting button | garment, jars, mode button
+    const RW = 500, sp = Math.max(0, W - 2 * EDGE - 2 * TIN.r - 2 * MAT.hw - RW - 56), mx = EDGE + sp * 0.15, gx = 28 + sp * 0.35;
+    TIN.x = Math.round(mx + TIN.r); CX = Math.round(TIN.x + TIN.r + gx + MAT.hw);
+    const rx0 = CX + MAT.hw + gx, rx1 = rx0 + RW;
+    // right
+    const need = COAT.h + 17 + hCap + 508 + mbH, g = Math.max(6, Math.min(36, (H - 2 * EDGE - need) / 2)), top = Math.max(EDGE, (H - need - 2 * g) / 2);
+    COAT.x = Math.round(rx1 - COAT.w); COAT.y = Math.round(top);
+    COATCAP.x = COAT.x + COAT.w / 2; COATCAP.top = COAT.y + COAT.h + 17; COATCAP.fit = COAT.w;
+    JAREA.x0 = rx0; JAREA.x1 = rx1; JAREA.y0 = COATCAP.top + hCap + g; JAREA.y1 = JAREA.y0 + 508;
+    MODEBTN.x = (rx0 + rx1) / 2; MODEBTN.maxW = RW; MODEBTN.y = JAREA.y1 + g + (mbH - 10) / 2;
+    // left
+    let labTop = Math.max(EDGE + hClock + 12, MB.b + mg);
+    const room = H - EDGE - labTop - hLab - 14 - 2 * TIN.r - 16;   // what is left under the tin for its lid
+    LID.r = Math.max(60, Math.min(130, room / 2));
+    labTop += Math.max(0, room - 2 * LID.r) / 2;
+    LAB.top = labTop; LAB.fit = 2 * TIN.r + 2 * Math.min(mx - 12, gx / 2 - 6);
+    TIN.y = Math.round(labTop + hLab + 14 + TIN.r);
+    LID.x = TIN.x - TIN.r + LID.r; LID.y = TIN.y + TIN.r + 16 + LID.r;
+    CLOCK.x = TIN.x; CLOCK.y = labTop - 12 - hClock / 2;
+    CLOCK.minX = CLOCK.y - hClock / 2 < MB.b + mg ? MB.r + mg : 12; CLOCK.maxX = TIN.x + TIN.r + gx / 2; CLOCK.fit = CLOCK.maxX - CLOCK.minX;
+    FR.fit = 2 * TIN.r - 2 * LID.r - 14; FR.x = TIN.x + TIN.r - FR.fit / 2; FR.pitch = hFr + 8; FR.y = LID.y - LID.r + hFr / 2;
+    FR.n = Math.max(1, Math.floor((2 * LID.r + 8) / FR.pitch));
+    // middle
+    const left = TIN.x + TIN.r + 28, right = COAT.x - 28, band = H - EDGE - 45;
+    NOTE.w = Math.round(Math.max(300, Math.min(470, right - left))); NOTE.h = noteNeed(NOTE.w);
+    NOTE.x = Math.round(Math.max(left, Math.min(CX - NOTE.w / 2, right - NOTE.w))); NOTE.y = COAT.y;
+    SHELF.x = CX - MAT.hw + 26; SHELF.y = band; SHELF.dx = 62; SHELF.dy = 0;
+    WAIT.x = CX + MAT.hw - 46; WAIT.y = band;
+    const lo = NOTE.y + NOTE.h + 18 + MAT.hh, hi = band - 45 - 14 - MAT.hh;
+    // on a big screen the mat sits a little below the note; where text is set large it moves up to leave the caption room
+    CY = Math.round(hi > lo ? lo + (hi - lo) * 0.3 * Math.max(0, 1 - (TS - 1) / 0.25) : (lo + hi) / 2);
+    CAP.x = CX; CAP.w = 2 * MAT.hw + 2 * (gx - 14); CAP.top = CY + MAT.hh + 10; CAP.bottom = band - 45 - 10; CAP.minTop = CY + 104;
+    AWAY = [[CX - 120, CAP.bottom - 52], [CX + 120, CAP.bottom - 52], [CX, CAP.bottom - 52]];
     SEW.x = Math.round(W / 2); SEW.y = Math.round(H / 2 + 30); SEW.R = Math.min(300, 230 + (H - 900) * 0.2);
-    MODEBTN.x = JX; MODEBTN.y = Math.min(H - 62, JY + 298);
-    CLOCK.x = TIN.x; CLOCK.y = cy - 312;
-    COAT.x = W - 460; COAT.y = cy - 448;
-    const right = COAT.x - 58;
-    NOTE.w = Math.max(300, Math.min(470, right - TIN.x - 200)); NOTE.h = NOTE.w < 400 ? 236 : 180;
-    NOTE.x = Math.max(TIN.x + 170, Math.min(CX - NOTE.w / 2 + 57, right - NOTE.w)); NOTE.y = cy - 446;
-    WAIT.x = CX + 225; WAIT.y = cy - 170; AWAY = [[CX - 230, cy + 305], [CX + 220, cy + 305], [CX - 200, cy - 208]];
   }
   COAT.bx = COAT.x + 220;
   COAT.by = [48, 120, 192].map(d => COAT.y + d);
@@ -2454,7 +2532,7 @@ function setup() {
     const it = e === 3 ? base.x : base;
     cur = { idx: S.next - 1, item: it, x: CX, y: CY, R: bigR(it), rot: 0.15, dust: S.cur.dust || 0, state: 'idle', tilt: 0,
             stuck: e === 1 ? base.x : null, extra: e === 3 };
-    if (e === 2) wait = { item: base.x, x: WAIT.x, y: WAIT.y, R: 46 * sizeOf(base.x), rot: 2.2, dust: 0.6 };
+    if (e === 2) wait = { item: base.x, x: WAIT.x, y: WAIT.y, R: waitR(base.x), rot: 2.2, dust: 0.6 };
   }
 }
 const keptCount = () => KEEP_POS.filter(p => p < S.next && !(cur && cur.idx === p)).length;
@@ -2510,7 +2588,7 @@ function splitPair() {
   const c = cur, it = c.stuck;
   c.stuck = null;
   wait = { item: it, x: c.x + c.R * 0.45, y: c.y - c.R * 0.3, R: bigR(it) * 0.9, rot: c.rot + 0.8, dust: 0.6 };
-  tween(wait, { x: WAIT.x, y: WAIT.y, R: 46 * sizeOf(it), rot: 2.2 }, 0.5, null, easeOutBack);
+  tween(wait, { x: WAIT.x, y: WAIT.y, R: waitR(it), rot: 2.2 }, 0.5, null, easeOutBack);
   clickSound(matOf(c.item), sizeOf(c.item), 0.7);
   say(L.unstuck, 3);
   save();
@@ -2529,7 +2607,7 @@ function rollAway(c, line) {
   const q = AWAY[rnd(AWAY.length)];
   c.state = 'anim';
   killTweens(c);
-  tween(c, { x: q[0], y: q[1], R: dragR(c.item) * 1.15, rot: c.rot + 7, tilt: 0 }, 0.9, () => { c.state = 'away'; });
+  tween(c, { x: q[0], y: q[1], R: Math.min(48, dragR(c.item)), rot: c.rot + 7, tilt: 0 }, 0.9, () => { c.state = 'away'; });
   say(line, 5);
 }
 function pawSwipe(c) {
@@ -2897,6 +2975,7 @@ function cycleMode() {
 $('bLang').addEventListener('click', () => {
   settings.lang = settings.lang === 'ru' ? 'en' : 'ru';
   L = LANGS[settings.lang];
+  layKey = ''; resize();   // the words changed length: lay the table out again
   caption.t = 0;
   saveSettings();
 });
@@ -3118,9 +3197,10 @@ let scale = 1, offX = 0, offY = 0, dpr = 1, layKey = '';
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   const cw = window.innerWidth, ch = window.innerHeight;
-  // wide needs at least 1280 x 900 of table, tall at least 900 x 1600; whatever is left over is more table
+  // wide needs at least 1440 x 960 of table, tall at least 900 x 1840; whatever is left over is more table
   const tall = cw / ch < 0.82, key = tall + ' ' + cw + ' ' + ch;
-  scale = tall ? Math.min(cw / 900, ch / 1600) : Math.min(cw / 1280, ch / 900);
+  scale = tall ? Math.min(cw / 900, ch / 1840) : Math.min(cw / 1440, ch / 960);
+  TS = Math.min(1.7, Math.max(1, 0.6 / scale));   // keep text readable on small screens
   W = Math.round(cw / scale); H = Math.round(ch / scale);
   offX = 0; offY = 0;
   if (key !== layKey) {
@@ -3131,14 +3211,13 @@ function resize() {
       killTweens(cur);
       cur.x = CX; cur.y = CY; cur.R = bigR(cur.item); cur.state = 'idle';
     }
-    if (wait) { killTweens(wait); wait.x = WAIT.x; wait.y = WAIT.y; wait.R = 46 * sizeOf(wait.item); }
+    if (wait) { killTweens(wait); wait.x = WAIT.x; wait.y = WAIT.y; wait.R = waitR(wait.item); }
     killTweens(paw); paw.p = 0;
   }
   if (cw * ch * dpr * dpr > PIXEL_BUDGET) dpr = Math.max(1, Math.sqrt(PIXEL_BUDGET / (cw * ch)));
   cv.width = layer.width = prev.width = Math.round(cw * dpr); cv.height = layer.height = prev.height = Math.round(ch * dpr);
   xfade.a = 0;
   dirty = true;
-  TS = Math.min(1.7, Math.max(1, 0.6 / scale));   // keep text readable on small screens
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 250));
@@ -3246,23 +3325,41 @@ function text(g, s, x, y, px, color, style, maxW) {
   });
   return lines.length * lh;
 }
-const capW = () => portrait ? Math.min(W - 70, 1000) : Math.max(420, Math.min(1000, 2 * (JX - 250 - CX)));
+const capW = () => Math.min(W - 70, 1000);   // the sewing screen's line of text
 // Everything written on the table sits on a sewn-on cloth label: cream, stitched round in raspberry.
 // x, y is the middle of the first line, as in text(); returns the height used.
 const DISP = "'Yeseva One', Georgia, 'Times New Roman', serif", SERIF = "Georgia, 'Times New Roman', serif";
+const TAGS = {};   // where each named label was last drawn: [x0, y0, x1, y1], shadow included
 function tag(g, s, x, y, px, o) {
   o = o || {};
-  px *= TS;
-  const font = o.disp ? `${px}px ${DISP}` : `${o.plain ? '' : 'italic '}${px}px ${SERIF}`;
-  g.font = font;
-  const lines = o.maxW ? wrapLines(g, s, o.maxW - px * 2) : [s], lh = px * 1.28;
-  let w = 0;
-  for (const ln of lines) { const m = g.measureText(ln); w = Math.max(w, (m && m.width) || ln.length * px * 0.55); }
-  const spx = px * 0.7;
-  if (o.sub) { g.font = `italic ${spx}px ${SERIF}`; const m = g.measureText(o.sub); w = Math.max(w, (m && m.width) || o.sub.length * spx * 0.55); }
-  const padX = px * 0.95, padY = px * 0.5, bw = w + padX * 2;
+  px *= Math.min(TS, o.tsMax || 9);
+  let font, lines, lh, w, spx, padX, bw;
+  for (let pass = 0; pass < 3; pass++) {
+    font = o.disp ? `${px}px ${DISP}` : `${o.plain ? '' : 'italic '}${px}px ${SERIF}`;
+    g.font = font;
+    lines = o.maxW ? wrapLines(g, s, o.maxW - px * 2.2) : [s]; lh = px * 1.28;
+    w = 0;
+    for (const ln of lines) { const m = g.measureText(ln); w = Math.max(w, (m && m.width) || ln.length * px * 0.55); }
+    spx = px * 0.7;
+    if (o.sub) { g.font = `italic ${spx}px ${SERIF}`; const m = g.measureText(o.sub); w = Math.max(w, (m && m.width) || o.sub.length * spx * 0.55); }
+    padX = px * 0.95; bw = w + padX * 2;
+    const lim = o.fit || o.maxW;
+    if (pass < 2 && lim && bw > lim) { px *= Math.max(0.5, lim / bw); continue; }   // too long for its place: set it smaller
+    if (pass < 2 && o.minTop != null) {                                             // too tall for its place: the same
+      const hh = lines.length * lh + px + (o.sub ? spx * 1.5 : 0), room = (o.bottom != null ? o.bottom : H - 10) - o.minTop;
+      if (hh > room) { px *= Math.max(0.78, Math.sqrt(room / hh) * 0.98); continue; }
+    }
+    break;
+  }
+  const padY = px * 0.5;
   const bh = lines.length * lh + padY * 2 + (o.sub ? spx * 1.5 : 0) + (o.prog != null ? px * 0.45 : 0);
-  const bx = Math.max(8, Math.min(x - bw / 2, W - 8 - bw)), by = y - lh / 2 - padY, r = Math.min(bh / 2, px * 0.8), cx = bx + bw / 2;
+  const xa = o.minX != null ? o.minX : 10, xb = o.maxX != null ? o.maxX : W - 10;
+  const bx = Math.max(xa, Math.min(x - bw / 2, xb - bw));
+  let by = o.top != null ? o.top : y - lh / 2 - padY;
+  by = Math.max(10, Math.min(by, (o.bottom != null ? o.bottom : H - 10) - bh));   // never off the table; a long one grows upward
+  y = by + padY + lh / 2;
+  const r = Math.min(bh / 2, px * 0.8), cx = bx + bw / 2;
+  if (o.id) TAGS[o.id] = [bx, by, bx + bw + 2, by + bh + 5];
   g.fillStyle = 'rgba(40,6,24,.32)'; rr(g, bx + 2, by + 5, bw, bh, r); g.fill();
   g.fillStyle = '#fff4ea'; rr(g, bx, by, bw, bh, r); g.fill();
   g.strokeStyle = 'rgba(227,32,123,.75)'; g.lineWidth = Math.max(1.5, px * 0.07);
@@ -3281,7 +3378,6 @@ function tag(g, s, x, y, px, o) {
   }
   return bh;
 }
-const tinLabelY = () => portrait ? TIN.y + TIN.r + 44 : TIN.y - TIN.r - 46;
 
 function drawTable(g) {
   const T = theme();
@@ -3393,14 +3489,14 @@ function drawDoily(g) {
     return;
   }
   if (m === 'runner') {   // lace runner with scalloped ends
-    rr(g, CX - 161, CY - 194, 330, 400, 8); g.fill();
+    rr(g, CX - 161, CY - 176, 330, 364, 8); g.fill();
     g.fillStyle = '#d9d2c4';
-    for (let i = 0; i < 9; i++) for (const sy of [-200, 200]) {
+    for (let i = 0; i < 9; i++) for (const sy of [-182, 182]) {
       g.beginPath(); g.arc(CX - 146 + i * 36.5, CY + sy, 19, 0, TAU); g.fill();
     }
-    g.fillRect(CX - 165, CY - 200, 330, 400);
+    g.fillRect(CX - 165, CY - 182, 330, 364);
     g.strokeStyle = 'rgba(120,110,95,.5)'; g.lineWidth = 2; g.setLineDash([3, 7]);
-    g.strokeRect(CX - 148, CY - 183, 296, 366); g.strokeRect(CX - 132, CY - 167, 264, 334);
+    g.strokeRect(CX - 148, CY - 165, 296, 330); g.strokeRect(CX - 132, CY - 149, 264, 298);
     g.setLineDash([]);
     return;
   }
@@ -3435,13 +3531,18 @@ function drawDoily(g) {
 function drawTin(g) {
   // lid, lying beside the tin
   const lx = LID.x, ly = LID.y, TN = theme().tin;   // [light, dark, trim, lid]
-  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(lx + 5, ly + 7, 130, 0, TAU); g.fill();
-  g.fillStyle = TN[3]; g.beginPath(); g.arc(lx, ly, 130, 0, TAU); g.fill();
+  const lr = LID.r, lt = tl(theme().lid);
+  g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(lx + 5, ly + 7, lr, 0, TAU); g.fill();
+  g.fillStyle = TN[3]; g.beginPath(); g.arc(lx, ly, lr, 0, TAU); g.fill();
   g.strokeStyle = TN[2]; g.lineWidth = 3;
-  g.beginPath(); g.arc(lx, ly, 116, 0, TAU); g.stroke();
-  g.beginPath(); g.arc(lx, ly, 62, 0, TAU); g.stroke();
-  g.font = 'bold 20px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = TN[2]; g.fillText(tl(theme().lid), lx, ly);
+  g.beginPath(); g.arc(lx, ly, lr * 0.89, 0, TAU); g.stroke();
+  g.beginPath(); g.arc(lx, ly, lr * 0.48, 0, TAU); g.stroke();
+  let lpx = 20 * lr / 130;
+  g.font = `bold ${lpx}px Georgia, serif`;
+  const lm = g.measureText(lt), lw = (lm && lm.width) || lt.length * lpx * 0.62, lmax = lr * 0.96 - 14;
+  if (lw > lmax) { lpx *= lmax / lw; g.font = `bold ${lpx}px Georgia, serif`; }
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = TN[2]; g.fillText(lt, lx, ly);
 
   // tin body
   g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(TIN.x + 6, TIN.y + 9, TIN.r, 0, TAU); g.fill();
@@ -3464,9 +3565,9 @@ function drawTin(g) {
   g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 14;
   g.beginPath(); g.arc(TIN.x, TIN.y, 185, 0, TAU); g.stroke();
 
-  if (!cur && S.next === 0) tag(g, L.tapTin, TIN.x, tinLabelY(), 25, { disp: true, color: '#d81b72' });
+  if (!cur && S.next === 0) tag(g, L.tapTin, TIN.x, 0, 25, { disp: true, color: '#d81b72', top: LAB.top, fit: LAB.fit, id: 'label' });
   if (S.next > 0) tag(g, remaining() > 0 ? (S.race ? L.raceLeft(remaining()) : S.daily ? L.dailyLeft(remaining()) : L.left(S.tin, remaining())) : L.empty,
-                      TIN.x, tinLabelY(), 21, { disp: true, prog: S.next / TOTAL });
+                      TIN.x, 0, 21, { disp: true, prog: S.next / TOTAL, top: LAB.top, fit: LAB.fit, id: 'label' });
 }
 
 function drawJars(g) {
@@ -3480,7 +3581,10 @@ function drawJars(g) {
     }
     g.fillStyle = K.fill;
     g.beginPath(); g.arc(J.x, J.y, JR, 0, TAU); g.fill();
-    for (const b of S.jars[j]) drawItem(g, b, J.x + b.x, J.y + b.y, jarR(b), b.r, b.d * 0.7, false);
+    for (const b of S.jars[j]) {
+      const d = Math.hypot(b.x, b.y), k = d > JR - 32 ? (JR - 32) / d : 1;   // scattered for a bigger jar: pull it in
+      drawItem(g, b, J.x + b.x * k, J.y + b.y * k, jarR(b), b.r, b.d * 0.7, false);
+    }
     g.strokeStyle = K.rim; g.lineWidth = K.rimW || 10;
     g.beginPath(); g.arc(J.x, J.y, JR, 0, TAU); g.stroke();
     if (K.line) {
@@ -3492,9 +3596,14 @@ function drawJars(g) {
       g.beginPath(); g.arc(J.x, J.y, JR - 9, -2.6, -1.7); g.stroke();
     }
     if (MODES[S.mode].key) {   // label pill on the lower rim
-      const lab = L.labels[S.mode][j], px = 18 * Math.min(TS, 1.3);
+      const lab = L.labels[S.mode][j], hgt = 18 * Math.min(TS, 1.3) * 1.7, y = J.y + JR - 2;
+      let px = 18 * Math.min(TS, 1.3);
       g.font = `bold ${px}px Georgia, 'Times New Roman', serif`;
-      const m = g.measureText(lab), w = ((m && m.width) || lab.length * px * 0.6) + px * 1.2, hgt = px * 1.7, y = J.y + JR - 2;
+      let m = g.measureText(lab), tw = (m && m.width) || lab.length * px * 0.6;
+      const room = 2 * JR - 24 - px * 1.2;
+      if (tw > room) { px *= room / tw; tw = room; g.font = `bold ${px}px Georgia, 'Times New Roman', serif`; }
+      const w = tw + px * 1.2;
+      J.lab = [J.x - w / 2, y - hgt / 2, J.x + w / 2, y + hgt / 2];
       g.fillStyle = S.mode === 'color' ? PALETTES[locOf()][j] : '#f3e7cf';
       rr(g, J.x - w / 2, y - hgt / 2, w, hgt, hgt / 2); g.fill();
       g.strokeStyle = 'rgba(40,25,15,.65)'; g.lineWidth = 2; g.stroke();
@@ -3505,13 +3614,15 @@ function drawJars(g) {
 }
 
 function drawModeBtn(g) {
-  const B = MODEBTN, px = 20 * Math.min(TS, 1.3);
+  const B = MODEBTN;
+  let px = 20 * Math.min(TS, 1.3);
   const lab = (portrait ? '⇄ ' : L.mode + ': ') + L.modes[S.mode];
   g.font = `${px}px ${DISP}`;
   const m = g.measureText(lab);
-  B.w = ((m && m.width) || lab.length * px * 0.6) + px * 2.2;
   B.h = px * 2.4;
-  B.cx = Math.max(B.w / 2 + 10, Math.min(B.x, W - 10 - B.w / 2));   // stay on the table
+  B.w = ((m && m.width) || lab.length * px * 0.6) + px * 2.2;
+  if (B.maxW && B.w > B.maxW) { px *= B.maxW / B.w; B.w = B.maxW; g.font = `${px}px ${DISP}`; }
+  B.cx = Math.max(B.w / 2 + EDGE, Math.min(B.x, W - EDGE - B.w / 2));   // stay on the table
   g.fillStyle = 'rgba(40,6,24,.3)'; rr(g, B.cx - B.w / 2 + 2, B.y - B.h / 2 + 10, B.w, B.h, B.h / 2); g.fill();
   g.fillStyle = '#a50f57'; rr(g, B.cx - B.w / 2, B.y - B.h / 2 + 5, B.w, B.h, B.h / 2); g.fill();
   g.fillStyle = '#fff'; rr(g, B.cx - B.w / 2, B.y - B.h / 2, B.w, B.h, B.h / 2); g.fill();
@@ -3560,7 +3671,7 @@ function drawCoat(g) {
     }
   });
   tag(g, S.sewn ? L.mended(garment()) : L.short(garment(), S.diff - S.found),
-    C.x + C.w / 2, portrait ? C.y - 34 : C.y + C.h + 28, 16);
+    COATCAP.x, 0, 16, { top: COATCAP.top, fit: COATCAP.fit, tsMax: 1.3, id: 'garment' });
 }
 
 // grandma's note: a slip of ruled paper with what she needed
@@ -3577,17 +3688,24 @@ function drawNote(g) {
   g.stroke();
   g.strokeStyle = 'rgba(200,70,70,.28)';
   g.beginPath(); g.moveTo(N.x + 20, N.y); g.lineTo(N.x + 20, N.y + N.h); g.stroke();
-  const px = 17 * Math.min(TS, 1.4), lh = px * 1.3;
+  let px = 17 * Math.min(TS, 1.4), lh, rows;
+  for (let pass = 0; pass < 3; pass++) {
+    lh = px * 1.3;
+    g.font = `italic ${px}px Georgia, 'Times New Roman', serif`;
+    rows = S.notes.map(q => { const fin = q.got >= q.n; return { fin, lines: wrapLines(g, fin ? '✓ ' + noteLabel(q) : noteLabel(q) + ' — ' + q.got + '/' + q.n, N.w - 48) }; });
+    const need = lh * (2.6 + rows.reduce((n, r) => n + r.lines.length + 0.12, 0));
+    if (need <= N.h || pass === 2) break;
+    px *= Math.max(0.6, 0.97 * N.h / need);
+  }
   let y = N.y + lh * 0.95;
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = `bold ${px}px Georgia, 'Times New Roman', serif`;
-  g.fillStyle = '#8a3a5e'; g.fillText(L.noteTitle, cx + 8, y, N.w - 36);
+  g.fillStyle = '#8a3a5e'; g.fillText(L.noteTitle, cx + 8, y, N.w - 44);
   y += lh * 1.2;
   g.font = `italic ${px}px Georgia, 'Times New Roman', serif`;
-  for (const q of S.notes) {
-    const fin = q.got >= q.n, s = fin ? '✓ ' + noteLabel(q) : noteLabel(q) + ' — ' + q.got + '/' + q.n;
-    g.fillStyle = fin ? 'rgba(47,42,72,.42)' : '#2f2a48';
-    for (const ln of wrapLines(g, s, N.w - 44)) { g.fillText(ln, cx + 8, y); y += lh; }
+  for (const r of rows) {
+    g.fillStyle = r.fin ? 'rgba(47,42,72,.42)' : '#2f2a48';
+    for (const ln of r.lines) { g.fillText(ln, cx + 8, y, N.w - 44); y += lh; }
     y += lh * 0.12;
   }
   g.restore();
@@ -3615,7 +3733,27 @@ function drawPaw(g) {
   }
 }
 
+function layBoxes() {
+  const b = [], add = (n, x0, y0, x1, y1) => b.push([n, Math.round(x0), Math.round(y0), Math.round(x1), Math.round(y1)]);
+  add('menu', 0, 0, MB.r, MB.b);
+  add('tin', TIN.x - TIN.r, TIN.y - TIN.r, TIN.x + TIN.r + 6, TIN.y + TIN.r + 9);
+  add('lid', LID.x - LID.r, LID.y - LID.r, LID.x + LID.r + 5, LID.y + LID.r + 7);
+  add('mat', CX - MAT.hw, CY - MAT.hh, CX + MAT.hw, CY + MAT.hh);
+  add('garment', COAT.x, COAT.y, COAT.x + COAT.w + 5, COAT.y + COAT.h + 7);
+  if (S.notes && S.notes.length) add('note', NOTE.x - 3, NOTE.y - 3, NOTE.x + NOTE.w + 7, NOTE.y + NOTE.h + 9);
+  JARS.forEach((J, i) => {
+    add('jar' + i, J.x - JR - 8, J.y - JR - 8, J.x + JR + 8, J.y + JR + 8); b[b.length - 1].push('round');
+    add('jar' + i + ':handle', J.x + JR - 14, J.y - 26, J.x + JR + 34, J.y + 35);
+    if (J.lab) add('jar' + i + ':label', ...J.lab);
+  });
+  for (let n = 0; n < KEEP_POS.length; n++) { const q = shelfSpot(n); add('kept' + n, q.x - 24, q.y - 24, q.x + 24, q.y + 24); }
+  add('waiting', WAIT.x - 45, WAIT.y - 45, WAIT.x + 45, WAIT.y + 45);
+  add('mode', MODEBTN.cx - MODEBTN.w / 2, MODEBTN.y - MODEBTN.h / 2, MODEBTN.cx + MODEBTN.w / 2 + 2, MODEBTN.y + MODEBTN.h / 2 + 10);
+  for (const k of Object.keys(TAGS)) add('tag:' + k, ...TAGS[k]);
+  return b;
+}
 function drawPlayStatic(g) {
+  for (const k of Object.keys(TAGS)) if (k !== 'clock' && k !== 'caption' && !k.startsWith('friend')) delete TAGS[k];
   drawTable(g);
   drawDoily(g);
   drawTin(g);
@@ -3635,14 +3773,21 @@ function drawPlayDynamic(g) {
     g.beginPath(); g.arc(r.x, r.y, r.r, 0, TAU); g.stroke();
   }
   if (S.race && race.st) {   // the others, next to the clock, and the countdown
-    const dir = portrait ? 1 : -1, me = devId();
-    race.st.players.filter(p => p.id !== me).slice(0, 5).forEach((p, i) =>
-      tag(g, p.name + ' · ' + p.n + (p.on ? '' : ' · ' + L.raceOff), CLOCK.x, CLOCK.y + dir * 47 * TS * (i + 1), 16, { plain: true }));
+    const me = devId();
+    race.st.players.filter(p => p.id !== me).slice(0, FR.n).forEach((p, i) => {
+      const px = 16 * TS, tail = ' · ' + p.n + (p.on ? '' : ' · ' + L.raceOff), full = String(p.name || '');
+      let name = full;
+      g.font = `${px}px ${SERIF}`;
+      const wide = t => { const m = g.measureText(t); return ((m && m.width) || t.length * px * 0.55) + px * 1.9; };
+      while (name.length > 3 && wide(name + '…' + tail) > FR.fit * 1.15) name = name.slice(0, -1);   // a long name is cut short, not set tiny
+      if (name !== full) name = name.trimEnd() + '…';
+      tag(g, name + tail, portrait ? FR.x : 0, FR.y + FR.pitch * i, 16, { plain: true, fit: FR.fit, minX: FR.x - FR.fit / 2, id: 'friend' + i });
+    });
     const left = (race.startLocal - Date.now()) / 1000;
-    if (left > 0) tag(g, String(Math.ceil(left)), CX, CY - 250, 64, { disp: true, color: '#d81b72' });
+    if (left > 0) tag(g, String(Math.ceil(left)), CX, CY, 64, { disp: true, color: '#d81b72' });
   }
   tag(g, '⏱ ' + fmtTime(S.time) + (MODES[S.mode].key && S.streak >= 3 ? ' · ' + L.row(S.streak) : ''),
-      CLOCK.x, CLOCK.y, 19, { plain: true });
+      CLOCK.x, CLOCK.y, 19, { plain: true, fit: CLOCK.fit, minX: CLOCK.minX, maxX: CLOCK.maxX, id: 'clock' });
   if (!cur && remaining() > 0) {   // the tin invites a tap
     g.strokeStyle = `rgba(255,240,200,${0.35 + 0.3 * Math.sin(clock * 3)})`; g.lineWidth = 5;
     g.beginPath(); g.arc(TIN.x, TIN.y, TIN.r + 8, 0, TAU); g.stroke();
@@ -3665,17 +3810,17 @@ function drawPlayDynamic(g) {
     }
     drawItem(g, it, cur.x, cur.y, cur.R, cur.rot + cur.tilt, cur.dust, true);
     if (it.t === 'keep' && cur.state === 'idle') {
-      tag(g, keepText(it), CX, CY + 222, 23, { maxW: capW(), sub: L.keepIt });
+      tag(g, keepText(it), CAP.x, 0, 23, { maxW: CAP.w, sub: L.keepIt, top: CAP.top, bottom: CAP.bottom, minTop: CAP.minTop, id: 'caption' });
     }
   }
   if (paw.p > 0.01) drawPaw(g);
   if (caption.t > 0 && !(cur && cur.item.t === 'keep' && cur.state === 'idle')) {
     g.globalAlpha = Math.max(0, Math.min(1, caption.t / 0.6, ((caption.t0 || 0) - caption.t) / 0.3 + 0.05));
-    tag(g, caption.text, CX, CY + 222, 23, { maxW: capW(), sub: caption.sub || '' });
+    tag(g, caption.text, CAP.x, 0, 23, { maxW: CAP.w, sub: caption.sub || '', top: CAP.top, bottom: CAP.bottom, minTop: CAP.minTop, id: 'caption' });
     if (caption.sel >= 0 && caption.sel < keptCount()) {
       const q = shelfSpot(caption.sel);
       g.strokeStyle = 'rgba(255,240,200,.85)'; g.lineWidth = 3;
-      g.beginPath(); g.arc(q.x, q.y, 36, 0, TAU); g.stroke();
+      g.beginPath(); g.arc(q.x, q.y, 30, 0, TAU); g.stroke();
     }
     g.globalAlpha = 1;
   }
@@ -3806,7 +3951,7 @@ setup();
 resize();
 openMenu();
 window.__tin = () => ({ THEMES, PALETTES, S, cur, phase, pile, stitches, caption, genKeeps, keepText, settings,
-                        wait, A, NOTE, acc, race, raceSend, rareImg, RARES, storyOf, storyK, STORY, buildPile, roll: () => rollTin(), setup: () => setup(), renderAlbum: () => renderAlbum(), check: () => checkEmpty(), lay: () => ({ scale, W, H, portrait, TIN, CX, CY, JARS, MODEBTN, COAT, NOTE, SHELF, WAIT }), mergeAlbum, pattern, noteFits, albumText, today });
+                        wait, A, NOTE, acc, race, raceSend, rareImg, RARES, storyOf, storyK, STORY, buildPile, roll: () => rollTin(), setup: () => setup(), renderAlbum: () => renderAlbum(), check: () => checkEmpty(), lay: () => ({ scale, W, H, TS, JR, portrait, TIN, LID, SEW, CX, CY, JARS, MODEBTN, COAT, NOTE, SHELF, WAIT, CAP, MB, boxes: layBoxes() }), say: (t, n) => say(t, n), mergeAlbum, pattern, noteFits, albumText, today });
 requestAnimationFrame(frame);
 if (ONLINE) {   // came by a friend's link: straight into the room
   const m = /[?&]room=([A-Za-z0-9]{5})\b/.exec(location.search || '');
