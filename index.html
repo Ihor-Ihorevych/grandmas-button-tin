@@ -396,65 +396,537 @@ const HOLES = [2, 4];
 // city. 4: summers with her grandchild (the player), who asks to be taken to the sea.
 // 5: old age; she saves for that trip and buys two tickets that were never used.
 // The grandchild is the one now sorting the tin.
-const KEEPSAKES = [
-  // 1. his waistcoat
-  ['🎫', "A bus ticket to the sea. August. The outward half is punched. The return half is not."],
-  ['🐚', "A shell. Pencilled inside, very small: 'I. to V.'"],
-  ['📷', "A strip from a photo booth, four frames. In the last one they are both laughing and out of focus."],
-  ['💍', "A brass curtain ring, wound with thread on the inside so it would fit a finger."],
-  ['🪙', "A foreign coin in a twist of paper. On the paper: 'for the way back'."],
-  // 2. his coat
-  ['✉️', "A postcard from a port. Three words and the weather."],
-  ['🧭', "A compass with no glass. The needle is still looking."],
-  ['📮', "Stamps soaked off envelopes. The countries get farther and farther away, and then stop."],
-  ['🔑', "A letterbox key, worn shiny."],
-  ['📄', "A telegram, folded so many times that the creases have eaten the words."],
-  // 3. her daughter's raincoat
-  ['🧵', "A spool of navy thread. The same as on his coat. The child's raincoat is hemmed with it too."],
-  ['🧷', "A safety pin with a name tag: 'Lena, class 2B'."],
-  ['🦷', "A milk tooth in a matchbox. On the lid: 'to show Dad'."],
-  ['🪡', "A needle and a crumb of tailor's chalk. She sewed for the whole street."],
-  ['🚂', "A train ticket to the city. One. On the back, not in her handwriting: 'Mum, don't cry.'"],
-  // 4. the grandchild's jacket
-  ['🌰', "A conker from your pocket. The pocket had to be sewn up afterwards."],
-  ['📎', "A paper clip bent into a heart. Her birthday present from you, aged six."],
-  ['🖍️', "A pencil stub. It marked your height on the door frame and, once, hers."],
-  ['🧩', "One jigsaw piece: sky. The rest hangs framed in her hall, with the gap."],
-  ['💌', "A card in your handwriting: 'Granny, when are we going to the sea?'"],
-  // 5. her cardigan
-  ['👓', "Her glasses, mended at the hinge with thread. Navy."],
-  ['📝', "A note to herself: 'The stove is off. Checked. Vera.'"],
-  ['🗓️', "A calendar page, August. One date is circled, crossed out, and circled again."],
-  ['💰', "An envelope of small banknotes. On it: 'For the sea. For two.'"],
-  ['🎟️', "Two bus tickets to the sea. This August. Neither is punched."]
+// The written story: 500 keepsakes, a hundred to each chapter of Vera's life, in the order they are found.
+// Tin t (1..100) belongs to chapter (t - 1) % 5 and holds that chapter's next five. Each is [emoji, English, Russian].
+/*STORY-BEGIN*/
+const STORY = [
+  [ // chapter 1
+    ["🎫", "A bus ticket to the sea. August. The outward half is punched. The return half is not.", "Автобусный билет до моря. Август. «Туда» пробит. «Обратно» нет."],
+    ["🐚", "A shell. Pencilled inside, very small: 'I. to V.'", "Ракушка. Внутри карандашом, совсем мелко: «И. — В.»"],
+    ["📷", "A strip from a photo booth, four frames. In the last one they are both laughing and out of focus.", "Полоска снимков из фотобудки, четыре кадра. На последнем оба смеются и не в фокусе."],
+    ["💍", "A brass curtain ring, wound with thread on the inside so it would fit a finger.", "Латунное кольцо от занавески. Изнутри обмотано ниткой, чтобы держалось на пальце."],
+    ["🪙", "A foreign coin in a twist of paper. On the paper: 'for the way back'.", "Иностранная монетка в бумажке. На бумажке: «на обратную дорогу»."],
+    ["🏷️", "A luggage label on a loop of string. Her name in capitals, and the name of a seaside town she had never seen.", "Багажная бирка на верёвочке. Её имя печатными буквами и название приморского городка, где она ни разу не была."],
+    ["🚌", "A bus timetable folded down to the size of a stamp. The last stop on the line is underlined twice.", "Расписание автобусов, сложенное до размера марки. Конечная остановка подчёркнута два раза."],
+    ["🍬", "A sweet wrapper from the bus station kiosk, smoothed flat with a thumbnail. There is a little ship printed on it.", "Фантик из киоска на автовокзале, разглаженный ногтем. На нём нарисован маленький кораблик."],
+    ["🗝️", "A room key on a wooden fob. Burnt into the wood: '7'. The landlady wanted it back by September.", "Ключ от комнаты на деревянной груше. На дереве выжжено: «7». Хозяйка просила вернуть его к сентябрю."],
+    ["📋", "A card of house rules from the boarding house. 'No visitors after ten.' Someone has added in pencil: 'as a rule'.", "Карточка с правилами пансиона. «Посетителей после десяти не принимать». Кто-то приписал карандашом: «как правило»."],
+    ["🧾", "A receipt for a week's board, paid in advance. Pinned to it, a second receipt: for the rest of the month.", "Квитанция за неделю в пансионе, оплачено вперёд. К ней приколота вторая: за весь оставшийся месяц."],
+    ["🩱", "A label cut from a new swimming costume, bought on the second day. The one from home had been for a river.", "Ярлычок, срезанный с нового купальника. Куплен на второй день: тот, что из дома, был для речки."],
+    ["⚪", "A white pebble with a hole worn right through. The first thing she picked up on the beach, still in her travelling shoes.", "Белый камешек со сквозной дырочкой. Первое, что она подобрала на пляже, ещё в дорожных туфлях."],
+    ["🧼", "A sliver of boarding-house soap, stamped with a gull. Room 7 had a basin, a jug, and a window facing away from the sea.", "Обмылок из пансиона, с оттиском чайки. В седьмом номере были умывальник, кувшин и окно не в ту сторону, где море."],
+    ["☎️", "A token for the telephone box on the promenade. She meant to ring home on the Sunday. The token is still here.", "Жетон для телефонной будки на набережной. В воскресенье она собиралась позвонить домой. Жетон так и остался."],
+    ["👡", "A sandal buckle with the strap cut away. The sandal itself went through the boards of the pier on the third day.", "Пряжка от сандалии, ремешок срезан. Сама сандалия на третий день провалилась между досками причала."],
+    ["📝", "A note that came back with the sandal, still damp: 'Found under the pier. Is the other one lonely? Boat hire. I.'", "Записка, вернувшаяся вместе с сандалией, ещё влажная: «Нашёл под причалом. Вторая не скучает? Лодочная станция. И.»"],
+    ["🌻", "A paper cone of sunflower seeds from the promenade, folded shut. A few are still inside. The rest went on one walk.", "Кулёк семечек с набережной, свёрнутый наглухо. Внутри ещё несколько штук. Остальные ушли за одну прогулку."],
+    ["💺", "A deckchair ticket for one day. Nobody sat in the deckchair. It was where the towels were left while they swam.", "Билет на шезлонг, на один день. В шезлонге никто не сидел: на нём оставляли полотенца, пока плавали."],
+    ["🕶️", "One lens from a pair of kiosk sunglasses. The other lens, and the frame, are somewhere under the pier as well.", "Одно стекло от тёмных очков из киоска. Второе стекло и оправа тоже где-то под причалом."],
+    ["📛", "A name badge from the pier café, the pin bent. 'Vera'. The first badge they made her said 'Vira'.", "Бейдж из кафе на причале, булавка погнута. «Вера». На первом, что ей выдали, было написано «Вира»."],
+    ["🗒️", "A page from her order pad. Tea, tea, tea, tea, tea. Table four, one customer, the whole afternoon.", "Листок из её блокнота официантки. Чай, чай, чай, чай, чай. Четвёртый столик, один посетитель, весь день."],
+    ["⛵", "A paper napkin folded into a boat, left under a saucer with the tip. The tip was spent. The boat was not.", "Бумажная салфетка, сложенная корабликом. Лежала под блюдцем вместе с чаевыми. Чаевые потрачены, кораблик нет."],
+    ["☕", "Two sugar cubes from the café, still in their wrappers. Printed on each: the name of the pier and a gull.", "Два кусочка сахара из кафе, в обёртках. На каждой напечатаны название причала и чайка."],
+    ["💄", "A lipstick from the harbour chemist, used down to the metal. Coral, a colour she never wore back home.", "Помада из аптеки у гавани, стёртая до самого металла. Коралловая: дома она такую никогда не носила."],
+    ["🍦", "An ice-cream stick, washed and dried. Scratched into the wood with a penknife: 'Thursday, the steps, nine'.", "Палочка от мороженого, вымытая и высушенная. Ножиком нацарапано: «Четверг, у лесенки, в девять»."],
+    ["🔴", "A cork fishing float, half its red paint worn off. Scratched underneath with a pin: 'V. caught nothing'.", "Пробковый поплавок, красная краска наполовину стёрлась. Снизу булавкой нацарапано: «В. ничего не поймала»."],
+    ["🚣", "A boat-hire ticket for one hour. On the back, three more stamps: they brought the boat back after dark.", "Билет на прокат лодки, на час. На обороте ещё три штампа: лодку вернули уже затемно."],
+    ["🩹", "A sticking plaster, still in its paper. She bought a whole tin of them after her first rowing lesson.", "Пластырь, ещё в обёртке. Она купила целую коробочку таких после первого урока гребли."],
+    ["🧥", "A cloakroom token from the dance pavilion, number 18. Nobody had a coat in August; she checked in her shoes.", "Номерок из гардероба танцевального павильона, восемнадцатый. В августе пальто ни у кого не было: она сдала туфли."],
+    ["💃", "A ticket to the Saturday dance on the pier, torn in half at the door. Both halves are here.", "Билет на субботние танцы на причале, надорванный на входе. Здесь обе половинки."],
+    ["🎀", "A length of blue hair ribbon tied in a knot that nobody could undo. Not a bow: a sailor's knot.", "Голубая лента для волос, завязанная узлом, который никто не смог развязать. Не бантик, а морской узел."],
+    ["🎵", "A paper sleeve from a gramophone record; the record itself is gone. Side one: a waltz. Across it, in pencil: 'ours'.", "Бумажный конверт от пластинки, самой пластинки нет. Первая сторона: вальс. Поперёк карандашом: «наш»."],
+    ["⚖️", "A card from the weighing machine on the pier. Her weight on one side. On the other, a fortune: 'A long journey'.", "Карточка из весов-автомата на причале. С одной стороны её вес. С другой предсказание: «Дальняя дорога»."],
+    ["🎯", "A tin badge from the shooting gallery on the pier. He won it on the eleventh go. She paid for the last three.", "Жестяной значок из тира на причале. Он выиграл его с одиннадцатой попытки. Последние три оплатила она."],
+    ["🍒", "Two cherry stalks tied in a knot, wrapped in a sweet paper. On the paper, in her hand: 'his, not mine'.", "Два вишнёвых хвостика, завязанные узлом, в фантике. На фантике её рукой: «его, не мой»."],
+    ["🍑", "A peach stone, scrubbed and dried. From the market, the morning he paid for a bag of peaches with a fish.", "Персиковая косточка, отмытая и высушенная. С рынка, в то утро, когда он расплатился за кулёк персиков рыбиной."],
+    ["🍉", "A watermelon seed, black and dry. From the melon they ate on the breakwater, cut with his knife, no plates.", "Арбузная семечка, чёрная и сухая. От арбуза, который они ели на волнорезе: резали его ножом, без тарелок."],
+    ["🚲", "A bicycle clip. His bicycle, the coast road, her on the crossbar. The clip was for her skirt.", "Велосипедная прищепка. Его велосипед, дорога вдоль берега, она на раме. Прищепка была для её юбки."],
+    ["🌅", "A ticket for the climb up the lighthouse: 'one adult'. He went up free; he had grown up with the keeper's son.", "Билет на подъём на маяк: «один взрослый». Он поднялся бесплатно: вырос вместе с сыном смотрителя."],
+    ["🌊", "A tide table cut from the local paper. The low tides are ringed: the hours when you could walk out to the rock.", "Таблица приливов, вырезанная из местной газеты. Отливы обведены: часы, когда можно было дойти по дну до скалы."],
+    ["🦀", "A small crab claw, bleached white. The crab had hold of his finger first. She kept the claw anyway.", "Маленькая крабья клешня, выбеленная солнцем. Краб сперва ухватил его за палец. Клешню она всё равно сохранила."],
+    ["⭐", "A dried starfish with one arm missing. It dried on the windowsill of room 7, on a page of the local paper.", "Сушёная морская звезда без одного луча. Сохла на подоконнике седьмого номера, на странице местной газеты."],
+    ["🍾", "A piece of green sea glass, frosted smooth. He said it came from a bottle with a message in it. He said a lot of things.", "Осколок зелёного морского стекла, гладкий и матовый. Он говорил, что это от бутылки с письмом. Он много чего говорил."],
+    ["⏳", "A little glass phial of sand, corked and sealed with candle wax. On the label: 'from under the pier'.", "Стеклянный пузырёк с песком, заткнутый пробкой и залитый воском. На ярлычке: «из-под причала»."],
+    ["🎞️", "Two tickets for the open-air cinema, front row. The film was about a submarine. On the back, in pencil: 'didn't see it'.", "Два билета в летний кинотеатр, первый ряд. Фильм был про подводную лодку. На обороте карандашом: «не смотрели»."],
+    ["📮", "A postcard of the harbour, sent from the harbour to the boarding house two streets away. 'Wish you were here. You are. I.'", "Открытка с видом гавани, отправленная из гавани в пансион за две улицы. «Хотел бы, чтобы ты была здесь. Ты здесь. И.»"],
+    ["🏖️", "A postcard to her mother, written and stamped: 'Staying one more week.' It was never posted.", "Открытка маме, подписанная и с маркой: «Задержусь ещё на недельку». Так и не отправлена."],
+    ["✉️", "The first page of a letter from home, in her mother's hand: 'When are you coming back?' The other pages are not here.", "Первая страница письма из дома, маминым почерком: «Когда ты вернёшься?» Остальных страниц здесь нет."],
+    ["👒", "The ribbon band from a straw hat. The hat blew off the end of the pier one Sunday. He didn't dive for that one.", "Лента с соломенной шляпы. Шляпу в воскресенье сдуло с края причала. За ней он нырять не стал."],
+    ["🪁", "A wooden spool of kite string with no kite. The kite went out to sea on the first windy day. He said it would be back.", "Деревянная катушка от воздушного змея, без змея. Змей улетел в море в первый же ветреный день. Он сказал, что вернётся."],
+    ["⛈️", "A storm warning cut from the paper: 'All boats to remain in harbour.' Underneath, in his writing: 'all day'.", "Штормовое предупреждение из газеты: «Всем судам оставаться в гавани». Ниже его почерком: «весь день»."],
+    ["☂️", "The paper tag from a cheap umbrella, bought at the kiosk the day it rained. One umbrella; they both got wet.", "Бумажная бирка от дешёвого зонтика, купленного в киоске в тот дождливый день. Зонтик один, промокли оба."],
+    ["🌼", "A sea pink from the cliff path, pressed flat as paper. It was in her purse, then a library book, then here.", "Цветок армерии с тропинки над обрывом, засушенный до бумажной тонкости. Сперва в кошельке, потом в библиотечной книге, теперь здесь."],
+    ["🧵", "A man's handkerchief, ironed into a square. 'I.' is embroidered in one corner, a little crooked, in her thread.", "Мужской носовой платок, выглаженный квадратиком. В уголке вышито «И.», немного криво, её нитками."],
+    ["🔘", "A horn waistcoat button with a tuft of thread in its holes. It came off when he lifted her up onto the pier.", "Роговая пуговица от жилета, в дырочках обрывок нитки. Оторвалась, когда он поднимал её на причал."],
+    ["📏", "A tailor's tape measure with a knot at 102. His chest, measured while he pretended to be asleep on the beach.", "Портновский сантиметр с узелком на ста двух. Обхват его груди: мерила, пока он притворялся, что спит на пляже."],
+    ["🧶", "A square of grey wool left over from the waistcoat. Pinned to it, the shop receipt: one metre twenty, paid in two goes.", "Лоскут серой шерсти, оставшийся от жилета. К нему приколот чек из магазина: метр двадцать, оплачено в два захода."],
+    ["🟥", "A scrap of red silk, too good for the lining of a waistcoat. He said nobody would see it. She said she would.", "Лоскуток красного шёлка, слишком хорошего для подкладки жилета. Он сказал, что никто не увидит. Она сказала: я увижу."],
+    ["📃", "A price list in her hand, once pinned to the boarding-house door: 'Hems, buttons, darning. Ask for room 7.'", "Прейскурант её почерком, когда-то приколотый к двери пансиона: «Подшить, пуговицы, штопка. Спросить в седьмом номере»."],
+    ["🎂", "One pink birthday candle, burnt halfway down. Her birthday, in September, on a bun from the harbour bakery.", "Одна розовая свечка для торта, сгоревшая до половины. Её день рождения, в сентябре, на булочке из пекарни у гавани."],
+    ["🎟️", "A raffle ticket from the end-of-season fête on the pier, number 41. Pinned to it, in her hand: 'won: one tin of buttons'.", "Лотерейный билет с праздника закрытия сезона на причале, номер 41. К нему приколото её рукой: «выиграла: жестянку с пуговицами»."],
+    ["🎆", "A spent sparkler wire from the last fireworks of the season. One end is bent into a V, the other into an I.", "Проволочка от бенгальского огня, с последнего салюта сезона. Один конец согнут буквой «В», другой буквой «И»."],
+    ["⛴️", "A ferry ticket to the island and back. Both halves punched. The only return ticket she used that year.", "Билет на паром до острова и обратно. Пробиты обе половинки. Единственный обратный билет, который она в тот год использовала."],
+    ["📜", "A notice from the boarding-house door: 'Closed for the season from 15 September.' Across it the landlady wrote: 'Vera — and the key?'", "Объявление с двери пансиона: «С 15 сентября закрыто до следующего сезона». Поперёк рукой хозяйки: «Вера, а ключ?»"],
+    ["🥄", "A teaspoon stamped with the boarding-house name. It left in her pocket in September and never went back.", "Чайная ложечка с названием пансиона. В сентябре ушла у неё в кармане и так и не вернулась."],
+    ["📒", "A rent book for the room over the net shed. Two names on the first page. Paid every Friday, in two handwritings.", "Книжка квартплаты за комнату над сараем для сетей. На первой странице два имени. Плачено по пятницам, двумя почерками."],
+    ["🔑", "A second key to the room over the net shed, on a loop of fishing line. Cut the week she moved in.", "Второй ключ от комнаты над сараем, на петле из лески. Выточен в ту неделю, когда она переехала."],
+    ["📌", "A card from a door, still on its drawing pin: 'I. & V.' The I. is in his writing, the V. in hers.", "Картонка с двери, ещё на кнопке: «И. и В.» Буква «И.» написана его рукой, «В.» её рукой."],
+    ["💡", "A receipt for one light bulb, forty watts. The room had a bed, a table, a socket and a window on the harbour.", "Чек на одну лампочку, сорок ватт. В комнате были кровать, стол, розетка и окно на гавань."],
+    ["🕯️", "A candle stub, burnt down crooked. The power on the harbour went off at eleven, and the evenings went on.", "Огарок свечи, оплывший набок. Свет в порту отключали в одиннадцать, а вечера продолжались."],
+    ["🔩", "A bent nail from the wall by the door. Their only coat hook: one coat, one waistcoat, one dress on top.", "Гнутый гвоздь из стены у двери. Единственная вешалка: одно пальто, один жилет и сверху платье."],
+    ["🦪", "Half an oyster shell, the soap dish in the room over the net shed. There was no pearl in it. He checked.", "Половинка устричной раковины, мыльница в комнате над сараем. Жемчужины в ней не было. Он проверял."],
+    ["👕", "A wooden clothes peg with a V cut into one leg and an I into the other. It held two shirts on one line.", "Деревянная прищепка: на одной ножке вырезано «В», на другой «И». Держала две рубашки на одной верёвке."],
+    ["🏷️", "A laundry ticket pinned to nothing. Two shirts, one waistcoat, one summer dress. One address.", "Квитанция из прачечной, приколотая ни к чему. Две рубашки, один жилет, одно летнее платье. Один адрес."],
+    ["🍲", "A recipe for fish soup in the old landlady's capitals. Added at the bottom, in Vera's hand: 'more pepper — I.'", "Рецепт ухи, записанный печатными буквами бывшей хозяйки. Внизу рукой Веры: «перца больше — И.»"],
+    ["🐟", "A single fish scale, dry and the size of a fingernail. It came home stuck to his cuff one evening in October.", "Одна рыбья чешуйка, сухая, с ноготь величиной. Однажды в октябре пришла домой прилипшей к его манжете."],
+    ["🎣", "A fish hook pushed safely into a wine cork. She took it out of his trouser pocket before the wash, as usual.", "Рыболовный крючок, воткнутый для сохранности в пробку. Вытащила из кармана его брюк перед стиркой, как всегда."],
+    ["🥢", "A wooden netting needle, worn smooth. He taught her to mend nets; she taught him to darn. She was better at both.", "Деревянная игличка для сетей, стёртая до гладкости. Он учил её чинить сети, она его штопать. Ей лучше давалось и то, и другое."],
+    ["🧦", "A sock darned so many times it is mostly darn. His. Grey wool, white thread, then whatever there was.", "Носок, заштопанный столько раз, что от него осталась одна штопка. Его. Серая шерсть, белая нитка, потом что нашлось."],
+    ["⏰", "The key from a wind-up alarm clock. It was set for half past four every morning; the boats went out at five.", "Ключик от заводного будильника. Он звонил каждое утро в половине пятого: лодки выходили в пять."],
+    ["📦", "A post-office slip for a parcel from home. Contents, in her mother's hand: 'winter coat, boots, your scarf'.", "Извещение с почты о посылке из дома. Опись маминой рукой: «зимнее пальто, сапоги, твой шарф»."],
+    ["🥫", "A pay slip from the fish cannery, November. Her name, her hours, and a deduction for one lost glove.", "Расчётный листок с рыбоконсервного завода, ноябрь. Её имя, её часы и вычет за одну потерянную перчатку."],
+    ["🌡️", "The stopper from a rubber hot-water bottle. The room over the net shed in December: one bottle, two pairs of feet.", "Пробка от резиновой грелки. Комната над сараем в декабре: одна грелка, две пары ног."],
+    ["📻", "A knob from the wireless, with a dot of nail varnish to show where to stop for the shipping forecast.", "Ручка от радиоприёмника с капелькой лака для ногтей: до этой отметки крутить, чтобы поймать прогноз для моряков."],
+    ["➰", "A length of string tied in a row of knots: reef, bowline, sheet bend. The last one is in a different hand, and wrong.", "Кусок бечёвки, завязанный рядом узлов: рифовый, булинь, шкотовый. Последний завязан другой рукой и неправильно."],
+    ["📇", "A library card from the seaside branch. Only one book taken out on it: 'Navigation for Beginners'. Overdue.", "Читательский билет городской библиотеки у моря. По нему взята одна книга: «Навигация для начинающих». Просрочена."],
+    ["📰", "A leaflet from the maritime college, the last day for applications ringed. Folded small enough for a waistcoat pocket.", "Листовка мореходного училища, последний день приёма документов обведён. Сложена так, чтобы влезла в карман жилета."],
+    ["🚢", "A newspaper photograph of a cargo ship leaving the harbour, cut out with care. On the back, half a weather report.", "Газетная фотография: грузовое судно выходит из гавани. Вырезана аккуратно. На обороте половина прогноза погоды."],
+    ["🎫", "His harbour gate pass, covered in cellophane by her so the salt couldn't get at it. 'Valid until 31 December.'", "Его пропуск в порт, обёрнутый ею в целлофан, чтобы не разъела соль. «Действителен до 31 декабря»."],
+    ["📄", "A medical card in his name: 'Fit for service at sea.' The ink of the stamp has run where a thumb held it.", "Медицинская справка на его имя: «Годен к работе в море». Печать расплылась там, где её держали большим пальцем."],
+    ["🖼️", "Two spare photographs of him for the seaman's book, the size of a stamp. The book took four; there were six.", "Две лишние фотокарточки для мореходной книжки, с марку величиной. Для книжки нужно было четыре, сделали шесть."],
+    ["✉️", "An envelope from a shipping company, addressed to him at the room over the net shed. Empty. He kept the letter.", "Конверт от пароходства на его имя, по адресу комнаты над сараем. Пустой. Письмо он оставил себе."],
+    ["👢", "The size label from a new pair of sea boots, size 44. Wrapped round it, the payment card: bought on the never-never.", "Ярлык от новых морских сапог, сорок четвёртый размер. Вокруг обёрнута карточка платежей: куплены в рассрочку."],
+    ["🗺️", "A corner of an old sea chart, cut round to fit a jam jar as a lid. Soundings in fathoms, and a coast she didn't know.", "Уголок старой морской карты, вырезанный кружком на крышку для банки с вареньем. Глубины в саженях и незнакомый берег."],
+    ["🌍", "A page from a school atlas. A pencil line leaves their harbour, goes round a cape, and runs off the edge of the page.", "Страница из школьного атласа. Карандашная линия выходит из их гавани, огибает мыс и уходит за край листа."],
+    ["⚓", "A card for six brass buttons with anchors on them. One is left, still bright. The other five holes are empty.", "Картонка на шесть латунных пуговиц с якорями. Осталась одна, ещё блестящая. Пять дырочек пустые."],
+    ["🧶", "The band from a skein of grey wool, one of four. Enough for one jersey, if the sleeves aren't too long. His were.", "Бумажный поясок с мотка серой шерсти, одного из четырёх. Хватит на свитер, если рукава не слишком длинные. У него длинные."],
+    ["📋", "A kit list in his handwriting: oilskins, boots, two jerseys, and at the bottom, 'needle and thread — V. to show me'.", "Список вещей его почерком: штормовка, сапоги, два свитера, а в самом низу: «иголка и нитки — В. покажет»."],
+    ["📝", "A note in her hand, pinned to his kit list: 'Socks darned. Buttons on. Ask how long.' The last line is crossed out.", "Записка её рукой, приколотая к его списку: «Носки заштопаны. Пуговицы пришиты. Спросить, надолго ли». Последнее зачёркнуто."]
+  ],
+  [ // chapter 2
+    ["✉️", "A postcard from a port. Three words and the weather.", "Открытка из порта. Три слова и погода."],
+    ["🧭", "A compass with no glass. The needle is still looking.", "Компас без стекла. Стрелка всё ещё ищет."],
+    ["📮", "Stamps soaked off envelopes. The countries get farther and farther away, and then stop.", "Марки, отмоченные с конвертов. Страны всё дальше и дальше, а потом обрываются."],
+    ["🔑", "A letterbox key, worn shiny.", "Ключ от почтового ящика, стёртый до блеска."],
+    ["📄", "A telegram, folded so many times that the creases have eaten the words.", "Телеграмма, сложенная столько раз, что на сгибах слов уже не прочесть."],
+    ["🧾", "A receipt from the seamen's outfitter: one navy coat, a size too big. Underneath, in her hand: 'he'll grow into it'.", "Чек из магазина морской одежды: пальто синее, одно, на размер больше. Ниже её рукой: «дорастёт»."],
+    ["🩺", "A corner of his medical certificate for the sea: 'Fit for service. Eyesight good. Teeth: 28.'", "Уголок его медицинской справки для плавания: «Годен. Зрение хорошее. Зубов: 28»."],
+    ["📋", "A corner torn from a shipping-office notice: 'Deckhands wanted. Apply Monday.' Monday is underlined in pencil.", "Уголок объявления из пароходства: «Требуются матросы. Обращаться в понедельник». Понедельник подчёркнут карандашом."],
+    ["📷", "A photo for a seaman's book, cut to size. The spare one. On the back: 'I., 21, not smiling, as instructed.'", "Фотография на мореходную книжку, обрезанная по размеру. Лишняя. На обороте: «И., 21 год, не улыбаюсь, как велели»."],
+    ["🖋️", "A scrap of blotting paper from the shipping office. His signature is on it backwards, three times over.", "Клочок промокашки из конторы пароходства. На нём три раза отпечаталась его подпись, задом наперёд."],
+    ["🧵", "Navy thread wound on a square of card. She bought the whole spool the week he signed on.", "Синяя нитка, намотанная на квадратик картона. Целую катушку она купила в ту неделю, когда его взяли в рейс."],
+    ["📰", "A pocket pattern cut from a newspaper. She made the pockets of his coat deeper, deep enough to take letters.", "Выкройка кармана из газеты. Карманы его пальто она сделала глубже, чтобы туда помещались письма."],
+    ["🧷", "A bent safety pin. It held her photo inside the lining of his coat until he asked her to sew it in properly.", "Погнутая булавка. Ею её фотография была приколота к подкладке его пальто, пока он не попросил пришить как следует."],
+    ["🧥", "A horn button from his coat, second from the top. She sewed it back on twice, the second time with double thread.", "Роговая пуговица с его пальто, вторая сверху. Она пришивала её дважды, во второй раз — в две нитки."],
+    ["🏷️", "A laundry tag with an 'I' stitched on it in red. She sewed one into every shirt he packed. This one was spare.", "Бельевая метка с вышитой красным буквой «И». Такие она пришила ко всем рубашкам, что он взял с собой. Эта осталась."],
+    ["🧶", "A small ball of grey wool, all that was left after his socks. Four pairs. The label says: 'for the cold seas'.", "Клубочек серой шерсти — всё, что осталось от его носков. Четыре пары. На бумажке: «для холодных морей»."],
+    ["⚓", "A brass anchor button from a uniform whose pattern changed a week after he got it. He gave her all six.", "Латунная пуговица с якорем, с формы, которую поменяли через неделю после того, как он её получил. Он отдал ей все шесть."],
+    ["📅", "A sailing list cut from the harbour paper. One departure is circled so hard that the ink has come through on the back.", "Расписание отходов, вырезанное из портовой газеты. Один рейс обведён так сильно, что чернила проступили на обороте."],
+    ["🧳", "A label for his kitbag, in her handwriting: his name, the ship, and 'if found, please return to V.'", "Бирка на его вещмешок, её почерком: его имя, название судна и «если найдёте, верните В.»"],
+    ["🍬", "A boiled-sweet wrapper from the kiosk on the quay. He bought a bag for the voyage and left half of it on her windowsill.", "Фантик от леденца из киоска на пристани. Он купил кулёк в дорогу и половину оставил у неё на подоконнике."],
+    ["🚢", "A pass for seeing ships off: 'Pier 3, until 18:00.' The time is rubbed away where her thumb held it.", "Пропуск для провожающих: «Причал 3, до 18:00». Там, где лежал её большой палец, время стёрлось."],
+    ["🧣", "A length of fringe cut from a scarf. She knitted it too long, and it was shortened on the quay with his penknife.", "Кусок бахромы от шарфа. Она связала его слишком длинным, и на причале его укоротили его же перочинным ножом."],
+    ["🌊", "A pebble from the breakwater, smooth on one side only. Picked up the evening the ship went out.", "Камешек с волнореза, гладкий только с одной стороны. Подобран в тот вечер, когда ушёл пароход."],
+    ["✉️", "The flap of his first envelope, kept on its own. Under the glue, in pencil: 'Day two. Already counting.'", "Клапан от его первого конверта, сбережённый отдельно. Под клеем карандашом: «Второй день. Уже считаю»."],
+    ["🌅", "A postcard of a lighthouse, two ports along the coast. On the back: 'Close enough to swim home. Don't tempt me.'", "Открытка с маяком, через два порта по побережью. На обороте: «Отсюда можно доплыть домой. Не искушай»."],
+    ["🗺️", "A strip of map cut from an atlas, just the coast. A pinhole for every port he wrote from, joined up in pencil.", "Полоска карты из атласа, только побережье. Дырочка от булавки на каждом порту, откуда он писал, и всё соединено карандашом."],
+    ["📻", "A scrap in her hand with the times of the shipping forecast on the radio. Sunday, 6:00, is underlined twice.", "Бумажка её рукой: когда по радио передают морской прогноз погоды. Воскресенье, 6:00, подчёркнуто дважды."],
+    ["🔭", "The left lens from a pair of binoculars. From the end of the breakwater you could read the names of ships with it.", "Левое стекло от бинокля. С конца волнореза в него можно было прочесть названия судов."],
+    ["📝", "A note that was pinned to her door while she was out: 'Ship in early. At the café on the corner. I.'", "Записка, приколотая к её двери, пока её не было дома: «Пришли раньше. Жду в кафе на углу. И.»"],
+    ["🚌", "A bus ticket from the harbour to her street, punched at 5:40 in the morning. The first bus. The ship came in at four.", "Автобусный билет от порта до её улицы, пробит в 5:40 утра. Первый автобус. Пароход пришёл в четыре."],
+    ["🧂", "A twist of paper with grey salt in it, scraped off his coat collar on his first night home.", "Бумажный кулёчек с серой солью. Её соскребли с воротника его пальто в первый вечер дома."],
+    ["🐟", "A label off a tin of sprats, the first present he brought back. On the back he drew the ship, with a cross for his bunk.", "Этикетка от банки шпрот — его первый гостинец. На обороте он нарисовал пароход и крестиком отметил свою койку."],
+    ["📸", "A photo of him on deck, squinting. Someone's thumb is over one corner. On the back: 'This is me working. I.'", "Фото: он на палубе, щурится. Угол закрыт чьим-то пальцем. На обороте: «Это я работаю. И.»"],
+    ["☕", "Two sugar-lump wrappers from the café on the corner, folded one inside the other. Ashore, he took four lumps.", "Две обёртки от рафинада из кафе на углу, вложенные одна в другую. На берегу он клал по четыре куска."],
+    ["🎞️", "Two cinema tickets, back row, from the week he was home. On one, in her hand: 'didn't see the film'.", "Два билета в кино, последний ряд, с той недели, когда он был дома. На одном её рукой: «фильма не видела»."],
+    ["💃", "A ticket for the dance at the seamen's club. On the back, her tally: six waltzes, one foxtrot, two trodden toes.", "Билет на танцы в клубе моряков. На обороте её подсчёт: шесть вальсов, один фокстрот, два отдавленных пальца."],
+    ["🍊", "A dried orange peel, still in one spiral. He brought oranges from the south in his cap and peeled each without a break.", "Сухая апельсиновая корка, целой спиралью. Он привёз апельсины с юга в фуражке и каждый чистил, не разрывая кожуры."],
+    ["🧷", "A hook and eye for a coat collar, still on its card. Three are gone. He came home with the old one bent each time.", "Крючок с петелькой для воротника, ещё на картонке. Трёх уже нет. Каждый раз он возвращался с погнутым."],
+    ["⌚", "A watch strap, worn through at the second hole. Even at her table he never set the watch back from ship's time.", "Ремешок от часов, протёртый у второй дырочки. Даже у неё за столом он не переводил часы с судового времени."],
+    ["🧼", "A sliver of ship's soap, the kind that lathers in salt water. It still smells faintly of tar.", "Обмылок корабельного мыла, которое мылится и в морской воде. До сих пор чуть пахнет дёгтем."],
+    ["🎣", "A fish hook pushed into a cork, the barb filed off. He taught her to cast from the end of the pier, once.", "Рыболовный крючок, воткнутый в пробку, бородка спилена. Однажды он учил её забрасывать удочку с конца пирса."],
+    ["👗", "A swatch of printed cotton from a length he brought back from a southern market. There was enough for a dress and his shirt.", "Лоскут ситца из отреза, который он привёз с южного базара. Хватило на платье и на рубашку ему."],
+    ["🌼", "A daisy pressed in a tide table. The printed numbers have come off on its petals.", "Ромашка, засушенная в таблице приливов. На её лепестках отпечатались цифры."],
+    ["🧤", "The thumb of a sheepskin mitten. The rest of the pair became patches on his coat elbows before the northern run.", "Большой палец от овчинной варежки. Остальное пошло на заплаты на локти его пальто перед северным рейсом."],
+    ["📮", "A stamp from the first foreign port, still on a scrap of envelope. She cut round it with pinking shears.", "Марка из первого заграничного порта, ещё на клочке конверта. Она вырезала её зубчатыми ножницами."],
+    ["🌴", "A postcard with palm trees, the colours printed slightly off. 'It is hot here even at night. I sleep on deck.'", "Открытка с пальмами, краски чуть съехали. «Здесь жарко даже ночью. Сплю на палубе»."],
+    ["💵", "The smallest foreign banknote, folded into a boat. It would buy one stamp, he wrote, or one plum.", "Самая мелкая иностранная купюра, сложенная корабликом. На неё, писал он, можно купить одну марку или одну сливу."],
+    ["🕰️", "The first page of a letter. At the top he wrote the time where she was, and under it, crossed out, the time where he was.", "Первая страница письма. Сверху он написал, который час у неё, а ниже, зачёркнуто, — который у него."],
+    ["🐘", "A matchbox label with an elephant. Inside the box, in his hand: 'They walk about in the street here. Honestly.'", "Спичечная этикетка со слоном. Внутри коробка его рукой: «Они тут ходят прямо по улице. Честное слово»."],
+    ["🌶️", "A dried red pepper wrapped in a letter. The letter says not to eat it. One end has been bitten off.", "Сушёный красный перец, завёрнутый в письмо. В письме сказано: не есть. Кончик откушен."],
+    ["🧿", "A blue glass bead with an eye painted on, threaded on cotton. 'For luck, the man said. Hang it by the door.'", "Синяя стеклянная бусина с глазом, на нитке. «На счастье, сказал продавец. Повесь у двери»."],
+    ["📬", "An envelope corner with three postmarks on top of one another. It went to the wrong town first.", "Уголок конверта с тремя штемпелями один поверх другого. Сначала письмо ушло не в тот город."],
+    ["🌍", "The next page of the school atlas. The pencil line from the coast map carries on across it.", "Следующая страница школьного атласа. Карандашная линия с карты побережья продолжается и на ней."],
+    ["🐠", "A tiny dried seahorse in tissue paper. In the letter: 'Swapped it with a boy for a button. One of yours.'", "Крошечный сушёный морской конёк в папиросной бумаге. В письме: «Выменял у мальчишки на пуговицу. На твою»."],
+    ["📜", "A list in his hand of what he saw that week: whales (2), a waterspout, a nun on a bicycle.", "Список его рукой — что он видел за неделю: киты (2), смерч над водой, монахиня на велосипеде."],
+    ["🖼️", "A postcard of a white town on a hill. He has drawn an arrow to one window: 'not mine, but that's the view'.", "Открытка с белым городом на холме. Он пририсовал стрелку к одному окну: «Не моё, но вот такой бы вид»."],
+    ["☂️", "A paper cocktail umbrella, closed. 'They stuck it in my lemonade. I'm keeping it for you to open.'", "Бумажный зонтик для коктейля, сложенный. «Мне воткнули его в лимонад. Берегу для тебя — откроешь сама»."],
+    ["📖", "A page from a phrasebook, the section 'At the Post Office'. Every phrase is crossed out but one: 'Is there a letter for me?'", "Страница из разговорника, раздел «На почте». Всё вычеркнуто, кроме одной фразы: «Нет ли для меня письма?»"],
+    ["🐚", "A cowrie shell, the kind once used as money. On the paper it came in: 'Enough for a very small house.'", "Ракушка-каури, такими когда-то расплачивались. На бумажке, в которой она пришла: «На очень маленький домик хватит»."],
+    ["🦋", "A letter with a moth's wing pressed in the fold. 'Writing by the lamp on night watch. This one kept me company.'", "Письмо с крылышком мотылька в сгибе. «Пишу на ночной вахте при лампе. Он составил мне компанию»."],
+    ["✂️", "A newspaper paragraph cut out with nail scissors: his ship's name in a list of arrivals on the other side of the world.", "Заметка из газеты, вырезанная маникюрными ножницами: название его судна в списке прибывших на другом краю света."],
+    ["💌", "A letter that took two months to come. In it he asks about the weather in a month that was long over.", "Письмо, шедшее два месяца. В нём он спрашивает о погоде в месяце, который давно прошёл."],
+    ["🍵", "A pinch of green tea in a folded paper. 'They drink it without sugar. I'm trying. Not yet.'", "Щепотка зелёного чая в сложенной бумажке. «Здесь пьют без сахара. Пробую. Пока не выходит»."],
+    ["🃏", "The jack of hearts, worn soft as cloth. 'The lads say I can't play any more. I keep looking at your photo.'", "Червонный валет, истёртый до мягкости тряпочки. «Ребята говорят, я разучился играть. Всё смотрю на твою карточку»."],
+    ["🗝️", "A brass tag from a cabin key, number 12. He forgot to hand it in and sent it to her: 'Keep it till I'm back.'", "Латунная бирка от ключа каюты, номер 12. Забыл сдать и прислал ей: «Сбереги до моего возвращения»."],
+    ["⛵", "A letter of one line: 'Sorry it's short, she's rolling.' The handwriting leans one way, then the other.", "Письмо в одну строку: «Прости, что коротко, качает». Почерк кренится то в одну сторону, то в другую."],
+    ["🌸", "A cherry blossom, pressed and gone brown. 'They have a holiday just for looking at trees. I looked for you too.'", "Цветок вишни, засушенный и побуревший. «У них есть праздник, чтобы смотреть на деревья. Я посмотрел и за тебя»."],
+    ["🐦", "A green feather, very bright. 'There's a parrot on board that has learnt your name. The captain is not pleased.'", "Зелёное перо, очень яркое. «На борту попугай, выучил твоё имя. Капитан недоволен»."],
+    ["🥢", "One chopstick, red lacquer. The other one, he wrote, was coming in the next letter.", "Одна палочка для еды, красная, лакированная. Вторая, писал он, придёт со следующим письмом."],
+    ["🎵", "The words of a foreign song in his hand, spelt out the way they sound so that she could sing along.", "Слова чужой песни его рукой, записанные нашими буквами, как слышатся, чтобы она могла подпевать."],
+    ["🐢", "A tortoiseshell comb with two teeth missing. 'For when your hair is long again.'", "Черепаховый гребень, двух зубчиков не хватает. «Это когда снова отрастишь волосы»."],
+    ["🍁", "A maple leaf pressed in a letter that came in April. 'It's autumn here. Everything is upside down.'", "Кленовый лист в письме, пришедшем в апреле. «Здесь осень. Всё вверх ногами»."],
+    ["🏝️", "A postcard of an island with one tree. 'Three weeks at anchor waiting for an engine part. Write to me about anything.'", "Открытка с островом, на котором одно дерево. «Три недели стоим на якоре, ждём деталь для машины. Пиши мне о чём угодно»."],
+    ["📩", "Four letters tied with darning wool in the order they came. By their dates, two of them are the wrong way round.", "Четыре письма, перевязанные штопальной ниткой, в том порядке, в каком приходили. По датам два из них перепутаны."],
+    ["🖊️", "A draft of her letter on the back of a dress pattern. Every line is crossed out except the first: 'Dear I.'", "Черновик её письма на обороте выкройки. Зачёркнуто всё, кроме первой строчки: «Дорогой И.»"],
+    ["🕯️", "A birthday candle, burnt down a centimetre. He was home for her birthday that year, for three days.", "Свечка с торта, сгоревшая на сантиметр. В тот год он был дома на её день рождения. Три дня."],
+    ["👞", "The old bootlace she took out of his boots the morning he left again. Snapped and knotted in three places.", "Старый шнурок, который она вынула из его ботинок в то утро, когда он снова уходил. Порван и связан в трёх местах."],
+    ["🍋", "A lemon pip in a fold of paper. That winter she ate lemons whole, peel and all.", "Лимонная косточка в сложенной бумажке. Той зимой она ела лимоны целиком, с кожурой."],
+    ["📑", "A carbon copy of her letter to him. It is four lines long. The fourth has been written over twice.", "Копия её письма ему, через копирку. Всего четыре строчки. Четвёртая обведена дважды."],
+    ["🏥", "A clinic card, the first of many. Under 'Father' she wrote his name, and under 'Address' the name of a ship.", "Карточка из женской консультации, первая из многих. В графе «Отец» — его имя, в графе «Адрес» — название судна."],
+    ["📐", "A strip of paper tape measure with her waist marked on it in pencil, once a month from March to September.", "Полоска от бумажного сантиметра: её талия, отмеченная карандашом раз в месяц, с марта по сентябрь."],
+    ["💌", "His answer, the only letter with numbered pages: one of six. 'If it's a girl, you choose. If it's a boy, you choose too.'", "Его ответ, единственный с пронумерованными страницами: «1 из 6». «Если девочка — выбирай ты. Если мальчик — тоже ты»."],
+    ["🧦", "A single bootee, white. The second is still a ball of wool with two knitting needles through it.", "Одна пинетка, белая. Вторая так и осталась клубком, в который воткнуты две спицы."],
+    ["🐧", "A postcard from the bottom of the world: ice and a penguin. 'This is as far as the ship goes. From here it's back.'", "Открытка с края света: лёд и пингвин. «Дальше пароход не ходит. Отсюда — обратно»."],
+    ["📦", "A parcel slip from very far away. 'Contents: silk shawl, 1. Cotton bonnet, small, 1.'", "Квиток на посылку издалека. «Вложение: шаль шёлковая — 1. Чепчик хлопковый, маленький — 1»."],
+    ["🏷️", "A maternity ward tag on a loop of oilcloth: 'Girl, 3,200 g, 51 cm.' The name, Lena, added later in Vera's hand.", "Бирка из роддома на клеёнчатой петельке: «Девочка, 3200 г, 51 см». Имя, Лена, дописано позже рукой Веры."],
+    ["📄", "Her copy of a telegram form: 'Daughter. Both well. Lena.' She paid for one more word and crossed it out.", "Её копия бланка телеграммы: «Дочь. Обе здоровы. Лена». Она заплатила ещё за одно слово и вычеркнула его."],
+    ["✉️", "A postcard that crossed her telegram somewhere at sea. 'Well, who is it? Kiss them on the nose. Home by spring.'", "Открытка, разминувшаяся где-то в море с её телеграммой. «Ну, кто у нас? Поцелуй в нос. К весне буду дома»."],
+    ["📷", "A photo of a baby in a silk shawl, the second print. The first went to him. On the back: 'Lena, ten days. She frowns like you.'", "Фото младенца в шёлковой шали, второй отпечаток. Первый ушёл ему. На обороте: «Лена, десять дней. Хмурится, как ты»."],
+    ["🎀", "A curl of baby hair in an envelope addressed to the ship, never posted. The ship was between ports.", "Детский завиток в конверте на адрес судна. Так и не отправлен: судно было между портами."],
+    ["📮", "Her own letter, back again. A stamp in a language she couldn't read, and a pencil arrow pointing the other way.", "Её собственное письмо, вернувшееся назад. Штамп на языке, которого она не знала, и карандашная стрелка в обратную сторону."],
+    ["🎫", "A queue ticket from the shipping office, number 47. On the back, in the clerk's hand: 'No news. Come back on Friday.'", "Талончик из очереди в пароходстве, номер 47. На обороте почерком служащей: «Сведений нет. Зайдите в пятницу»."],
+    ["🎫", "Eleven more queue tickets from the shipping office under a rubber band. Every one of them is a Friday.", "Под резинкой — ещё одиннадцать талончиков из пароходства. Все до одного пятничные."],
+    ["☎️", "A receipt for a trunk call: three minutes to the shipping company's head office. In the box marked 'Connected': no.", "Квитанция за междугородний разговор: три минуты с управлением пароходства. В графе «Соединение»: нет."],
+    ["📋", "A shipping company form, half filled in. Next to 'Relation to the seaman' there is only a blot, where the pen rested.", "Бланк пароходства, заполненный наполовину. В графе «Кем приходитесь моряку» только клякса: перо долго стояло на месте."],
+    ["🗞️", "The shipping column from the harbour paper. Nothing is underlined, but one line has been rubbed almost white by a finger.", "Морская сводка из портовой газеты. Ничего не подчёркнуто, но одна строчка стёрта пальцем почти добела."],
+    ["🧾", "A gas bill with pencil strokes in fives on the back. They fill one side and carry on over the edge.", "Счёт за газ, на обороте палочки, по пять в ряд. Ими исписана вся сторона, и они уходят за край."],
+    ["📆", "A pocket calendar for the following year. The days are crossed off until May. After May there are no crosses.", "Карманный календарик на следующий год. Дни зачёркнуты до мая. После мая крестиков нет."],
+    ["🧥", "A mothball wrapped in a scrap of the shipping column, from the pocket of his coat. The coat stayed on the hook by her door.", "Нафталиновый шарик в обрывке морской сводки, из кармана его пальто. Пальто так и висело на крючке у её двери."],
+    ["📮", "A stamp she bought for a reply and never used: the rate for a letter to the farthest country. It has gone up since.", "Марка, купленная для ответа и так и не наклеенная: тариф на письмо в самую дальнюю страну. С тех пор он вырос."]
+  ],
+  [ // chapter 3
+    ["🧵", "A spool of navy thread. The same as on his coat. The child's raincoat is hemmed with it too.", "Катушка синей нити. Той же, что на его пальто. Ею подшит и детский плащик."],
+    ["🧷", "A safety pin with a name tag: 'Lena, class 2B'.", "Булавка с биркой: «Лена, 2 „Б“»."],
+    ["🦷", "A milk tooth in a matchbox. On the lid: 'to show Dad'.", "Молочный зуб в спичечном коробке. На крышке: «показать папе»."],
+    ["🪡", "A needle and a crumb of tailor's chalk. She sewed for the whole street.", "Игла и крошка портновского мела. Она шила на весь двор."],
+    ["🚂", "A train ticket to the city. One. On the back, not in her handwriting: 'Mum, don't cry.'", "Билет на поезд до города. Один. На обороте не её почерком: «Мам, не плачь»."],
+    ["🏷️", "A maternity ward tag on a scrap of oilcloth: 'Girl, 3,200 g.' Beside 'Father', in pencil: 'at sea'.", "Бирка из роддома на клеёнке: «Девочка, 3200 г». В графе об отце карандашом: «в море»."],
+    ["🧦", "A baby's bootee knitted from a man's unpicked jumper. The wool is still crinkled from the old stitches.", "Пинетка, связанная из распущенного мужского свитера. Шерсть всё ещё волнистая от старых петель."],
+    ["✂️", "A lock of baby hair in a sweet wrapper. The ends are zigzagged: it was cut with the pinking shears.", "Детская прядка в фантике. Кончики зубчиками: стригли портновскими ножницами-зигзагом."],
+    ["⌚", "A pawn ticket: 'Watch, man's, steel, in working order.' There is no stamp to say it was ever collected.", "Квитанция из ломбарда: «Часы мужские, сталь, исправны». Штампа о выкупе нет."],
+    ["📋", "Her first order, on a page from an exercise book: 'Take up a skirt. Galina, no. 4.' Below: 'Paid, ten eggs.'", "Её первый заказ, на листке из тетради: «Укоротить юбку. Галина, дом 4». Ниже: «Оплачено — десяток яиц»."],
+    ["🔩", "A spare bobbin for a second-hand sewing machine. Someone else's initials are scratched on its rim.", "Запасная шпулька от подержанной швейной машинки. На ободке нацарапаны чужие инициалы."],
+    ["📏", "The end of a tape measure, cut off at thirty centimetres. Lena's waist at two is marked on it in biro.", "Кончик сантиметра, отрезанный на тридцати. Шариковой ручкой отмечена талия Лены в два года."],
+    ["🔔", "A little bell from a pram rattle. Later it was sewn onto a slipper, so she could hear Lena in the night.", "Бубенчик от погремушки. Потом его пришили к тапочку, чтобы ночью слышать, где Лена."],
+    ["🍬", "A barley-sugar wrapper, smoothed flat. Those who could not pay brought a sweet for the baby.", "Разглаженный фантик от леденца. Кто не мог заплатить, приносил конфету для малышки."],
+    ["📒", "A page from her debts notebook. Nearly every name is crossed through. 'Tolya, coat lining' never was.", "Страница из тетради долгов. Почти все имена вычеркнуты. «Толя, подкладка пальто» — так и нет."],
+    ["📜", "A strip of wallpaper with measurements in columns on the back. Chest, waist, hips: half the street.", "Обрывок обоев, на обороте столбики мерок: грудь, талия, бёдра. Половина улицы."],
+    ["🔘", "A brass button off the postman's jacket. She did his mending for nothing, for years.", "Латунная пуговица с куртки почтальона. Его вещи она чинила даром, годами."],
+    ["🍒", "A sticker from a kindergarten locker: a cherry. For three years Lena was the cherry.", "Наклейка с детсадовского шкафчика: вишенка. Три года Лена была вишенкой."],
+    ["🔴", "A matchbox of buttons sorted by Lena at five. On the lid, in large letters: 'THE GOOD ONES'.", "Спичечный коробок с пуговицами, которые разбирала пятилетняя Лена. На крышке крупно: «ХОРОШИЕ»."],
+    ["🧾", "A receipt for a kilo of mixed buttons, sold by weight. Half of this tin, probably.", "Чек на килограмм пуговиц вразвес. Наверное, половина этой коробки."],
+    ["🖼️", "A drawing folded small: a woman at a sewing machine, seen from behind. Signed 'Mum', in four colours.", "Рисунок, сложенный в несколько раз: женщина за швейной машинкой, со спины. Подпись «Мама» — в четыре цвета."],
+    ["⛵", "A drawing of a ship with a stick man on deck, waving. Labelled in capitals: 'DAD'.", "Рисунок: кораблик, на палубе машет человечек. Подписано печатными буквами: «ПАПА»."],
+    ["🌡️", "A slip with temperatures written in a column, every two hours, through one night in March.", "Листок с температурой столбиком, каждые два часа, за одну мартовскую ночь."],
+    ["🩺", "A note from the district doctor: 'Measles. Keep her in the dark.' On the back, someone's hem length.", "Записка участкового врача: «Корь. Держать в темноте». На обороте — чья-то длина подола."],
+    ["👗", "A square of white satin from a neighbour's wedding dress. Pinned to it: 'Nina, June. Sleeves to the wrist.'", "Лоскут белого атласа от соседкиного свадебного платья. К нему приколото: «Нина, июнь. Рукав до запястья»."],
+    ["🎨", "A thread colour card. Under each shade, instead of a number, the name of a neighbour.", "Карточка ниток, где под каждым цветом вместо номера — имя соседки."],
+    ["🏦", "A savings book in Lena's name. On the first of every month, the same small sum.", "Сберкнижка на имя Лены. Каждое первое число — одна и та же маленькая сумма."],
+    ["📷", "A photo of the two of them on the front steps. Vera still has pins in her mouth.", "Фотография: они вдвоём на крыльце. Во рту у Веры булавки, она не успела их вынуть."],
+    ["🧥", "An order slip: 'Doctor's wife, no. 9. Turn the coat.' The coat was older than Lena.", "Квитанция: «Жена доктора, дом 9. Перелицевать пальто». Пальто было старше Лены."],
+    ["🕯️", "A candle end. The power went off the night before a wedding, and the dress was finished anyway.", "Огарок свечи. В ночь перед свадьбой отключили свет, а платье всё равно дошили."],
+    ["⏰", "The winding key from an alarm clock. For years it was set for half past five.", "Ключик от будильника. Будильник годами стоял на половину шестого."],
+    ["🔑", "A flat key on a bootlace. Lena wore it round her neck from the age of seven, under her dress.", "Плоский ключ на шнурке от ботинка. Лена носила его на шее с семи лет, под платьем."],
+    ["🎀", "A white nylon bow, a little crushed. The first day of school. The other one is in a photo somewhere.", "Белый капроновый бант, чуть примятый. Первое сентября. Второй где-то на фотографии."],
+    ["📸", "A class photo, 2B. In the front row, Lena's is the only collar with lace on it.", "Фотография класса, второй «Б». В первом ряду кружевной воротничок только у Лены."],
+    ["📝", "A note left on the kitchen table: 'Soup on the stove. Back by eight. Mum.'", "Записка, оставленная на кухонном столе: «Суп на плите. Буду к восьми. Мама»."],
+    ["📝", "The same note, turned over. In Lena's hand: 'Ate the soup. Did my homework. Nearly all of it.'", "Та же записка, на обороте рукой Лены: «Суп съела. Уроки сделала. Почти все»."],
+    ["🧶", "Lena's first sampler: a row of crooked cross-stitches and the word 'MUM', running off the edge.", "Первая вышивка Лены: ряд кривых крестиков и слово «МАМА», не влезшее до конца."],
+    ["🧵", "A thimble worn through at the top. Inside it, a smaller one, a child's size.", "Напёрсток, протёртый на макушке. Внутри — другой, поменьше, детский."],
+    ["✏️", "A page of a school essay, 'My Mother'. In red, in the margin: 'More detail.' The essay is three lines long.", "Страница школьного сочинения «Моя мама». На полях красным: «Подробнее». Сочинение — в три строчки."],
+    ["📰", "A dress pattern cut from a newspaper. The front-page headline runs straight across the bodice.", "Выкройка платья, вырезанная из газеты. Заголовок передовицы идёт прямо поперёк лифа."],
+    ["🎬", "An actress torn out of a magazine. Pencilled over her: 'Like this. Svetlana, size 48.'", "Актриса, вырванная из журнала. Поверх карандашом: «Вот так. Светлана, 48-й размер»."],
+    ["🟢", "The cap of a bottle of green antiseptic. Scratched inside it, a tally: forty-one spots.", "Крышечка от пузырька зелёнки. Изнутри нацарапан счёт: сорок одна точка."],
+    ["🧾", "A receipt for one and a half metres of oilcloth. On the back, in Lena's hand: 'YELLOW'.", "Чек на полтора метра плащевой ткани. На обороте рукой Лены: «ЖЁЛТУЮ»."],
+    ["💛", "A spare yellow button, still sewn to its card: 'Raincoat, child's, age 7'.", "Запасная жёлтая пуговица, ещё пришитая к картонке: «Плащ детский, 7 лет»."],
+    ["🌧️", "The pattern for that raincoat, let out twice. Each autumn the pencil lines sit a little further out.", "Выкройка того самого плащика, дважды расставленная. Каждую осень линии карандаша чуть дальше."],
+    ["🔘", "A school-uniform button with a tuft of cloth still on it. Torn off in a fight in the yard. Lena's version: she won.", "Пуговица от школьной формы с клочком ткани. Оторвана в драке во дворе. По словам Лены, она победила."],
+    ["📄", "The stub of a school form. 'Father's occupation': in Lena's careful hand, 'sailor'.", "Корешок школьной анкеты. «Профессия отца»: старательным почерком Лены — «моряк»."],
+    ["🗺️", "A map of the world cut from a school atlas. Far out in the ocean, a pencil dot.", "Карта мира, вырезанная из школьного атласа. Далеко в океане — точка карандашом."],
+    ["💅", "A flat pebble for hopscotch, painted with Vera's one bottle of nail varnish.", "Плоский камешек для классиков, накрашенный единственным Вериным лаком для ногтей."],
+    ["❄️", "A silver sequin from a snowflake costume. It was finished in the night before the school party.", "Серебряная блёстка от костюма снежинки. Его дошивали в ночь перед школьной ёлкой."],
+    ["🎫", "A tram ticket from the hospital stop. On the back, numbered, the questions she meant to ask the doctor.", "Трамвайный билет с остановки «Больница». На обороте пронумерованы вопросы к врачу."],
+    ["🏥", "A pass to the children's hospital: 'Visiting: Tue, Fri.' Folded round a sweet they would not let in.", "Пропуск в детскую больницу: «Посещения: вт, пт». В него завёрнута конфета, которую не пропустили."],
+    ["🩹", "The wrapper from a packet of mustard plasters. On it, five pencil strokes, one for each night.", "Обёртка от горчичников. На ней пять палочек, по одной за каждую ночь."],
+    ["🧸", "A teddy bear's glass eye. It was sewn back on so often that the loop has worn into a slot.", "Стеклянный глаз плюшевого мишки. Его пришивали столько раз, что ушко протёрлось в щёлку."],
+    ["💡", "An electricity bill stamped 'overdue'. In the margin, sums: hems, zips, collars.", "Счёт за свет со штампом «просрочено». На полях — подсчёты: подолы, молнии, воротники."],
+    ["🍞", "A note from the baker's wife: 'For the apron, a loaf every Saturday till New Year.'", "Записка от жены булочника: «За фартук — буханка каждую субботу до Нового года»."],
+    ["👢", "A cobbler's ticket for Lena's boots, heeled for the second time. Written across it: 'In exchange for a shirt.'", "Квитанция сапожника: Ленины сапожки, вторые набойки. Поперёк приписано: «В обмен на рубашку»."],
+    ["🎂", "A candle from Lena's tenth birthday. The cake was baked in a frying pan.", "Свечка с Лениного дня рождения, одна из десяти. Торт пекли на сковородке."],
+    ["🎪", "Two circus tickets for the back row. An elephant is drawn on one; its trunk runs off the edge.", "Два билета в цирк, последний ряд. На одном нарисован слон, хобот не поместился."],
+    ["🍎", "A patch cut in the shape of an apple. Lena went through the knees of everything; the apples went over them.", "Заплатка в форме яблока. Лена протирала коленки на всём, и на коленки шли яблоки."],
+    ["📇", "Lena's library record, the date stamps marching down it. Seventeen books in one winter, most of them about ships.", "Ленин читательский формуляр, штампы с датами столбиком. Семнадцать книг за зиму, почти все — про корабли."],
+    ["🏷️", "A tag for a finished order, written by Lena at nine: 'Redy. Pleese pay Mum.'", "Бирка на готовый заказ, рукой девятилетней Лены: «Гатово. Платить маме»."],
+    ["🌼", "A card for Women's Day: a sprig of mimosa made from yellow thread ends, glued on.", "Открытка к Восьмому марта: веточка мимозы из приклеенных обрезков жёлтых ниток."],
+    ["🧤", "A length of mitten elastic, the kind threaded through both sleeves. It has been cut and knotted back together.", "Резинка для варежек, из тех, что продевают через оба рукава. Разрезана и снова связана узлом."],
+    ["👗", "A label unpicked from someone else's hand-me-down. For two years it was Lena's best dress.", "Ярлычок, споротый с чужого платья. Два года оно было у Лены самым нарядным."],
+    ["🏕️", "A postcard from summer camp: 'Mum, the food is awful. Send the blue swimming costume. Love, Lena.'", "Открытка из лагеря: «Мама, кормят ужасно. Пришли синий купальник. Целую, Лена»."],
+    ["🏷️", "A strip of embroidered name tapes, 'LENA', for the camp clothes. Three were left over.", "Полоска вышитых бирок «ЛЕНА» для лагерных вещей. Три так и остались."],
+    ["📚", "A school report folded in four. Maths: 3. Needlework: 5. Parent's signature: 'V.'", "Табель, сложенный вчетверо. Математика — 3, труд — 5. Подпись родителя: «В.»"],
+    ["📦", "A packet of machine needles with one left. On it: 'For Lena's dress. Not for orders.'", "Пакетик машинных иголок, осталась одна. На нём: «Для Лениного платья. Не для заказов»."],
+    ["📝", "A customer's note: 'Vera, the trousers are short again.' Her reply: 'The boy is long again. No charge.'", "Записка заказчицы: «Вера, брюки опять коротки». Её ответ: «Мальчик опять вырос. Бесплатно»."],
+    ["🗝️", "A tiny diary key on a red thread. The diary is not in the tin.", "Крошечный ключик от дневника на красной нитке. Самого дневника в коробке нет."],
+    ["💄", "A lipstick worn down almost to the base, in a shade called 'Coral'. It is not Vera's.", "Помада, стёртая почти до донышка, оттенок «Коралл». Это не Верина помада."],
+    ["🚬", "A single cigarette, flattened, never lit. Taken from a school-apron pocket before the wash.", "Одна сигарета, сплющенная, не закуренная. Вынута из кармана школьного фартука перед стиркой."],
+    ["📜", "A note torn into eight and taped back together: 'You don't understand anything.'", "Записка, разорванная на восемь частей и склеенная скотчем: «Ты ничего не понимаешь»."],
+    ["🔩", "A screw from the handle of Lena's door. It came off with a slam, the winter Lena was fifteen.", "Шуруп от ручки Лениной двери. Ручка отлетела от хлопка той зимой, когда Лене было пятнадцать."],
+    ["✂️", "A lock of hair dyed black, in tissue paper. The second lock in this tin, fifteen years after the first.", "Прядь, крашенная в чёрный, в папиросной бумаге. Вторая прядь в этой коробке, через пятнадцать лет после первой."],
+    ["👖", "A copper rivet from the jeans she copied from a magazine for Lena. Lena said they weren't real ones.", "Медная заклёпка от джинсов, которые она сшила Лене по картинке из журнала. Лена сказала, что они ненастоящие."],
+    ["💃", "A ticket for the Saturday dance. On the back: 'Back by eleven.' Under it, in Vera's hand: '11.40'.", "Билет на субботние танцы. На обороте: «Вернусь к одиннадцати». Ниже Вериной рукой: «23:40»."],
+    ["📼", "A label from a cassette, in Lena's hand: 'MINE. DO NOT RECORD OVER.'", "Наклейка от магнитофонной кассеты, Лениной рукой: «МОЁ. НЕ ПЕРЕЗАПИСЫВАТЬ»."],
+    ["🍒", "One plastic cherry earring. The ears were pierced at a friend's, with a needle from this tin.", "Одна пластмассовая серёжка-вишенка. Уши прокалывали у подруги, иглой из этой коробки."],
+    ["📄", "A note from the form teacher: 'Please come in about Lena.' In Vera's pencil: 'Thurs, after the fitting.'", "Записка от классной: «Зайдите насчёт Лены». Вериным карандашом: «Чт, после примерки»."],
+    ["📐", "The hem of a school dress, unpicked and taken up four centimetres. Then let down two.", "Подол школьного платья: распорот и поднят на четыре сантиметра. Потом опущен на два."],
+    ["🖼️", "A passport photo of a long-haired boy. On the back: 'Sasha'. A thumbnail crease runs across his face.", "Фотография на документы: мальчик с длинными волосами. На обороте «Саша». Поперёк лица — след от ногтя."],
+    ["🎓", "A swatch of pale blue chiffon for the leaving dress. Lena chose it. Vera did not sleep for three nights.", "Лоскут голубого шифона на выпускное платье. Выбирала Лена. Вера не спала три ночи."],
+    ["🎀", "A spare hook and eye from the blue dress. The last one was sewn on in the school corridor.", "Запасной крючок от голубого платья. Последний пришивали прямо в школьном коридоре."],
+    ["📃", "A carbon copy of an application to a college in the city. Under 'Parents', one name.", "Копия заявления в городской техникум, через копирку. В графе «Родители» — одно имя."],
+    ["✉️", "A postcard from the college: 'You have been accepted.' In the corner, Lena has drawn a little train.", "Открытка из техникума: «Вы зачислены». В уголке Лена нарисовала паровозик."],
+    ["🗒️", "A list on squared paper: 'To take.' Vera's additions are crossed out in one pen and written back in another.", "Список на листке в клеточку: «Взять с собой». Верины дописки зачёркнуты одной ручкой и вписаны обратно другой."],
+    ["🧷", "A patchwork needle case. Its twin went to the city at the bottom of Lena's suitcase.", "Игольница из лоскутков. Точно такая же уехала в город, на дне Лениного чемодана."],
+    ["🏷️", "A luggage label in Vera's capitals: an address in the city, the room number written twice to be sure.", "Багажная бирка, Верины печатные буквы: городской адрес, номер комнаты выведен дважды, для верности."],
+    ["🚉", "A platform ticket, the kind bought only to see someone off. The same date as the other one.", "Перронный билет — такой брали, только чтобы проводить. Та же дата, что и на том, другом."],
+    ["🛏️", "A laundry tag from Lena's sheets. They were washed and put back on the empty bed.", "Бирка из прачечной от Лениного белья. Его постирали и снова постелили на пустую кровать."],
+    ["📨", "A telegram: 'ARRIVED FINE HOSTEL ALL RIGHT LENA'. It has been folded only once.", "Телеграмма: «ДОЕХАЛА ХОРОШО ОБЩЕЖИТИЕ НОРМАЛЬНОЕ ЛЕНА». Сложена всего один раз."],
+    ["✉️", "The envelope of the first letter from the city. The edges have gone soft, the way paper does in a pocket.", "Конверт первого письма из города. Края мягкие, как у бумаги, которую долго носят в кармане."],
+    ["📃", "A page of a letter: 'Mum, the girls in the hostel bring me their hems. I charge them in sweets.'", "Страница письма: «Мам, девчонки в общежитии носят мне подшивать. Беру конфетами»."],
+    ["☎️", "A slip from the trunk-call office: the city, six minutes. On the back, a list of what to say.", "Талон с переговорного пункта: город, шесть минут. На обороте записано, что сказать."],
+    ["💸", "A money-order stub: a small sum, to the city. Under an elastic band, thirty more just like it.", "Корешок денежного перевода — небольшая сумма, в город. Под резинкой ещё тридцать таких."],
+    ["📷", "A photo from the city: Lena on a bridge in a shop-bought dress. On the back, in Vera's pencil: 'hem 2 cm'.", "Фото из города: Лена на мосту, в магазинном платье. На обороте Вериным карандашом: «подол 2 см»."],
+    ["📦", "A parcel receipt, to the city. Contents: 'jam, socks, the navy cardigan'. Weight: 4.3 kg.", "Квитанция на посылку в город. Опись: «варенье, носки, синяя кофта». Вес 4 кг 300 г."],
+    ["📒", "The last page of that year's order book. Below the orders, smaller: 'Lena, letter, Tues.'", "Последняя страница книги заказов за тот год. Под заказами, мельче: «Лена — письмо, вт»."]
+  ],
+  [ // chapter 4
+    ["🌰", "A conker from your pocket. The pocket had to be sewn up afterwards.", "Каштан из твоего кармана. Карман потом пришлось зашивать."],
+    ["📎", "A paper clip bent into a heart. Her birthday present from you, aged six.", "Скрепка, согнутая сердечком. Подарок ей на день рождения, от тебя, шести лет."],
+    ["🖍️", "A pencil stub. It marked your height on the door frame and, once, hers.", "Огрызок карандаша. Им на дверном косяке отмечали твой рост и один раз её."],
+    ["🧩", "One jigsaw piece: sky. The rest hangs framed in her hall, with the gap.", "Кусочек пазла: небо. Остальное висит у неё в прихожей в рамке, с дыркой."],
+    ["💌", "A card in your handwriting: 'Granny, when are we going to the sea?'", "Открытка твоим почерком: «Бабушка, а когда мы поедем на море?»"],
+    ["🏷️", "A luggage label with your name on it, in Lena's handwriting. Underneath: 'Warm milk at bedtime, please.'", "Багажная бирка с твоим именем, почерк Лены. Ниже: «На ночь тёплое молоко, пожалуйста»."],
+    ["🚌", "A bus ticket from the city. Lena's. She went back on the evening bus the same day.", "Автобусный билет из города. Ленин. Она уехала обратно вечерним рейсом в тот же день."],
+    ["🍬", "A sweet wrapper smoothed flat with a thumbnail. One sweet for the journey, and one more for no tears.", "Фантик, разглаженный ногтем. Одна конфета полагалась за дорогу, ещё одна — если обошлось без слёз."],
+    ["🐭", "A knitted finger puppet, a mouse, missing one whisker. It slept beside you every night of the first summer.", "Вязаная мышка на палец, без одного уса. Всё первое лето она каждую ночь спала рядом с тобой."],
+    ["🐈", "A tuft of grey fur in a twist of paper. Written on the paper: 'Barsik. Summer brushing.'", "Клочок серой шерсти в бумажке. На бумажке написано: «Барсик. Летнее вычёсывание»."],
+    ["📏", "A paper strip pinned to a jacket cuff: 'Sleeves, first summer: as bought.' Below it, room for more lines.", "Бумажная полоска, приколотая к манжете куртки: «Рукава, первое лето: как куплено». Ниже оставлено место."],
+    ["🌙", "A glow-in-the-dark star peeled off the ceiling of her spare room. There were twenty. Nineteen are still up.", "Светящаяся звёздочка, отклеенная с потолка в её маленькой комнате. Их было двадцать. Девятнадцать там до сих пор."],
+    ["🔔", "A little bell from Barsik's collar. The two of you tied it on. He took it off himself, in the raspberries.", "Бубенчик с ошейника Барсика. Привязывали его вдвоём, а снял он его сам, в малиннике."],
+    ["🖼️", "A drawing folded into eight: a house, a cat, and a blue line along the bottom, labelled 'sea'.", "Рисунок, сложенный в восемь раз: дом, кот и синяя полоса внизу. Подписано: «море»."],
+    ["🐞", "A red button shaped like a ladybird. It came off your cardigan in the gooseberries and turned up in October.", "Красная пуговица-божья коровка. Отлетела с твоей кофты в крыжовнике, а нашлась только в октябре."],
+    ["🌼", "Half of a pressed daisy chain. The other half went back to the city with you, round your wrist.", "Половинка засушенного ромашкового веночка. Вторая половина уехала с тобой в город, на запястье."],
+    ["🔵", "A glass marble with a blue twist inside. You said it had the sea in it, so it was never played with.", "Стеклянный шарик с синей завитушкой внутри. По-твоему, в нём было море, поэтому им никогда не играли."],
+    ["🏷️", "A woven name tape with your surname, one of a dozen. She sewed them into all your things, even the socks.", "Тканая бирка с твоей фамилией, одна из дюжины. Она пришивала их ко всем твоим вещам, даже к носкам."],
+    ["✂️", "A lock of hair in an envelope: 'First proper haircut. Kitchen, July.' Done with her dressmaking scissors.", "Прядь волос в конверте: «Первая настоящая стрижка. Кухня, июль». Стригла она портновскими ножницами."],
+    ["🔘", "A matchbox labelled in crayon: 'THE BEST ONES'. Seven buttons inside, chosen by a strict committee of one.", "Спичечный коробок, подписанный мелком: «САМЫЕ ЛУЧШИЕ». Внутри семь пуговиц, отобранных строгой комиссией из одного человека."],
+    ["🐸", "A green plastic frog from a packet of cornflakes. It lived in the rain barrel for the whole of July.", "Зелёная пластмассовая лягушка из пачки кукурузных хлопьев. Весь июль она прожила в бочке с дождевой водой."],
+    ["🦷", "Your first milk tooth, in a thimble lined with cotton wool. She wrote to Lena about it the same evening.", "Твой первый молочный зуб в напёрстке, на ватке. Лене она написала об этом в тот же вечер."],
+    ["🎈", "A scrap of red balloon, tied off with cotton. It burst on the fence the day you arrived.", "Клочок красного воздушного шарика, перевязанный ниткой. Он лопнул о забор в день твоего приезда."],
+    ["⛵", "A letter to the sea, folded into a boat: 'Dear Sea, wait for us.' It was meant for the stream but stayed in her apron.", "Письмо морю, сложенное корабликом: «Дорогое море, подожди нас». Его собирались пустить по ручью, а оно осталось у неё в фартуке."],
+    ["📷", "A photograph of you in her straw hat, the brim down to your chin. On the back: 'Sun. July. Refuses to take it off.'", "Фотография: ты в её соломенной шляпе, поля до подбородка. На обороте: «Солнце. Июль. Снимать отказывается»."],
+    ["🧷", "A safety pin, bent open. It held your shorts up the week the elastic went, until she found new elastic.", "Разогнутая английская булавка. На ней держались твои шорты всю неделю, пока у неё не нашлась новая резинка."],
+    ["🪡", "A thread unpicked from the jacket's sleeve, wound round a matchstick. Second summer: the cuffs were let down.", "Нитка, выпоротая из рукава куртки и намотанная на спичку. Второе лето: манжеты пришлось отпустить."],
+    ["🐚", "A shell from the market, sold as 'a real sea one'. Held to the ear, it rushes. Your question: 'Which sea is it?'", "Ракушка с рынка, «настоящая морская». Приложишь к уху — шумит. Твой вопрос: «А какое это море?»"],
+    ["🧸", "A teddy bear's glass eye, brown. The bear went home to the city with one eye and a button for the other.", "Стеклянный глаз от плюшевого медвежонка, карий. Медвежонок уехал в город с одним глазом и пуговицей вместо второго."],
+    ["🎁", "A gift tag: 'For the sea, from Grandma.' It came on a bucket and spade. The spade dug her potatoes for years.", "Подарочная бирка: «Для моря. От бабушки». Висела на ведёрке с лопаткой. Лопаткой потом много лет копали её картошку."],
+    ["🎞️", "A ticket for the children's matinee at the village club. The film was about pirates. Afterwards, more questions about the sea.", "Билет в сельский клуб на детский сеанс. Фильм был про пиратов. После него опять расспросы про море."],
+    ["🥕", "An empty packet of carrot seeds. Your row was the crooked one, and she never had the heart to thin it.", "Пустой пакетик от семян моркови. Твоя грядка вышла самой кривой, и прореживать её она так и не стала."],
+    ["🐈", "A photograph of Barsik asleep in the lid of this very tin. On the back, in her writing: 'Helping.'", "Фотография: Барсик спит в крышке от этой самой жестянки. На обороте её почерком: «Помогает»."],
+    ["🍓", "A tally on the back of a sugar bag: strawberries picked, sixty-two. Strawberries eaten: not recorded.", "Подсчёт на обороте пакета из-под сахара: клубники собрано — шестьдесят две. Съедено — не записано."],
+    ["🐌", "An empty snail shell with a number painted on it in nail varnish. There were seven racers. This one won.", "Пустая улиточья раковина с номером, нарисованным лаком для ногтей. Улиток-бегунов было семь. Эта победила."],
+    ["⚓", "A plastic anchor off a toy boat. The boat was launched in the washtub and sank there, with full honours.", "Пластмассовый якорь от игрушечного кораблика. Кораблик спустили на воду в корыте, там он и затонул, со всеми почестями."],
+    ["🔖", "A bookmark left in 'Treasure Island' at page 112. She read aloud, a chapter a night, and skipping was not allowed.", "Закладка в «Острове сокровищ», на сто двенадцатой странице. Она читала вслух по главе на ночь, и пропускать было нельзя."],
+    ["🧶", "A pompom made from three leftover wools. It took two cardboard rings and one whole wet afternoon.", "Помпон из трёх остатков шерсти. На него ушли два картонных кольца и целый дождливый день."],
+    ["🧵", "An empty cotton reel made into a tank with a rubber band and a matchstick. It still crawls across the table, slowly.", "Пустая катушка из-под ниток, превращённая в танк: резинка и спичка. Он до сих пор ползёт по столу, медленно."],
+    ["🍦", "An ice-lolly stick with a joke printed on it. The joke was read to her eleven times. She laughed at the eleventh.", "Палочка от эскимо с анекдотом. Анекдот был зачитан ей одиннадцать раз. Засмеялась она на одиннадцатый."],
+    ["🃏", "A score sheet for cards in her handwriting. You: 41. Grandma: 40. She added it up twice.", "Листок со счётом в «дурака», её почерком. Ты — 41, бабушка — 40. Она дважды пересчитывала."],
+    ["🐛", "A jam jar lid with holes punched in it. A caterpillar lived underneath for three days, then left one night as a moth.", "Крышка от банки с дырочками. Три дня под ней жила гусеница, а потом ночью улетела бабочкой, не попрощавшись."],
+    ["⚪", "A flat river pebble. Your first one to skip five times. That sort, she said, ought to be kept.", "Плоский речной камешек. Первый твой, что подпрыгнул по воде пять раз. Такой, сказала она, надо оставить."],
+    ["🧥", "A spare leather elbow patch. Its twins went on your jacket the summer both elbows wore through.", "Запасная кожаная заплатка на локоть. Две такие же ушли на твою куртку в то лето, когда протёрлись оба локтя."],
+    ["🗺️", "A crayon map of the way to the sea: her house, the bus stop, then a great deal of blue. 'About three days on foot.'", "Карта дороги к морю восковыми мелками: её дом, остановка, а дальше много синего. «Пешком дня три»."],
+    ["🐟", "A raffle ticket from the village fête. It won a goldfish, which lived in a jar on her windowsill for four years.", "Лотерейный билетик с сельского праздника. На него выпала золотая рыбка и прожила у неё на подоконнике в банке четыре года."],
+    ["🌻", "A seed from the tallest sunflower in the garden. She measured it against you, and the sunflower won.", "Семечко с самого высокого подсолнуха в огороде. Его меряли с тобой, и подсолнух оказался выше."],
+    ["✉️", "A postcard to Lena in your capitals: 'MUM I AM FINE. BARSIK TOO. THE SEA IS NEXT SUMMER.' Stamped, never posted.", "Открытка маме печатными буквами: «МАМА У МЕНЯ ВСЁ ХОРОШО. У БАРСИКА ТОЖЕ. МОРЕ БУДЕТ СЛЕДУЮЩИМ ЛЕТОМ». С маркой, но не отправлена."],
+    ["🧲", "A fridge magnet shaped like a lighthouse, from the kiosk at the bus station. It held up your drawings until it gave out.", "Магнит в виде маяка из киоска на автостанции. На нём держались твои рисунки, пока он не перестал держать."],
+    ["🍒", "Two cherry stones on a thread. Earrings, made for her. She wore them to the shop.", "Две вишнёвые косточки на нитке. Серёжки, сделанные для неё. В магазин она в них ходила."],
+    ["📝", "A list in your handwriting: 'What to do when it rains'. One: the button tin. Two: the button tin again.", "Список твоим почерком: «Что делать, когда дождь». Первое: жестянка с пуговицами. Второе: опять жестянка."],
+    ["🐾", "A muddy paw print on a page from her accounts book. Barsik walked across the sums. The label underneath is yours.", "Грязный отпечаток лапы на листке из её тетради расходов. Барсик прошёлся прямо по цифрам. Подпись внизу твоя."],
+    ["🍄", "A mushroom drawn on squared paper, with 'NOT THIS ONE' underneath. Copied from her lesson in the woods.", "Гриб на листке в клеточку, подписано: «ЭТОТ НЕЛЬЗЯ». Срисовано с её урока в лесу."],
+    ["🌈", "A glass drop from an old chandelier. On sunny mornings it threw a rainbow across her sewing table, and you watched for it.", "Хрустальная подвеска от старой люстры. Солнечным утром она пускала радугу на швейный стол, и её караулили."],
+    ["🔦", "A burnt-out torch bulb. Reading under the blanket went on long after she had said goodnight twice.", "Перегоревшая лампочка от фонарика. Под одеялом читали и после того, как она дважды сказала «спокойной ночи»."],
+    ["🎂", "A birthday candle, burnt halfway down. Your eighth, at hers. Lena could not get away until the Sunday.", "Свечка с торта, догоревшая до половины. Твой восьмой день рождения, у бабушки. Лена смогла приехать только в воскресенье."],
+    ["🧤", "One child-sized gardening glove, cut down from one of hers. The other went on the compost with a weed still in it.", "Одна садовая перчатка, детская, перешитая из её собственной. Вторая ушла в компост вместе с сорняком."],
+    ["🐠", "A new zip pull, a brass fish, still on its card. She bought two to be safe. The jacket got the other one.", "Новый бегунок для молнии, латунная рыбка, ещё на картонке. Она купила два про запас. Второй достался куртке."],
+    ["🌊", "A jam jar label in her writing: 'Sea water'. Once it held tap water and a spoonful of salt, for you to taste.", "Этикетка от банки, её почерком: «Морская вода». Когда-то там была вода из-под крана и ложка соли, тебе на пробу."],
+    ["🎨", "A child's paintbox. Every colour is barely touched except the blue, which is worn right through to the tin.", "Детская коробка акварели. Все краски почти целы, кроме синей. Синяя стёрта до самой жести."],
+    ["🏅", "A paper medal on a ribbon of bias binding: 'For bravery at the dentist'. Presented in the kitchen.", "Бумажная медаль на ленточке из косой бейки: «За храбрость у зубного». Вручена на кухне."],
+    ["📨", "An envelope with her address on it, sent home with you in September. It came back in October with a drawing of Barsik.", "Конверт с её адресом, отданный тебе с собой в сентябре. В октябре он вернулся с рисунком Барсика."],
+    ["🐦", "A swallow's feather from the porch. The swallows nested there every year. Counting the chicks came first, before unpacking.", "Перо ласточки с крыльца. Ласточки вили там гнездо каждый год. По приезде первым делом пересчитывали птенцов."],
+    ["🚲", "A spoke reflector from her old bicycle. She ran behind it holding the saddle, all the way to the end of the lane.", "Катафот со спицы её старого велосипеда. Она бежала сзади, держась за седло, до самого конца улицы."],
+    ["🟢", "A bottle of brilliant green, nearly empty. Your knees stayed green for the whole summer of the bicycle.", "Пузырёк зелёнки, почти пустой. Всё велосипедное лето коленки у тебя были зелёные."],
+    ["🗝️", "A spare key to her gate, on a loop of navy thread. Yours from the summer you turned nine.", "Запасной ключ от её калитки, на петельке из синей нитки. Твой с того лета, когда тебе исполнилось девять."],
+    ["✂️", "A scrap of lining with a chalk line on it: 'Shoulders. Fifth summer.' This time the seams had to be let out too.", "Лоскуток подкладки с меловой линией: «Плечи. Пятое лето». В этот раз пришлось распускать и швы."],
+    ["🚏", "A bus timetable from the village stop. The route to the coast is underlined in pencil, twice.", "Расписание автобусов с сельской остановки. Рейс до побережья подчёркнут карандашом, дважды."],
+    ["🎣", "A red and white fishing float. There were no fish in the pond, but you sat beside it for most of one July all the same.", "Красно-белый поплавок. Рыбы в пруду не водилось, но почти весь июль у него всё равно просидели."],
+    ["📷", "A photograph of you on the porch, arms folded, one sandal off. On the back: 'Next summer. Promised.'", "Фотография: ты на крыльце, руки скрещены, одна сандалия снята. На обороте: «Следующим летом. Обещала»."],
+    ["🌌", "A star chart torn out of a magazine. You lay on the shed roof together, and she named the ones she knew. She knew three.", "Карта звёздного неба из журнала. Вы лежали на крыше сарая, и она называла звёзды, которые знала. Знала она три."],
+    ["🎖️", "A Young Naturalist badge pinned to a square of felt. Brought along to show her, and left behind as if by accident.", "Значок «Юный натуралист», приколотый к лоскутку фетра. Его привезли ей показать и как будто нечаянно забыли."],
+    ["🕯️", "A candle stub from the night the storm put the lights out. Shadow animals on the wall until two in the morning.", "Огарок свечи с той ночи, когда в грозу отключили свет. Тени-зверюшки на стене до двух часов ночи."],
+    ["🥒", "A recipe card for pickled cucumbers. Next to step four she has pencilled: 'the two of us'.", "Карточка с рецептом солёных огурцов. У четвёртого пункта она приписала карандашом: «вдвоём»."],
+    ["🖌️", "A hat folded from newspaper, flecked with green. The summer of painting her fence, when you were first trusted with the brush.", "Шапка из газеты в зелёных брызгах. Лето, когда красили её забор и тебе впервые доверили кисть."],
+    ["🐈", "A cat's whisker, white now, in a fold of paper. On the paper: 'B., his twelfth summer.'", "Кошачий ус, уже совсем белый, в сложенной бумажке. На бумажке: «Б., его двенадцатое лето»."],
+    ["🍉", "Three watermelon seeds in a twist of newspaper, labelled 'to plant next year'. They were never planted.", "Три арбузных семечка в газетном кулёчке, подписано: «посадить на будущий год». Их так и не посадили."],
+    ["🧶", "A spare cuff, knitted to match the jacket's ribbing. There was nothing left of the old cuffs to let down.", "Запасная манжета, связанная в тон резинке куртки. Старые манжеты отпускать было уже некуда."],
+    ["📻", "A tuning knob from her kitchen radio. It came loose in the hunt for a station from the coast and never went back on.", "Ручка настройки от её кухонного радио. Её открутили, пытаясь поймать приморскую станцию, и обратно она так и не наделась."],
+    ["📌", "A note in your capitals: 'NEXT SUMMER = SEA'. So many pin holes, as if it had been moved on to each new calendar.", "Записка твоими печатными буквами: «СЛЕДУЮЩЕЕ ЛЕТО = МОРЕ». Столько дырочек от кнопки, будто её перекалывали на каждый новый календарь."],
+    ["🦋", "A cabbage white pressed between two sheets of tracing paper. Labelled in Latin, copied very carefully out of a book.", "Капустница между двумя листками кальки. Подписана по-латыни, очень старательно переписано из книжки."],
+    ["🔤", "Three tiles from a word game: S, E, A. They were always kept back, she said, in case anyone needed them.", "Четыре фишки из игры в слова: М, О, Р, Е. Их всегда откладывали отдельно — на всякий случай, говорила она."],
+    ["🍋", "A lemon pip, saved for planting. 'Not here,' she said. 'By the sea, perhaps.'", "Лимонная косточка, оставленная на посадку. «Здесь не вырастет, — сказала она. — У моря, может быть»."],
+    ["📼", "A cassette label in your handwriting: 'Grandma reading, side A'. Recorded the night before you went home that August.", "Наклейка от кассеты твоим почерком: «Бабушка читает, сторона А». Записано накануне отъезда, в тот август."],
+    ["☀️", "A pocket mirror the size of a coin. You sent her sunbeams from the end of the garden. She answered with the kitchen window.", "Зеркальце размером с монетку. С края огорода ей пускали солнечных зайчиков, а она отвечала кухонным окном."],
+    ["🏷️", "A size label unpicked from the jacket: 'Age 8-9'. You were eleven that summer.", "Ярлычок с размером, выпоротый из куртки: «8–9 лет». Тебе в то лето было одиннадцать."],
+    ["🎫", "A single bus ticket. The first summer you travelled on your own, with her address on a slip of paper in your pocket.", "Автобусный билет в один конец. Первое лето без провожатых: только ты, сумка и её адрес на бумажке в кармане."],
+    ["☎️", "A phone card for the booth at the post office, used up. Every Sunday you rang Lena, and Grandma stood by counting the units.", "Телефонная карточка для автомата на почте, вся выговорена. По воскресеньям звонили Лене, а бабушка стояла рядом и считала единицы."],
+    ["🎀", "A friendship bracelet of embroidery thread, half done. Her threads, your colours, and a knot not even she could undo.", "Фенечка из мулине, сплетённая наполовину. Нитки её, цвета твои, и узел, который даже она не смогла распутать."],
+    ["🍁", "A maple leaf pressed in the telephone directory. The last day of August, picked up on the way to the bus.", "Кленовый лист, засушенный в телефонном справочнике. Последний день августа, подобран по дороге к автобусу."],
+    ["📏", "A tape measure with a knot tied at a hundred and fifty-two. The last time you would stand still long enough for her.", "Сантиметровая лента с узелком на ста пятидесяти двух. Последний раз, когда тебя удалось уговорить постоять смирно."],
+    ["✉️", "A letter from you in September, two lines long: school, and a new friend called Sasha. P.S. 'And the sea next summer?'", "Письмо от тебя в сентябре, две строчки: школа и новый друг Саша. P.S. «А море — следующим летом?»"],
+    ["🎧", "An orange foam pad from a pair of headphones. They stayed on all summer, even in the garden, and her call for supper still got through.", "Поролоновая подушечка от наушников, оранжевая. Всё лето наушники не снимались даже в огороде, а её «ужинать!» всё равно было слышно."],
+    ["🌳", "A plant label in your writing from years before: 'MY TREE'. The apple tree beside it is taller than the shed now.", "Табличка с грядки, давняя, твоим почерком: «МОЁ ДЕРЕВО». Яблоня возле неё теперь выше сарая."],
+    ["🌠", "A wish on a strip of paper, faded by a winter on the apple tree. Only the word 'sea' can still be read.", "Желание на полоске бумаги, выцветшее за зиму на яблоне. Разобрать можно только слово «море»."],
+    ["📸", "A photograph of the two of you at the bus stop, squinting. The sign says 'Coast 340 km'. Taken by Lena.", "Фотография: вы вдвоём на остановке, щуритесь от солнца. На указателе: «Побережье 340 км». Снимала Лена."],
+    ["🚆", "A page torn from your exercise book: trains to the coast, times and fares, all worked out in your hand.", "Листок из твоей тетради: поезда до побережья, время и цены, всё посчитано твоей рукой."],
+    ["🗒️", "A note left on her pillow: 'Gone to the river with the others. Back before dark. Honestly.'", "Записка у неё на подушке: «Ушли на речку с ребятами. Вернусь до темноты. Честно»."],
+    ["🚌", "A bus ticket from the last summer spent at hers from start to finish. After that it was a fortnight, then a week.", "Автобусный билет с последнего лета, прожитого у неё целиком. Потом были две недели, потом неделя."],
+    ["🧥", "A note in her handwriting, found in your jacket pocket: 'Next summer. The sea. I mean it this time.'", "Записка её почерком в кармане твоей куртки: «Следующим летом. Море. Теперь точно»."]
+  ],
+  [ // chapter 5
+    ["👓", "Her glasses, mended at the hinge with thread. Navy.", "Её очки, перевязанные ниткой у дужки. Синей."],
+    ["📝", "A note to herself: 'The stove is off. Checked. Vera.'", "Записка самой себе: «Плиту выключила. Проверила. Вера»."],
+    ["🗓️", "A calendar page, August. One date is circled, crossed out, and circled again.", "Листок календаря, август. Одно число обведено, зачёркнуто и обведено снова."],
+    ["💰", "An envelope of small banknotes. On it: 'For the sea. For two.'", "Конверт с мелкими купюрами. На нём: «На море. На двоих»."],
+    ["🎟️", "Two bus tickets to the sea. This August. Neither is punched.", "Два автобусных билета до моря. Август этого года. Ни один не пробит."],
+    ["☎️", "A slip from beside the telephone: your new number in the city, written out twice. The first one is crossed out.", "Бумажка от телефона: твой новый номер в городе, записанный дважды. Первый зачёркнут."],
+    ["🖼️", "Your school photograph, a few years older. On the back, the date and: 'exams this summer'.", "Твоя школьная фотография, на несколько лет старше. На обороте дата и: «летом экзамены»."],
+    ["📅", "A pocket calendar for one year. The days you visited have a small star beside them. There are three.", "Карманный календарик на один год. Дни твоих приездов отмечены звёздочкой. Их три."],
+    ["✉️", "A birthday card for you that was never posted. The stamp was cut from an old envelope and would not stick.", "Открытка тебе на день рождения, так и не отправленная. Марку она вырезала со старого конверта, и та не держалась."],
+    ["☎️", "A table of long-distance call charges, by the minute. Sundays are cheaper. The Sundays are ticked.", "Тарифы на междугородние звонки, поминутно. По воскресеньям дешевле. Воскресенья отмечены галочкой."],
+    ["📒", "A page from her address book with your addresses in the city, one under another. There are four; three are crossed out.", "Страничка из её записной книжки: твои городские адреса, один под другим. Их четыре, три зачёркнуты."],
+    ["🎂", "A pink cake candle, burnt halfway down. On the paper round it: 'your 16th, by telephone'.", "Розовая свечка от торта, обгоревшая до половины. На бумажке вокруг неё: «твои 16, по телефону»."],
+    ["🎓", "A sheet of your exam results that Lena sent on. Grandma has gone over every mark in pencil.", "Листок с твоими оценками за экзамены, его переслала Лена. Бабушка обвела каждую оценку карандашом."],
+    ["💌", "A letter from you, in grown-up handwriting, very short. She wrote her answers in the margins first, so as not to lose her place.", "Письмо от тебя, почерк уже взрослый, совсем короткое. Ответы она сперва написала на полях, чтобы не сбиться."],
+    ["🎁", "Wrapping paper folded small to be used again. It still has the creases of your last present.", "Обёрточная бумага, сложенная, чтобы пустить её в дело снова. На ней ещё складки от твоего прошлого подарка."],
+    ["🚗", "A car-park ticket from the day Lena drove down. Two hours, paid.", "Парковочный талон с того дня, когда на машине приезжала Лена. Оплачено два часа."],
+    ["📨", "A letter from Lena, one page. Grandma has underlined the line 'we'll see about the summer'.", "Письмо от Лены, одна страничка. Бабушка подчеркнула строчку: «насчёт лета посмотрим»."],
+    ["📷", "A photo of Lena at her desk in the city, sent with a letter. On the back: 'Looks tired. V.'", "Фотография Лены за рабочим столом в городе, пришла с письмом. На обороте: «Вид усталый. В.»"],
+    ["🔍", "A magnifying glass from a stamp album, the handle wrapped in tape. She read the needle packets with it.", "Лупа от альбома с марками, ручка обмотана изолентой. Через неё она читала надписи на пакетиках с иглами."],
+    ["🔩", "A tiny spectacle screw in a twist of paper marked 'left hinge'. In the end the hinge was tied with thread.", "Крошечный винтик от очков в бумажке с пометкой «левая дужка». Дужку в конце концов перевязали ниткой."],
+    ["🧾", "A receipt from the optician for stronger lenses. Paid in two instalments, and both halves are stamped.", "Квитанция из оптики: стёкла посильнее. Оплачено в два приёма, и на обеих частях штамп."],
+    ["📖", "A library card. Halfway down the list of loans, the books change to large print.", "Читательский формуляр. С середины списка все книги уже с крупным шрифтом."],
+    ["🧵", "A needle threader whose fine wire loop has been bent and straightened so often that it has gone pale.", "Нитковдеватель. Тонкая проволочная петелька столько раз гнулась и выпрямлялась, что побелела."],
+    ["📌", "A pincushion with the needles sorted by size, biggest eyes at the front. The fine ones at the back are rusting.", "Игольница, иглы рассортированы по размеру, крупные ушки впереди. Тонкие, сзади, уже ржавеют."],
+    ["📬", "A mail-order form for large-eye needles, filled in and paid for. 'Allow six weeks for delivery.'", "Бланк почтового заказа на иглы с большим ушком, заполнен и оплачен. «Доставка — до шести недель»."],
+    ["✋", "A thimble worn through at the top. Inside, a scrap of felt: her finger had grown too thin for it.", "Напёрсток, протёртый на донышке. Внутри кусочек фетра: палец стал для него тонковат."],
+    ["🧤", "A single knitted glove with the fingertips cut off, so she could still feel the needle.", "Одна вязаная перчатка с отрезанными кончиками пальцев, чтобы всё-таки чувствовать иглу."],
+    ["🧴", "The lid of a jar of hand cream, the cream long gone. She rubbed it into her knuckles before sewing.", "Крышка от баночки крема для рук, сам крем давно кончился. Им она растирала суставы перед шитьём."],
+    ["🖊️", "A biro with thread wound round the grip, to make it thicker for her fingers.", "Шариковая ручка, обмотанная ниткой там, где её держат, чтобы пальцам было толще."],
+    ["📋", "The last order slip in her pad, in her hand: 'Hems only. No buttonholes, sorry.'", "Последний бланк заказа в блокноте, её рукой: «Только подшить. Петли не беру, простите»."],
+    ["🔘", "A card of buttons a neighbour brought round to be sewn on, with a note: 'Whenever you can, Vera. No hurry.'", "Картонка с пуговицами, которые соседка принесла пришить, и записка: «Когда сможете, Вера. Не к спеху»."],
+    ["🧶", "A horn button from her cardigan, the last of its set. Down the front, odd ones have taken the others' places.", "Роговая пуговица от её кофты, последняя из комплекта. На остальных местах уже пришиты разные."],
+    ["🧦", "A darning mushroom with a sock still on it. There is more darn than sock.", "Грибок для штопки, а на нём носок, в котором штопки уже больше, чем носка."],
+    ["📏", "A tailor's tape measure. Pinned to it, her own measurements, taken again and smaller than before.", "Портновский сантиметр. К нему приколота её собственная мерка, снятая заново, поменьше прежней."],
+    ["📃", "A pension slip with the amount underlined. Down the margin, in pencil: rent, light, bread, sea.", "Корешок от пенсии, сумма подчёркнута. На полях карандашом: квартплата, свет, хлеб, море."],
+    ["💡", "An electricity bill. On the back, in her hand: 'One bulb is enough for the kitchen.'", "Квитанция за свет. На обороте её рукой: «На кухне хватит и одной лампочки»."],
+    ["☕", "A tea-bag tag. On the back, three pencil marks: the bag did for three cups.", "Ярлычок от чайного пакетика. На обороте три чёрточки карандашом: пакетика хватило на три чашки."],
+    ["🕯️", "A candle stub in a twist of paper, from the evening the power was cut. She wrote to you by it.", "Огарок свечи в бумажке — с того вечера, когда отключили свет. При нём она писала тебе письмо."],
+    ["🔖", "A price tag cut from a reel of thread. Under the price she has written what it cost the year before.", "Ценник, срезанный с катушки ниток. Под ценой она приписала, сколько та стоила год назад."],
+    ["🛒", "A shopping list with a price beside each thing. Underneath it, a second list, shorter.", "Список покупок, напротив каждой — цена. А под ним второй список, покороче."],
+    ["📰", "A coupon from the paper for ten per cent off at the chemist's. The receipt is stapled to it.", "Купон из газеты на скидку десять процентов в аптеке. К нему пришпилен чек."],
+    ["🎫", "A monthly tram pass with one corner cut off. After that month she walked to the market.", "Месячный проездной на трамвай с отрезанным уголком. После того месяца на рынок она ходила пешком."],
+    ["🌱", "A packet of tomato seeds, half used. On the back: 'Plant fewer this year.'", "Пакетик семян томатов, начатый. На обороте: «В этом году посадить меньше»."],
+    ["🏷️", "A label soaked off a jar: 'Coins. Do not touch.' The glue has dried, and it curls like a wood shaving.", "Этикетка, отмоченная с банки: «Мелочь. Не трогать». Клей высох, и она закрутилась, как стружка."],
+    ["🍞", "Three of the smallest coins taped to a square of card. On the card: 'bread change, Tuesday'.", "Три самые мелкие монетки, приклеенные скотчем к картонке. На картонке: «сдача с хлеба, вторник»."],
+    ["🥫", "A tin lid with a slot cut in it for coins. Underneath, in nail varnish: 'open in July'.", "Крышка от консервной банки с прорезью для монет. Снизу лаком для ногтей: «открыть в июле»."],
+    ["🌡️", "A thermometer case. Inside, instead of the thermometer, banknotes rolled up tight.", "Футляр от градусника. Внутри вместо градусника — купюры, туго свёрнутые трубочкой."],
+    ["🧮", "A sugar-cube wrapper with a column of sums on it. The last line says only: 'still short'.", "Обёртка от рафинада, на ней столбик цифр. Последняя строчка: «ещё не хватает»."],
+    ["🏦", "A page from a savings book. The deposits are small and regular, and nothing is ever taken out.", "Страница из сберкнижки. Взносы маленькие и регулярные, и ни разу ничего не снято."],
+    ["💰", "A roll of coins in a paper wrapper, counted and marked: 'Fifty. Sea.'", "Столбик монет в бумажной обёртке, пересчитан и подписан: «Пятьдесят. Море»."],
+    ["📮", "A receipt for a postal order from Lena. On the back Grandma has written: 'half to the sea'.", "Квитанция почтового перевода от Лены. На обороте бабушка приписала: «половину — на море»."],
+    ["📻", "A knob from the old radio, kept in case it could be mended. The forecast for the coast came on at seven.", "Ручка от старого приёмника — на случай, если его починят. Погоду на побережье передавали в семь."],
+    ["⛅", "A weather report for the coast cut from the paper, one day in August. Warm, a light wind, the sea calm.", "Прогноз погоды для побережья, вырезанный из газеты, на один августовский день. Тепло, ветер слабый, море спокойное."],
+    ["🚌", "A bus timetable cut from the local paper and trimmed to fit the tin. The early bus to the coast is ringed.", "Расписание автобусов из местной газеты, подрезанное по размеру жестянки. Ранний рейс к морю обведён."],
+    ["📝", "The same bus times copied out by hand on squared paper, in figures bigger than the printed ones.", "Те же автобусные рейсы, переписанные от руки на листок в клеточку, цифрами крупнее печатных."],
+    ["🗺️", "A road map torn along its folds. Only the piece with the coast on it has been kept.", "Дорожная карта, порванная по сгибам. Сохранён только кусок с побережьем."],
+    ["💵", "The fare to the coast, copied out three years running. Each year the figure is higher, and each year it is underlined.", "Цена билета до моря, выписанная три года подряд. Каждый год сумма больше, и каждый год она подчёркнута."],
+    ["🗞️", "A crossword from the paper with only one word filled in, seven across: 'sea'.", "Кроссворд из газеты, вписано всего одно слово, семь по горизонтали: «море»."],
+    ["🎵", "The words of a song about the sea, copied out large. The second verse is missing; she could not remember it.", "Слова песни про море, переписанные крупно. Второго куплета нет: она его так и не вспомнила."],
+    ["🌊", "A postcard of the sea from the kiosk, unwritten except for one letter in the corner: 'I.'", "Открытка с морем из киоска, чистая, только в уголке одна буква: «И.»"],
+    ["⚓", "A brass button with an anchor on it, from a sailor's coat. It is kept apart from the others, in its own paper.", "Латунная пуговица с якорем, с морского бушлата. Лежит отдельно от остальных, в своей бумажке."],
+    ["🏨", "A leaflet from a boarding house by the sea, one room ringed: 'two beds, sea view'. A sum is worked out down the side.", "Буклет пансионата у моря, обведена одна комната: «две кровати, вид на море». Сбоку подсчёт."],
+    ["💊", "An empty pill foil with the days of the week written on the back in biro. She had started on a Wednesday.", "Пустой блистер, на обороте ручкой подписаны дни недели. Начинала она со среды."],
+    ["🩺", "A doctor's appointment slip for 9.40. Underneath, in her hand: 'take the old glasses too'.", "Талончик к врачу на 9:40. Внизу её рукой: «взять с собой и старые очки»."],
+    ["📈", "A strip of paper with her blood pressure, morning and evening, in very small figures, for a whole month.", "Полоска бумаги: её давление, утром и вечером, мелкими цифрами за целый месяц."],
+    ["💧", "The cap off a bottle of eye drops. Taped to it: 'two in each eye, before sewing'.", "Колпачок от глазных капель. К нему приклеено: «по две в каждый глаз, перед шитьём»."],
+    ["📄", "A prescription with the price of each medicine written beside it. One line is crossed out: 'can do without'.", "Рецепт, напротив каждого лекарства — цена. Одна строчка зачёркнута: «обойдусь»."],
+    ["🚶", "The rubber tip from a walking stick, worn flat on one side. A new one is here too, still in its paper.", "Резиновый наконечник от трости, стёртый на один бок. Тут же и новый, ещё в бумажке."],
+    ["🏥", "A hospital visitor's pass with a ward number. Under the visiting hours: 'Lena, Saturday'.", "Пропуск в больницу с номером палаты. Под часами посещений: «Лена, суббота»."],
+    ["⌚", "A watch strap with a new hole punched in it by hand, much further along than the others.", "Ремешок от часов с новой дырочкой, проколотой от руки, гораздо дальше остальных."],
+    ["🏷️", "A strip of sticky tape with 'Lena' on it in biro, peeled off the back of something larger.", "Полоска клейкой ленты с надписью «Лене» шариковой ручкой, отклеенная с чего-то побольше."],
+    ["🔑", "The spare key, on a loop of navy thread. The tag says 'neighbour, flat 4', and on the other side, 'for you'.", "Запасной ключ на петельке из синей нитки. На бирке: «соседке, кв. 4», а с другой стороны: «тебе»."],
+    ["📦", "A matchbox labelled 'shirt buttons, white, small'. Every button inside is white and small.", "Спичечный коробок с надписью «рубашечные пуговицы, белые, мелкие». Внутри все белые и мелкие."],
+    ["🗒️", "A list headed 'Buttons: who gets which'. Your name is written against the tin.", "Список под заголовком «Пуговицы: кому какие». Напротив жестянки стоит твоё имя."],
+    ["📎", "The gas and light receipts clipped together in order, the whole year. A slip on top: 'All paid. Check.'", "Квитанции за газ и свет, скреплённые по порядку, за весь год. Сверху листок: «Всё оплачено. Проверь»."],
+    ["✂️", "Embroidery scissors, the points tied up in a scrap of felt. A tag on the ribbon: 'sharp, for Lena'.", "Ножницы для вышивки, кончики завязаны в лоскуток фетра. На ленточке бирка: «острые, Лене»."],
+    ["🥞", "A recipe card, 'Your pancakes', copied out again in bigger letters. The old one is clipped behind it.", "Карточка с рецептом «Твои оладьи», переписанная заново крупными буквами. Старая подколота сзади."],
+    ["🐦", "A note from the windowsill: 'Crumbs for the sparrows on Mondays. Lena, please keep it up.'", "Записка с подоконника: «Крошки воробьям — по понедельникам. Лена, продолжай, пожалуйста»."],
+    ["🎞️", "A negative: held to the light, it shows you on her shoulders. The print went to Lena; she kept this.", "Негатив: если поднять к свету, видно тебя у неё на плечах. Карточку она отдала Лене, а это оставила."],
+    ["🧵", "A reel of navy thread with only a few turns left on it. In the hole, a note: 'Do not buy another colour.'", "Катушка синих ниток, на ней всего несколько витков. В дырочке записка: «Другой цвет не брать»."],
+    ["☎️", "The bus station's number on a scrap of paper, and under it: 'Ask twice. They speak fast.'", "Номер автовокзала на клочке бумаги, а под ним: «Переспросить. Говорят быстро»."],
+    ["🗒️", "Questions for the ticket office, each one ticked: 'two seats', 'by the window', 'August', 'return'.", "Вопросы для кассы, все с галочками: «два места», «у окна», «август», «обратно»."],
+    ["🧾", "The receipt for two bus tickets to the sea, paid in small notes. The cashier has written on it: 'counted'.", "Чек за два автобусных билета до моря, оплачено мелкими купюрами. Кассир приписал: «пересчитано»."],
+    ["🏖️", "The label from a swimming costume bought in May. On it, in her hand: 'For August. Not before.'", "Ярлычок от купальника, купленного в мае. На нём её рукой: «К августу. Раньше не надевать»."],
+    ["👒", "The price tag off a straw sun hat. She had haggled: the price is crossed out and a smaller one written in.", "Ценник с соломенной шляпы от солнца. Она торговалась: цена зачёркнута, рядом вписана поменьше."],
+    ["👞", "A pair of new shoelaces, still in their band. On the band: 'for the brown shoes, for the sand'.", "Пара новых шнурков, ещё в обёртке. На ней её рукой: «к коричневым туфлям, для песка»."],
+    ["🧳", "A luggage tag with her address in capitals. Under 'destination' she has written only 'sea'.", "Багажная бирка, адрес заполнен печатными буквами. В графе «куда» написано только: «море»."],
+    ["📝", "A packing list for two. Under your name: 'towel, the blue one; something warm for the evenings'.", "Список вещей на двоих. Под твоим именем: «полотенце, синее; что-нибудь тёплое на вечер»."],
+    ["📞", "A note by the telephone: 'Ring on Sunday. Ask about August. Don't say why yet.'", "Записка у телефона: «Позвонить в воскресенье. Спросить про август. Зачем — пока не говорить»."],
+    ["💬", "Your words, taken down during a call: 'August, yes, probably.' She has crossed out 'probably'.", "Твои слова, записанные во время разговора: «В августе — да, наверное». «Наверное» она зачеркнула."],
+    ["✉️", "An envelope addressed to you, stamped and not sealed. Inside, a sheet with only the date written on it.", "Конверт с твоим адресом, с маркой, не заклеенный. Внутри листок, на котором написано только число."],
+    ["🥪", "Greaseproof paper cut to size for sandwiches. Two pieces, folded together.", "Пергаментная бумага, нарезанная под бутерброды. Два листа, сложенные вместе."],
+    ["🍬", "Two boiled sweets in a twist of paper. On the paper: 'for the bus, in case of travel sickness'.", "Две леденцовые карамельки в бумажке. На ней: «в автобус, если будет укачивать»."],
+    ["💇", "A card from the hairdresser's for the week before the date. Underneath: 'just a trim'.", "Талон в парикмахерскую на неделю раньше той даты. Внизу: «только подровнять»."],
+    ["🧥", "A dry cleaner's ticket for her good cardigan. 'Ready Thursday.' Thursday is underlined.", "Квитанция из химчистки за её выходную кофту. «Готово в четверг». Четверг подчёркнут."],
+    ["🔋", "A receipt for a watch battery, and a note: 'Not the cheap one. The watch must not stop in August.'", "Чек за батарейку для часов и записка: «Не дешёвую. В августе часы не должны встать»."],
+    ["🔘", "Two spare buttons sewn to a scrap of cloth, with a needle and a length of navy pinned through: 'for the journey'.", "Две запасные пуговицы, пришитые к лоскутку, а в нём игла с синей ниткой: «в дорогу»."],
+    ["⏰", "An alarm-clock key in a twist of paper: 'Set for 5.30. The bus is at 6.10.'", "Ключик от будильника в бумажке: «Поставить на 5:30. Автобус в 6:10»."],
+    ["🗓️", "A strip torn from the edge of a newspaper, with a row of small crosses, one for each day. There are eleven spaces left.", "Полоска с края газеты, на ней рядок крестиков, по одному на день. Осталось ещё одиннадцать пустых мест."],
+    ["🧵", "A needle threaded with navy, pushed into a card. On the card: 'the button on your jacket, when you come'.", "Игла с синей ниткой, воткнутая в картонку. На картонке: «пуговица на твоей куртке, когда приедешь»."]
+  ]
 ];
-const KEEP_RU = [
-  'Автобусный билет до моря. Август. «Туда» пробит. «Обратно» нет.',
-  'Ракушка. Внутри карандашом, совсем мелко: «И. — В.»',
-  'Полоска снимков из фотобудки, четыре кадра. На последнем оба смеются и не в фокусе.',
-  'Латунное кольцо от занавески. Изнутри обмотано ниткой, чтобы держалось на пальце.',
-  'Иностранная монетка в бумажке. На бумажке: «на обратную дорогу».',
-  'Открытка из порта. Три слова и погода.',
-  'Компас без стекла. Стрелка всё ещё ищет.',
-  'Марки, отмоченные с конвертов. Страны всё дальше и дальше, а потом обрываются.',
-  'Ключ от почтового ящика, стёртый до блеска.',
-  'Телеграмма, сложенная столько раз, что на сгибах слов уже не прочесть.',
-  'Катушка синей нити. Той же, что на его пальто. Ею подшит и детский плащик.',
-  'Булавка с биркой: «Лена, 2 „Б“».',
-  'Молочный зуб в спичечном коробке. На крышке: «показать папе».',
-  'Игла и крошка портновского мела. Она шила на весь двор.',
-  'Билет на поезд до города. Один. На обороте не её почерком: «Мам, не плачь».',
-  'Каштан из твоего кармана. Карман потом пришлось зашивать.',
-  'Скрепка, согнутая сердечком. Подарок ей на день рождения, от тебя, шести лет.',
-  'Огрызок карандаша. Им на дверном косяке отмечали твой рост и один раз её.',
-  'Кусочек пазла: небо. Остальное висит у неё в прихожей в рамке, с дыркой.',
-  'Открытка твоим почерком: «Бабушка, а когда мы поедем на море?»',
-  'Её очки, перевязанные ниткой у дужки. Синей.',
-  'Записка самой себе: «Плиту выключила. Проверила. Вера».',
-  'Листок календаря, август. Одно число обведено, зачёркнуто и обведено снова.',
-  'Конверт с мелкими купюрами. На нём: «На море. На двоих».',
-  'Два автобусных билета до моря. Август этого года. Ни один не пробит.'
-];
+/*STORY-END*/
+const STORY_TINS = 100, N_STORY = STORY_TINS * 5;
+function storyOf(k) {
+  const tin0 = Math.floor(k / 5), ch = STORY[tin0 % 5];
+  return ch[(Math.floor(tin0 / 5) * 5 + k % 5) % ch.length];
+}
+// the same keepsakes as the album shows them: chapter by chapter, each in the order of its tins
+const STORY_ROUNDS = STORY_TINS / 5;
+// S.sr[c] = story tins of chapter c already finished; the tin of the day and races never use the written story
+function storyRounds() {
+  if (!Array.isArray(S.sr) || S.sr.length !== 5) S.sr = [0, 1, 2, 3, 4].map(c => (S.tin || 1) - 1 > c ? 1 : 0);
+  return S.sr;
+}
+const storyTin = () => !S.daily && !S.race && storyRounds()[(S.tin - 1) % 5] < STORY_ROUNDS;
+const keepsArg = () => Array.isArray(S.keeps) ? S.keeps : storyRounds()[(S.tin - 1) % 5];
+const storyK = (c, j) => (c + 5 * Math.floor(j / 5)) * 5 + j % 5;
 // After the five written chapters the tins go on, and their keepsakes are assembled
 // from parts: an object, then either an inscription (paper things) or where it was kept
 // plus a remark (small things). Remarks belong to the chapter of the tin, so the finds
@@ -615,7 +1087,7 @@ function keepParts(it) {
   const obj = (cat ? GEN.small : GEN.paper)[o] || GEN.small[0];
   return { cat, obj, mid: (cat ? GEN.wrap : GEN.pre)[a] || ['', ''], end: ((cat ? GEN.t : GEN.q)[ch] || [])[b] || ['', ''] };
 }
-const keepEmoji = it => it.g ? keepParts(it).obj[0] : KEEPSAKES[it.k][0];
+const keepEmoji = it => it.g ? keepParts(it).obj[0] : storyOf(it.k)[0];
 function keepText(it) {
   if (!it.g) return L['keep'](it.k);
   const P = keepParts(it), i = settings.lang === 'ru' ? 0 : 1, quote = i ? ['‘', '’'] : ['«', '»'];
@@ -661,7 +1133,7 @@ const lineOpen = (a, b) => pattern().lines.some(l => lineKey(l[0], l[1]) === lin
   stitches.filter(s => lineKey(s[0], s[1]) === lineKey(a, b)).length < pattern().reps;
 const holeOpen = h => [0, 1, 2, 3].some(o => o !== h && lineOpen(h, o));
 
-// About one button in a hundred is a rare one: [name ru, name en, line ru, line en].
+// About one button in forty is a rare one: [name ru, name en, line ru, line en].
 // They are sorted like any other, and each kind is kept in the album.
 const RARES = [
   ['Перламутровая', 'Mother-of-pearl', 'С её выходной блузки. Блузка надевалась трижды.', 'From her best blouse. The blouse was worn three times.'],
@@ -677,6 +1149,150 @@ const RARES = [
   ['Обтянутая ситцем', 'Cloth-covered', 'Обтянута клетчатым ситцем. Из того же ситца были занавески.', 'Covered in checked cotton. The curtains were the same cotton.'],
   ['Божья коровка', 'Ladybird', 'Ты просил пришить её на всё подряд.', 'You asked for it to be sewn on to everything.']
 ];
+// A hundred more: kind 13 + m * 4 + f is picture m (see MOTIF) in finish f (see RARE_FIN). [nameRu, nameEn, lineRu, lineEn]
+/*RARE-BEGIN*/
+const RARE_MORE = [
+  ["Латунная звезда на синем", "Brass star on navy", "С кителя речного капитана. Он заходил подшить рукав и оставался на чай.", "From a river captain's jacket. He came in to have a sleeve taken up and stayed for tea."],
+  ["Эмаль с белой звездой", "White star, red enamel", "Со школьной формы соседского мальчишки. Он потерял её в драке и просил не говорить матери.", "From a schoolboy's uniform next door. He lost it in a fight and asked her not to tell his mother."],
+  ["Чёрная звезда на сливочном", "Black star on cream", "С платья учительницы географии. Она надевала его на все выпускные двадцать лет подряд.", "From the geography teacher's dress. She wore it to every leaving party for twenty years."],
+  ["Серебряная звезда на зелёном", "Silver star on green", "С новогоднего костюма звездочёта. Лена была звездочётом два года подряд.", "From a stargazer's costume for New Year. Lena was the stargazer two years running."],
+  ["Якорь, латунь по синему", "Brass anchor on navy", "Таких Илья привёз целую горсть. Дожила до сих пор только эта.", "Ilya brought back a whole handful of these. This is the one that lasted."],
+  ["Белый якорёк на красном", "White anchor on red", "С матросского платьица Лены. Его надевали к фотографу и больше никуда.", "From Lena's sailor dress. It was worn to the photographer's and nowhere else."],
+  ["Чёрный якорь на кремовом", "Black anchor, cream horn", "С жакета кассирши с автовокзала. Она помнила Веру по имени.", "From the bus-station cashier's jacket. She knew Vera by name."],
+  ["Оловянный якорь на зелёном", "Pewter anchor on green", "С кителя отставного мичмана из пятого дома. Он сам считал пуговицы и всегда одной недосчитывался.", "From the retired petty officer at number five. He counted his own buttons and was always one short."],
+  ["Латунное сердце на синем", "Brass heart on navy", "С платья невесты из шестого дома. Платье было синее, и родня неделю это обсуждала.", "From the bride at number six. Her dress was blue, and the family talked of nothing else for a week."],
+  ["Белое сердечко на красном", "White heart on red", "С валентинки, которую ты сшил ей из лоскутов. Пуговица держалась лучше клея.", "From a valentine you stitched her out of scraps. The button held better than the glue did."],
+  ["Бакелит с чёрным сердцем", "Black heart, cream bakelite", "С кофты вдовы аптекаря. Пуговицы она покупала по одной, на пробу.", "From the chemist's widow's cardigan. She bought buttons one at a time, to see how they wore."],
+  ["Серебряное сердце на зелёном", "Silver heart, forest green", "С сумочки, которую Илья купил в чужом порту. Ремешок порвался в первый же вечер.", "From a handbag Ilya bought in a foreign port. The strap broke on the first evening."],
+  ["Латунный месяц на синем", "Brass moon on navy", "С ночного халата сторожа с лодочной станции. Он дежурил в нём тридцать лет.", "From the boat-station watchman's dressing gown. He kept watch in it for thirty years."],
+  ["Белый месяц на красном", "Cream crescent on red", "С театрального плаща. Клуб ставил «Ночь перед Рождеством», а шила Вера.", "From a stage cloak. The club put on a Christmas play, and Vera did the sewing."],
+  ["Чёрный месяц на кремовом", "Black crescent on cream", "С наволочки, на которой ты спал летом. Ты говорил, что от неё снятся корабли.", "From the pillowcase you slept on in summer. You said it gave you dreams about ships."],
+  ["Серебряный серп на зелёном", "Silver sickle moon, green", "С жилета ночной медсестры. Та приходила за пуговицами в шесть утра, прямо со смены.", "From a night nurse's waistcoat. She came for buttons at six in the morning, straight off her shift."],
+  ["Латунный цветок на синем", "Brass flower on navy", "С платья, в котором Вера ходила на танцы в Дом моряка. Таких на нём было двенадцать.", "From the dress Vera wore to the dances at the Seamen's Club. It had twelve of these."],
+  ["Белая ромашка на красном", "White daisy on red", "С сарафана булочницы. Сарафан всегда пах корицей, а пуговица пахнет до сих пор.", "From the baker's pinafore. It always smelt of cinnamon, and the button still does."],
+  ["Чёрная роза на кремовом", "Black rose on cream", "С траурного платья соседки. Через год она перешила его в весёлое.", "From a neighbour's mourning dress. A year later she had it made over into a cheerful one."],
+  ["Серебряный цветок на зелёном", "Silver flower, green enamel", "С Лениного выпускного платья. Фасон взяли из журнала, пуговицы искали неделю.", "From Lena's leaving-school dress. It was copied from a magazine; the buttons took a week to find."],
+  ["Латунный лист на синем", "Brass leaf on navy", "С пальто учителя рисования. Он крутил её на уроках, пока она не оторвалась.", "From the art teacher's overcoat. He twisted it during lessons until it came off."],
+  ["Белый листок на красном", "Cream leaf on red", "С осенней шапки почтальонши. Писем она тогда уже не носила, а пуговицу принесла.", "From the postwoman's autumn hat. By then she brought no letters, but she did bring this."],
+  ["Роговая, с чёрным листом", "Black leaf, cream horn", "С фартука садовницы из парка. В кармане фартука всегда лежали семена.", "From the park gardener's apron. There were always seeds in its pocket."],
+  ["Серебряный лист на тёмно-зелёном", "Silver leaf, bottle green", "С костюма жениха, который так и не пришёл за ним. Костюм провисел у Веры два года.", "From a groom's suit that was never collected. It hung in Vera's wardrobe for two years."],
+  ["Латунный ключик на синем", "Brass key on navy", "Ключ от сундука Ильи давно потерялся. Этот не подошёл, но она пробовала.", "The key to Ilya's sea chest was lost long ago. This one didn't fit, but she tried."],
+  ["Белый ключ на красном", "White key on red", "С пальто управдома. Он носил на поясе сорок ключей и ни одного от своей двери.", "From the caretaker's coat. He carried forty keys on his belt and none for his own door."],
+  ["Чёрный ключ на бакелите", "Black key, cream bakelite", "С кофты учительницы музыки. Вверх ногами похож на скрипичный ключ.", "From the music teacher's cardigan. Upside down it looks almost like a clef."],
+  ["Серебряный ключ на зелёном", "Silver key on green", "Пришита к ленточке, на которой ты носил ключ от дома. Чтобы было за что держаться.", "Sewn on the ribbon you wore your door key on, so there was something to hold."],
+  ["Латунная корона на синем", "Brass crown on navy", "С чужого мундира с толкучки. Пуговицы Вера сняла, а из остального сшила пальто.", "From a foreign uniform bought at the flea market. Vera kept the buttons and made a coat from the rest."],
+  ["Белая корона на красном", "White crown on red", "С костюма Снежной королевы для утренника. Королева уснула во втором действии.", "From a Snow Queen costume for the school play. The queen fell asleep in the second act."],
+  ["Чёрная корона на кремовом", "Black crown on cream", "С блузки парикмахерши, которая звала себя королевой завивки. Спорить никто не решался.", "From the hairdresser's blouse. She called herself the queen of perms, and nobody argued."],
+  ["Серебряная корона на зелёном", "Silver crown, green enamel", "С бумажной короны на твой день рождения. Корона размокла, пуговица осталась.", "From the paper crown for your birthday. The crown went soggy; the button stayed."],
+  ["Латунная снежинка на синем", "Brass snowflake on navy", "С Лениной шубки, первой и единственной. Её надставляли три зимы подряд.", "From Lena's little fur coat, her first and only. It was let out three winters running."],
+  ["Белая снежинка на красном", "White snowflake on red", "С вязаного свитера Ильи. Вязала Вера, и рукава вышли разной длины.", "From Ilya's jumper. Vera knitted it, and the sleeves came out different lengths."],
+  ["Чёрная снежинка на кремовом", "Black snowflake on cream", "С зимнего пальто кондукторши. Она знала по имени каждого безбилетника на линии.", "From the tram conductor's winter coat. She knew every fare-dodger on the line by name."],
+  ["Серебряная снежинка на зелёном", "Silver snowflake on green", "С новогоднего платья, сшитого за одну ночь. Заказчица пришла тридцать первого в обед.", "From a New Year dress sewn in one night. The customer came in at lunchtime on the thirty-first."],
+  ["Латунное солнце на синем", "Brass sun on navy", "С пляжной сумки приезжей. Сумку забыли на скамейке, и за ней так никто и не вернулся.", "From a visitor's beach bag. The bag was left on a bench and nobody came back for it."],
+  ["Белое солнышко на красном", "Cream sun on red", "С твоей панамы. Ты сам выбрал её из банки и сам пришил, криво.", "From your sun hat. You chose it from the tin and sewed it on yourself, crookedly."],
+  ["Роговая, с чёрным солнцем", "Black sun, cream horn", "С жилета фотографа из парка. Он снимал всех с обезьянкой, а обезьянка кусалась.", "From the park photographer's waistcoat. He took everyone's picture with a monkey, and the monkey bit."],
+  ["Серебряное солнце на зелёном", "Silver sun, deep green", "С пиджака дирижёра духового оркестра. По воскресеньям он играл в парке, по понедельникам сдавал пуговицы.", "From the bandmaster's jacket. He played in the park on Sundays and had his buttons seen to on Mondays."],
+  ["Латунная капля на синем", "Brass drop on navy", "С плаща рыбака, который платил за починку рыбой. Вера не возражала.", "From a fisherman's oilskin. He paid for mending in fish, and Vera didn't object."],
+  ["Белая капелька на красном", "White drop on red", "С Лениных резиновых сапожек. Сапожки текли, пуговица была для красоты.", "From Lena's wellingtons. The boots leaked; the button was just for show."],
+  ["Чёрная капля на кремовом", "Black teardrop on cream", "С рабочего халата бухгалтерши. Капля нарисована, а клякса на халате была настоящая.", "From the bookkeeper's work coat. The drop is painted on; the ink blot on the coat was real."],
+  ["Оловянная капля на зелёном", "Pewter drop on green", "С платья на свадьбу в соседнем селе. Последние пуговицы пришивали в кузове грузовика.", "From a dress for a wedding in the next village. The last buttons went on in the back of a lorry."],
+  ["Латунные вишенки на синем", "Brass cherries on navy", "С кофточки продавщицы газировки. Пока она её носила, сироп тебе наливали бесплатно.", "From the soda-water seller's blouse. While she wore it, your glass came with free syrup."],
+  ["Белые вишни на красном", "Cream cherries on red", "С фартука, в котором Вера варила варенье. Пятна отстирались, пуговица осталась липкой.", "From the apron Vera wore for jam-making. The stains washed out; the button stayed sticky."],
+  ["Чёрные вишни на кремовом", "Black cherries on cream", "С летнего платья, в котором Лена уехала в город. Пуговицу нашли на полу у двери.", "From the summer dress Lena wore when she left for the city. The button was found by the door."],
+  ["Серебряные вишни на зелёном", "Silver cherries, green enamel", "Со шляпки старой актрисы с третьего этажа. Шляпку она надевала, чтобы вынести мусор.", "From the hat of the old actress on the third floor. She put it on to take the rubbish out."],
+  ["Латунный грибок на синем", "Brass mushroom on navy", "С куртки грибника, который знал заветное место. Место он унёс с собой, куртку оставил.", "From a mushroom-picker's jacket. He took his secret spot with him and left the jacket."],
+  ["Мухомор, белым по красному", "Toadstool, cream on red", "Ты был уверен, что она ядовитая, и брал её только в варежке.", "You were sure it was poisonous and would only pick it up with a mitten on."],
+  ["Бакелит с чёрным грибом", "Black mushroom, cream bakelite", "С ручки её штопального грибка. На нём заштопана половина носков на улице.", "From the handle of her darning mushroom. Half the socks in the street were darned on it."],
+  ["Серебряный боровик на зелёном", "Silver cep on green", "С рюкзака туриста, который каждое лето снимал у Веры комнату. Обещал вернуться и возвращался.", "From a hiker's rucksack. He rented Vera's spare room every summer, promised to come back, and did."],
+  ["Латунная рыбка на синем", "Brass fish on navy", "С бушлата юнги, которого Илья однажды привёл ужинать. Юнга съел всё и уснул за столом.", "From a cabin boy's jacket. Ilya brought him home for supper once; he ate everything and fell asleep."],
+  ["Белая рыбка на красном", "White fish on red", "С сумки торговки рыбой. Вера трижды её отстирывала, и трижды без толку.", "From the fishwife's shopping bag. Vera washed it three times, to no effect."],
+  ["Чёрная рыба на кремовом", "Black fish on cream", "Ты ловил её в банке на удочку из нитки. Клевало плохо.", "You used to fish for it in the tin with a line of cotton. It wasn't biting."],
+  ["Серебряная рыба на зелёном", "Silver fish, green enamel", "С выходного пиджака председателя рыбколхоза. Пиджак он надевал раз в год, на отчёт.", "From the fishing co-op chairman's best jacket. He wore it once a year, for the annual report."],
+  ["Латунный кораблик на синем", "Brass sailboat on navy", "С кителя Ильи, ещё до первого рейса. Китель был ему велик, и Вера его ушила.", "From Ilya's jacket, before his first voyage. It was too big for him, and Vera took it in."],
+  ["Белый парус на красном", "White sail on red", "С твоей матроски. Ты отказывался её снимать, пока тебе не дадут настоящий корабль.", "From your sailor top. You refused to take it off until you were given a real ship."],
+  ["Чёрный парусник на кремовом", "Black schooner on cream", "С кухонной занавески. Илья описал в письме занавеску в своей каюте, и Вера сшила такую же.", "From the kitchen curtain. Ilya described the one in his cabin in a letter, and Vera made it to match."],
+  ["Серебряная яхта на зелёном", "Silver yacht on green", "С блейзера дачника, который называл свою лодку яхтой. Лодка черпала бортом.", "From a summer resident's blazer. He called his rowing boat a yacht. It took on water."],
+  ["Латунный колокольчик на синем", "Brass bell on navy", "С формы школьного сторожа. Звонок на перемену он давал всегда на минуту раньше.", "From the school porter's uniform. He rang the bell for break, always a minute early."],
+  ["Белый колокольчик на красном", "White bell on red", "С шапки Деда Мороза. Дед Мороз работал в трамвайном депо и жил за стенкой.", "From Father Frost's hat. Father Frost worked at the tram depot and lived next door."],
+  ["Роговая, с чёрным колоколом", "Black bell, cream horn", "С кофты церковной старосты. Вера чинила ей всё, кроме характера.", "From the churchwarden's cardigan. Vera mended everything of hers except her temper."],
+  ["Серебряный бубенчик на зелёном", "Silver sleigh bell, green", "С козьего ошейника. Коза была соседская и съела Верину бельевую верёвку.", "From a goat's collar. The goat was the neighbour's, and it ate Vera's washing line."],
+  ["Латунный бант на синем", "Brass bow on navy", "С туфель, купленных к возвращению Ильи. Туфли жали, а бант ей нравился.", "From the shoes Vera bought for Ilya's homecoming. The shoes pinched; she liked the bow."],
+  ["Белый бантик на красном", "White bow on red", "С Лениного портфеля в первый класс. Портфель был больше Лены.", "From Lena's first school satchel. The satchel was bigger than Lena."],
+  ["Чёрный бант на кремовом", "Black bow on cream", "С блузки библиотекарши. Она говорила шёпотом даже на примерке.", "From the librarian's blouse. She whispered even during fittings."],
+  ["Серебряный бант на зелёном", "Silver bow, dark green", "С коробки конфет, которую ты подарил ей на Восьмое марта. Съели вы их вдвоём в тот же вечер.", "From a box of chocolates you gave her for Women's Day. The two of you ate them that same evening."],
+  ["Латунный клевер на синем", "Brass clover on navy", "С пиджака любителя лото из соседнего двора. Он верил, что она приносит удачу, и проигрывал каждую неделю.", "From a bingo player's jacket across the yard. He believed it brought luck and lost every week."],
+  ["Белый клевер на красном", "White clover on red", "Листиков четыре, два из них дорисованы. К счастью Вера подходила практично.", "Four leaves, two of them painted in later. Vera had a practical approach to luck."],
+  ["Чёрный трилистник на кремовом", "Black shamrock on cream", "С кофты старушки-соседки, которая гадала на картах. Себе она всегда нагадывала дорогу.", "From the cardigan of the old woman next door who read cards. She always dealt herself a journey."],
+  ["Серебряный клевер на зелёном", "Silver clover, green enamel", "С Лениного платья для экзаменов. Ей достался единственный билет, который она выучила.", "From Lena's exam dress. She drew the one question she had revised."],
+  ["Латунная чайка на синем", "Brass gull on navy", "Пришла в письме из северного порта, завёрнутая в обрывок морской карты.", "It came in a letter from a northern port, wrapped in a scrap of chart."],
+  ["Белая голубка на красном", "White dove on red", "С праздничного банта на первомайскую демонстрацию. Ленин бант был самым большим в колонне.", "From a May Day bow. Lena's bow was the biggest in the whole procession."],
+  ["Чёрная ласточка на кремовом", "Black swallow on cream", "С платья соседки, которая каждую весну считала ласточек под крышей и записывала в тетрадку.", "From the neighbour who counted the swallows under the eaves every spring and wrote them down."],
+  ["Серебряная сорока на зелёном", "Silver magpie on green", "Её утащила сорока с подоконника. Ты полдня гонялся за сорокой по двору и победил.", "A magpie took it off the windowsill. You chased the magpie round the yard for half a day and won."],
+  ["Латунный кот на синем", "Brass cat on navy", "С пальто учительницы младших классов. Дети звали её Кошкой, и она знала.", "From the infant teacher's coat. The children called her the Cat, and she knew."],
+  ["Белая кошка на красном", "White cat on red", "Вера пришила её на подушку, где спал кот. Кот считал, что так и положено.", "Vera sewed it on the cushion the cat slept on. The cat considered this only proper."],
+  ["Чёрный кот на кремовом", "Black cat on cream", "С жакета вахтёрши из общежития. Мимо неё не прошёл ни один кот и ни один студент.", "From the hostel porter's jacket. No cat and no student ever got past her."],
+  ["Серебряный котёнок на зелёном", "Silver kitten, green enamel", "С кофточки, сшитой тебе на вырост. Когда ты до неё дорос, она уже вышла из моды.", "From a cardigan made for you to grow into. By the time you had, it was out of fashion."],
+  ["Латунный домик на синем", "Brass house on navy", "С пиджака плотника, который чинил Вере крыльцо. Крыльцо скрипит до сих пор, пуговица держится.", "From the carpenter's jacket. He mended Vera's porch steps; the steps still creak, the button holds."],
+  ["Белый домик на красном", "White cottage on red", "С новоселья соседей с первого этажа. Хозяйка потеряла её, когда танцевала.", "From a house-warming downstairs. The hostess lost it while dancing."],
+  ["Чёрный домик на кремовом", "Black house on cream", "Ты выпросил её, потому что похожа на твои рисунки: с трубой и обязательно с дымом.", "You begged for it because it looked like your drawings: a chimney, and always smoke."],
+  ["Серебряный дом на зелёном", "Silver house, dark green", "С жакета дамы из горсовета, которая обещала Вере квартиру. Квартиры не дали, жакет перешили.", "From the housing officer's jacket. She promised Vera a flat; the flat never came, the jacket got altered."],
+  ["Латунная ёлка на синем", "Brass fir on navy", "С кителя лесника. Каждую зиму он приносил ёлку раньше, чем его успевали попросить.", "From the forester's tunic. Every winter he brought a tree before anyone asked."],
+  ["Белая ёлочка на красном", "White fir on red", "Её повесили на ёлку вместо игрушки в тот год, когда игрушка разбилась.", "It hung on the tree in place of a bauble the year the bauble broke."],
+  ["Чёрная ель на кремовом", "Black spruce on cream", "С куртки лыжного тренера. К семи утра у него на лыжне была вся детвора улицы.", "From the ski coach's coat. He had every child in the street out on skis by seven."],
+  ["Серебряная ёлочка на зелёном", "Silver pine, green enamel", "С бархатного платья Лены на новогодний вечер в институте. Платье везли в город на коленях, в поезде.", "From Lena's velvet dress for the college New Year dance. It went to the city by train, on Vera's lap."],
+  ["Латунное яблоко на синем", "Brass apple on navy", "С пиджака агронома, который двадцать лет выводил новый сорт. Сорт он назвал в честь жены.", "From the agronomist's jacket. He spent twenty years breeding a new apple and named it after his wife."],
+  ["Белое яблочко на красном", "Cream apple on red", "С фартука школьной поварихи. Пока фартук был у Веры в починке, тебе давали добавку.", "From the school cook's apron. While Vera had it for mending, you got second helpings."],
+  ["Бакелит с чёрным яблоком", "Black apple, cream bakelite", "С кофты Вериной подруги по швейной мастерской. Обе приходили на смену с яблоком в кармане.", "From the cardigan of Vera's friend at the sewing workshop. They both came to work with an apple."],
+  ["Серебряное яблоко на зелёном", "Silver apple on green", "С рубашки, в которой ты застрял на соседской яблоне. Слезал ты уже без неё.", "From the shirt you got stuck in up the neighbours' apple tree. You came down without it."],
+  ["Латунный зонтик на синем", "Brass umbrella on navy", "С плаща, забытого в автобусе. Вера сдала его в бюро находок, без одной пуговицы.", "From a raincoat left on the bus. Vera handed it in to lost property, minus one button."],
+  ["Белый зонт на красном", "White parasol on red", "С кружевного зонтика дачницы. Зонтик был от солнца, а в ту субботу шёл дождь.", "From a summer visitor's lace parasol. It was meant for sun, and that Saturday it rained."],
+  ["Чёрный зонт на кремовом", "Black umbrella on cream", "С пальто нотариуса, который ходил с зонтом в любую погоду. Зонт ни разу не раскрылся.", "From the notary's overcoat. He carried an umbrella in all weathers and never once opened it."],
+  ["Серебряный зонт на зелёном", "Silver umbrella, green", "С дождевика, сшитого Лене из клеёнки. Дождевик блестел, как мокрая лягушка.", "From an oilcloth mac Vera made for Lena. It shone like a wet frog."],
+  ["Латунная чашка на синем", "Brass cup on navy", "С жакета буфетчицы с вокзала. Она наливала Вере чай раньше, чем та подходила к стойке.", "From the station café woman's jacket. She poured Vera's tea before Vera reached the counter."],
+  ["Белая чашечка на красном", "White teacup on red", "Ты пришил её к салфетке под своей чашкой, чтобы никто не перепутал.", "You sewed it on the napkin under your cup, so nobody would mix them up."],
+  ["Чёрная чашка на кремовом", "Black cup on cream", "С кофты, в которой Вера шила по вечерам. На манжете всегда были пятна от чая.", "From the cardigan Vera wore for sewing in the evenings. The cuff always had tea stains on it."],
+  ["Серебряный кубок на зелёном", "Silver cup, green enamel", "С формы футбольной команды депо. Кубок они так и не взяли, пуговицы были на всякий случай.", "From the depot football team's kit. They never won the cup; the buttons were just in case."]
+];
+/*RARE-END*/
+RARE_MORE.forEach(r => RARES.push(r));
+const RARE_FIN = [['#1c2a52', '#dcb84e'], ['#b3262e', '#fff3e2'], ['#f3ead6', '#2a2320'], ['#2f5a44', '#dfe5e8']];   // ground, picture
+// the pictures, drawn in a circle of radius 1 with the finish's colour already set; bg is the ground
+const MOTIF = (() => {
+  const poly = (g, pts) => { g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
+  const dot = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+  const T = Math.PI * 2;
+  return [
+    g => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = -T / 4 + i * T / 10, q = i % 2 ? 0.27 : 0.64; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.closePath(); g.fill(); },   // star
+    g => { g.beginPath(); g.moveTo(0, -0.4); g.lineTo(0, 0.52); g.moveTo(-0.26, -0.18); g.lineTo(0.26, -0.18); g.moveTo(-0.46, 0.18); g.quadraticCurveTo(0, 0.82, 0.46, 0.18); g.stroke();
+           g.beginPath(); g.arc(0, -0.5, 0.09, 0, T); g.stroke(); },   // anchor
+    g => { g.beginPath(); g.moveTo(0, 0.58); g.bezierCurveTo(-0.95, -0.05, -0.45, -0.72, 0, -0.24); g.bezierCurveTo(0.45, -0.72, 0.95, -0.05, 0, 0.58); g.fill(); },   // heart
+    (g, bg) => { dot(g, -0.05, 0, 0.56); g.fillStyle = bg; dot(g, 0.2, -0.1, 0.47); },   // crescent
+    (g, bg) => { for (let i = 0; i < 5; i++) dot(g, Math.cos(i * T / 5 - 1.57) * 0.4, Math.sin(i * T / 5 - 1.57) * 0.4, 0.21); g.fillStyle = bg; dot(g, 0, 0, 0.14); },   // flower
+    (g, bg) => { g.beginPath(); g.moveTo(-0.52, 0.52); g.quadraticCurveTo(-0.6, -0.5, 0.52, -0.52); g.quadraticCurveTo(0.6, 0.5, -0.52, 0.52); g.fill();
+                 g.strokeStyle = bg; g.lineWidth = 0.05; g.beginPath(); g.moveTo(-0.45, 0.45); g.lineTo(0.32, -0.32); g.stroke(); },   // leaf
+    g => { g.beginPath(); g.arc(-0.34, 0, 0.21, 0, T); g.moveTo(-0.13, 0); g.lineTo(0.62, 0); g.moveTo(0.4, 0); g.lineTo(0.4, 0.22); g.moveTo(0.58, 0); g.lineTo(0.58, 0.22); g.stroke(); },   // key
+    g => poly(g, [[-0.56, 0.36], [-0.56, -0.3], [-0.28, 0.02], [0, -0.46], [0.28, 0.02], [0.56, -0.3], [0.56, 0.36]]),   // crown
+    g => { g.beginPath(); for (let i = 0; i < 6; i++) { const a = i * T / 6, c = Math.cos(a), n = Math.sin(a); g.moveTo(0, 0); g.lineTo(c * 0.62, n * 0.62);
+             g.moveTo(c * 0.4 - n * 0.13, n * 0.4 + c * 0.13); g.lineTo(c * 0.5, n * 0.5); g.lineTo(c * 0.4 + n * 0.13, n * 0.4 - c * 0.13); } g.stroke(); },   // snowflake
+    g => { dot(g, 0, 0, 0.27); g.beginPath(); for (let i = 0; i < 8; i++) { const a = i * T / 8; g.moveTo(Math.cos(a) * 0.4, Math.sin(a) * 0.4); g.lineTo(Math.cos(a) * 0.64, Math.sin(a) * 0.64); } g.stroke(); },   // sun
+    g => { g.beginPath(); g.moveTo(0, -0.62); g.bezierCurveTo(0.62, 0.1, 0.42, 0.62, 0, 0.62); g.bezierCurveTo(-0.42, 0.62, -0.62, 0.1, 0, -0.62); g.fill(); },   // drop
+    g => { dot(g, -0.26, 0.3, 0.21); dot(g, 0.28, 0.36, 0.21); g.beginPath(); g.moveTo(-0.26, 0.1); g.quadraticCurveTo(-0.1, -0.4, 0.2, -0.56); g.moveTo(0.28, 0.16); g.quadraticCurveTo(0.32, -0.3, 0.2, -0.56); g.stroke(); },   // cherries
+    g => { g.beginPath(); g.arc(0, 0.02, 0.56, Math.PI, 0); g.closePath(); g.fill(); g.fillRect(-0.14, 0, 0.28, 0.52); },   // mushroom
+    (g, bg) => { g.beginPath(); g.ellipse(-0.1, 0, 0.42, 0.26, 0, 0, T); g.fill(); poly(g, [[0.26, 0], [0.64, -0.28], [0.64, 0.28]]); g.fillStyle = bg; dot(g, -0.3, -0.06, 0.05); },   // fish
+    g => { poly(g, [[-0.56, 0.2], [0.56, 0.2], [0.36, 0.5], [-0.36, 0.5]]); poly(g, [[0.06, -0.54], [0.06, 0.1], [0.5, 0.1]]); g.beginPath(); g.moveTo(-0.02, 0.2); g.lineTo(-0.02, -0.58); g.stroke(); },   // boat
+    g => { g.beginPath(); g.moveTo(-0.52, 0.34); g.quadraticCurveTo(-0.32, 0.2, -0.32, -0.1); g.quadraticCurveTo(-0.32, -0.54, 0, -0.54); g.quadraticCurveTo(0.32, -0.54, 0.32, -0.1);
+           g.quadraticCurveTo(0.32, 0.2, 0.52, 0.34); g.closePath(); g.fill(); dot(g, 0, 0.48, 0.09); },   // bell
+    g => { poly(g, [[0, 0], [-0.62, -0.36], [-0.62, 0.36]]); poly(g, [[0, 0], [0.62, -0.36], [0.62, 0.36]]); dot(g, 0, 0, 0.13); },   // bow
+    g => { for (let i = 0; i < 3; i++) dot(g, Math.cos(i * T / 3 - 1.57) * 0.27, Math.sin(i * T / 3 - 1.57) * 0.27 - 0.08, 0.23); g.beginPath(); g.moveTo(0, 0.05); g.quadraticCurveTo(0.04, 0.4, 0.24, 0.62); g.stroke(); },   // clover
+    g => { g.beginPath(); g.ellipse(-0.02, 0.08, 0.38, 0.25, 0, 0, T); g.fill(); dot(g, 0.3, -0.2, 0.17); poly(g, [[0.45, -0.24], [0.68, -0.17], [0.45, -0.1]]); poly(g, [[-0.3, 0.02], [-0.68, -0.2], [-0.6, 0.16]]); },   // bird
+    (g, bg) => { dot(g, 0, 0.1, 0.42); poly(g, [[-0.41, -0.06], [-0.37, -0.56], [-0.08, -0.28]]); poly(g, [[0.41, -0.06], [0.37, -0.56], [0.08, -0.28]]); g.fillStyle = bg; dot(g, -0.16, 0.04, 0.06); dot(g, 0.16, 0.04, 0.06); },   // cat
+    (g, bg) => { poly(g, [[-0.62, -0.04], [0, -0.6], [0.62, -0.04]]); g.fillRect(-0.42, -0.06, 0.84, 0.56); g.fillStyle = bg; g.fillRect(-0.1, 0.2, 0.2, 0.3); },   // house
+    g => { poly(g, [[0, -0.64], [-0.3, -0.2], [0.3, -0.2]]); poly(g, [[0, -0.4], [-0.42, 0.12], [0.42, 0.12]]); poly(g, [[0, -0.12], [-0.54, 0.42], [0.54, 0.42]]); g.fillRect(-0.08, 0.42, 0.16, 0.18); },   // fir tree
+    g => { dot(g, -0.14, 0.14, 0.31); dot(g, 0.14, 0.14, 0.31); g.beginPath(); g.moveTo(0, -0.12); g.lineTo(0.06, -0.46); g.stroke(); g.beginPath(); g.ellipse(0.24, -0.4, 0.15, 0.07, -0.5, 0, T); g.fill(); },   // apple
+    g => { g.beginPath(); g.arc(0, -0.04, 0.6, Math.PI, 0); g.closePath(); g.fill(); g.beginPath(); g.moveTo(0, -0.04); g.lineTo(0, 0.42); g.quadraticCurveTo(0, 0.62, 0.2, 0.58); g.stroke(); },   // umbrella
+    g => { poly(g, [[-0.42, -0.26], [0.3, -0.26], [0.22, 0.42], [-0.34, 0.42]]); g.beginPath(); g.arc(0.32, 0.06, 0.18, -1.35, 1.35); g.stroke(); }   // cup
+  ];
+})();
 // Grandma's note asks for a few buttons of a kind; each request was for something
 const PURPOSES = [
   ['Для Лениной кофты', "For Lena's cardigan"], ['На наволочку', 'For the pillowcase'],
@@ -828,8 +1444,8 @@ function buildPile(seed, tin, diff, keeps) {
   const rng3 = mulberry32(seed ^ 0x2545f491), fl = n => Math.floor(rng3() * n);
   for (let k = 0; k < TOTAL; k++) {
     const ki = KEEP_POS.indexOf(k);
-    if (ki >= 0) items.push(keeps && keeps[ki] ? { t: 'keep', g: keeps[ki] }
-                                             : { t: 'keep', k: ((tin - 1) * KEEP_POS.length + ki) % KEEPSAKES.length });
+    if (ki >= 0) items.push(Array.isArray(keeps) && keeps[ki] ? { t: 'keep', g: keeps[ki] }
+                                             : { t: 'keep', k: (((tin - 1) % 5 + 5 * (typeof keeps === 'number' ? keeps : Math.floor((tin - 1) / 5))) * KEEP_POS.length + ki) % N_STORY });
     else if (coatAt.includes(k)) items.push(COAT_ITEM);
     else {
       const b = { t: 'btn', c: Math.floor(rng() * 5), s: Math.floor(rng() * 3),
@@ -837,9 +1453,9 @@ function buildPile(seed, tin, diff, keeps) {
                   p: loc, f: rng2() < 0.4 ? THEMES[loc].shape : 0 };
       const u = rng3();
       if (k > 5) {
-        if (u < 0.012) b.w = 1 + fl(RARES.length);
-        else if (u < 0.032) { b.e = 1; b.x = { t: 'btn', c: fl(5), s: fl(3), h: fl(2), m: fl(3), p: loc, f: rng3() < 0.4 ? THEMES[loc].shape : 0 }; }
-        else if (u < 0.060) b.e = 2;
+        if (u < 0.026) b.w = 1 + fl(RARES.length);
+        else if (u < 0.046) { b.e = 1; b.x = { t: 'btn', c: fl(5), s: fl(3), h: fl(2), m: fl(3), p: loc, f: rng3() < 0.4 ? THEMES[loc].shape : 0 }; }
+        else if (u < 0.074) b.e = 2;
         else if (u < 0.073) b.e = 3;
       }
       items.push(b);
@@ -1131,6 +1747,13 @@ function drawRare(g, r, R, f) {
     disc('rgba(250,247,240,.95)');
     g.fillStyle = 'rgba(200,60,70,.45)';
     for (let k = -3; k < 3; k++) { g.fillRect(k * R * 0.3, -R, R * 0.15, R * 2); g.fillRect(-R, k * R * 0.3, R * 2, R * 0.15); }
+  } else if (r > 12) {    // one of the hundred: a picture in a finish
+    const fin = RARE_FIN[(r - 13) % 4], m = MOTIF[Math.floor((r - 13) / 4) % MOTIF.length];
+    disc(fin[0]);
+    g.scale(R, R);
+    g.fillStyle = g.strokeStyle = fin[1]; g.lineWidth = 0.085; g.lineCap = g.lineJoin = 'round';
+    m(g, fin[0]);
+    g.lineCap = g.lineJoin = 'butt';
   } else {                // ladybird
     disc('rgba(214,40,40,.96)');
     g.fillStyle = '#17110f';
@@ -1268,7 +1891,7 @@ const LANGS = {
     streak: n => n + ' in a row!', row: n => n + ' in a row',
     sewHow: n => 'Sew it ' + n + ': ' + TAP.toLowerCase() + ' a hole, then the hole at the other end of a dotted line.',
     sewWrong: 'Not there. Follow the dotted lines.',
-    aStory: 'The story', aRare: 'Rare buttons', aOther: 'Other finds', aDays: 'Tins of the day',
+    aStory: 'Chapter', aRare: 'Rare buttons', aOther: 'Other finds', aDays: 'Tins of the day',
     aSum: (k, n, b) => `keepsakes: ${k} · notes done: ${n} · best run: ${b}`,
     aHint: TAP + ' a find to read about it.', aMissing: 'Not found yet.', aCount: n => 'Found: ' + n + '.', missN: m => 'mistakes: ' + m,
     lids: ['SWEETS', 'TEA', 'THREAD', 'COCOA', 'BISCUITS'],
@@ -1285,7 +1908,7 @@ const LANGS = {
     short: (g, n) => g.en + (n > 1 ? `, ${n} buttons short` : n === 1 ? ', one button short' : ''), mended: g => `${g.en}, mended`,
     stats: (t, n, k, time) => `Tin ${t} · ${n} buttons sorted · ${k} keepsakes found · time ${time}`,
     endLine: 'The rain keeps on. There are always more tins.', keepSorting: 'Keep sorting', again: 'Start again',
-    keep: k => KEEPSAKES[k][1],
+    keep: k => storyOf(k)[1],
     rulesTitle: 'How to play',
     rulesList: [
       TAP + ' the tin and one button rolls out onto the table.',
@@ -1296,7 +1919,7 @@ const LANGS = {
       'The garment in the corner is one button short. The missing button is somewhere in the last third of the tin and looks like its two neighbours. Drag any button onto the garment to compare: only the real one stays. It cannot go into a jar.',
       'Then sew it on. Dotted lines show the stitch: ' + TAP.toLowerCase() + ' a hole, then the hole at the other end of a dotted line. Every line needs two or three stitches. The stitch changes from tin to tin: a cross, two bars, a square, a zigzag, two columns, a crow\'s foot.',
       'Grandma\'s note on the table asks for a few buttons of a kind, for example "red · 4 holes — 0/3". When such a button comes up, drag it onto the note instead of a jar. You can ignore the note; nothing is lost.',
-      'About one button in a hundred is a rare one, with a picture on it. It is sorted like any other and is kept in the album. Now and then two buttons come out stuck together (' + TAP.toLowerCase() + ' to pull them apart; the second waits its turn), one rolls off the mat, or the cat bats it away (' + TAP.toLowerCase() + ' it to bring it back).',
+      'About one button in forty is a rare one, with a picture on it. It is sorted like any other and is kept in the album. Now and then two buttons come out stuck together (' + TAP.toLowerCase() + ' to pull them apart; the second waits its turn), one rolls off the mat, or the cat bats it away (' + TAP.toLowerCase() + ' it to bring it back).',
       'In the labelled modes, buttons put in the right jar one after another make a run: each click rings a little higher, and every tenth gets a flourish. A wrong jar ends the run.',
       'The tin of the day in the menu is the same for everyone on that date: sorted by colour, two buttons to find. When it is empty you see your time and mistakes and can copy them for a friend. Your ordinary game is kept as it was.',
       '"Play with a friend" in the menu makes a room: send the link, and when the host presses Start everyone gets the same tin, sorted by colour, with one button to find. You see how far the others are next to your clock. After the tin of the day you also see today\'s table of times; the name shown there is yours to choose.',
@@ -1348,7 +1971,7 @@ const LANGS = {
     streak: n => n + ' подряд!', row: n => 'подряд: ' + n,
     sewHow: n => 'Шьём ' + n + ': нажмите на дырочку, потом на дырочку на другом конце пунктира.',
     sewWrong: 'Не сюда. Шейте по пунктиру.',
-    aStory: 'История', aRare: 'Редкие пуговицы', aOther: 'Другие находки', aDays: 'Жестянки дня',
+    aStory: 'Глава', aRare: 'Редкие пуговицы', aOther: 'Другие находки', aDays: 'Жестянки дня',
     aSum: (k, n, b) => `вещиц: ${k} · записок выполнено: ${n} · лучшая серия: ${b}`,
     aHint: 'Нажмите на находку, чтобы прочитать о ней.', aMissing: 'Ещё не найдено.', aCount: n => 'Найдено: ' + n + '.', missN: m => 'ошибок: ' + m,
     lids: ['ЛЕДЕНЦЫ', 'ЧАЙ', 'НИТКИ', 'КАКАО', 'ПЕЧЕНЬЕ'],
@@ -1365,7 +1988,7 @@ const LANGS = {
     short: (g, n) => g.ru[1] + (n > 1 ? `, не хватает ${n} пуговиц` : n === 1 ? ', не хватает пуговицы' : ''), mended: g => g.ru[1] + ', починено',
     stats: (t, n, k, time) => `Жестянка ${t} · разобрано пуговиц: ${n} · найдено памятных вещиц: ${k} · время: ${time}`,
     endLine: 'Дождь всё идёт. Жестянки не кончаются.', keepSorting: 'Разбирать дальше', again: 'Начать заново',
-    keep: k => KEEP_RU[k],
+    keep: k => storyOf(k)[2],
     rulesTitle: 'Как играть',
     rulesList: [
       'Нажмите на жестянку, и на стол выкатится одна пуговица.',
@@ -1376,7 +1999,7 @@ const LANGS = {
       'На одежде в углу не хватает одной пуговицы. Она лежит где-то в последней трети жестянки и выглядит как две соседние. Перетащите любую пуговицу на одежду, чтобы сравнить: останется только настоящая. В банку её положить нельзя.',
       'Потом пуговицу нужно пришить. Пунктир показывает шов: нажмите на дырочку, потом на дырочку на другом конце пунктира. По каждой линии нужно пройти два или три раза. Шов от жестянки к жестянке разный: крестом, двумя полосками, квадратом, зигзагом, двумя столбиками, птичьей лапкой.',
       'На столе лежит бабушкина записка: в ней просят несколько пуговиц одного вида, например «красные · 4 дырочки — 0/3». Когда попадётся такая, перетащите её на записку, а не в банку. Записку можно не выполнять, ничего не потеряется.',
-      'Примерно одна пуговица из ста редкая, с рисунком. Она сортируется как обычная и остаётся в альбоме. Иногда две пуговицы выпадают слипшимися (нажмите, чтобы разнять; вторая подождёт своей очереди), иногда пуговица скатывается с салфетки или её сбивает лапой кот (нажмите на неё, чтобы вернуть).',
+      'Примерно одна пуговица из сорока редкая, с рисунком. Она сортируется как обычная и остаётся в альбоме. Иногда две пуговицы выпадают слипшимися (нажмите, чтобы разнять; вторая подождёт своей очереди), иногда пуговица скатывается с салфетки или её сбивает лапой кот (нажмите на неё, чтобы вернуть).',
       'В режимах с подписями пуговицы, положенные подряд в свои банки, складываются в серию: каждый щелчок звучит чуть выше, а каждый десятый отмечается перезвоном. Чужая банка обрывает серию.',
       '«Жестянка дня» в меню в один и тот же день у всех одинаковая: по цвету, найти две пуговицы. Когда она опустеет, вы увидите своё время и число ошибок и сможете скопировать их для друга. Обычная игра при этом остаётся как была.',
       '«Играть с другом» в меню создаёт комнату: отправьте ссылку, и когда хозяин нажмёт «Старт», всем достанется одна и та же жестянка, по цвету, с одной пуговицей для поиска. Рядом с часами видно, как далеко продвинулись остальные. После жестянки дня показывается таблица времени за сегодня; имя в ней вы выбираете сами.',
@@ -1787,9 +2410,10 @@ function rollTin() {
   S.seed = (Math.random() * 0x7fffffff) | 0;
   S.next = 0; S.cur = null; S.placed = false; S.sewn = false;
   S.found = 0; S.diff = settings.diff;
+  if (!Array.isArray(S.keeps)) storyRounds()[(S.tin - 1) % 5]++;   // that tin told a piece of the written story
   S.tin++;
-  S.keeps = S.tin > 5 ? genKeeps(S.tin) : null;   // the written story is told once; after it, new finds
-  pile = buildPile(S.seed, S.tin, S.diff, S.keeps);
+  S.keeps = storyTin() ? null : genKeeps(S.tin);   // the written story is told once; after it, new finds
+  pile = buildPile(S.seed, S.tin, S.diff, keepsArg());
   S.notes = makeNotes(0);
   sprites.clear();   // the new place has its own palette
   applyAmbience();
@@ -1798,12 +2422,12 @@ function setup() {
   S.tin = S.tin || 1;
   if (!MISSING[S.diff]) S.diff = 1;
   if (typeof S.found !== 'number') S.found = S.placed ? S.diff : 0;
-  if (S.tin > 5 && !Array.isArray(S.keeps)) S.keeps = genKeeps(S.tin, S.daily || S.race ? mulberry32(S.seed ^ 0x51ed270b) : null);
-  pile = buildPile(S.seed, S.tin, S.diff, S.keeps);
+  if (!storyTin() && !Array.isArray(S.keeps)) S.keeps = genKeeps(S.tin, S.daily || S.race ? mulberry32(S.seed ^ 0x51ed270b) : null);
+  pile = buildPile(S.seed, S.tin, S.diff, keepsArg());
   S.streak = S.streak || 0; S.miss = S.miss || 0;
   if (!Array.isArray(S.notes)) S.notes = makeNotes(Math.max(0, S.next - (S.cur ? 1 : 0)));
   // whatever this game has already found belongs in the album
-  if (!S.daily && !S.race) for (let t = 1; t < Math.min(S.tin, 6); t++) for (let i = 0; i < KEEP_POS.length; i++) albumAdd({ k: (t - 1) * KEEP_POS.length + i }, t, true);
+  if (!S.daily && !S.race) storyRounds().forEach((n, c) => { for (let j = 0; j < n * 5 && j < STORY_ROUNDS * 5; j++) albumAdd({ k: storyK(c, j) }, c + 1 + 5 * Math.floor(j / 5), true); });
   KEEP_POS.forEach(p => { if (p < S.next - (S.cur ? 1 : 0)) albumAdd(pile.items[p], S.tin, true); });
   saveAlbum();
   // older saves stored jar buttons as pile indexes; give each its own design
@@ -2109,17 +2733,24 @@ function albumText(id) {
 function renderAlbum() {
   const cell = (id, has, inner) => `<span class="it${has ? '' : ' no'}${albSel === id ? ' sel' : ''}" data-i="${id}">${inner}</span>`;
   const got = id => A.keeps.some(e => e.id === id);
-  const story = KEEPSAKES.map((k, n) => cell('k' + n, got('k' + n), got('k' + n) ? k[0] : '·')).join('');
+  const have = new Set(A.keeps.map(e => e.id));
+  let nStory = 0;
+  const story = STORY.map((ch, c) => {
+    let n = 0;
+    const cells = ch.map((it, j) => { const id = 'k' + storyK(c, j), h = have.has(id); if (h) n++; return cell(id, h, h ? it[0] : '·'); }).join('');
+    nStory += n;
+    return `<h3>${L.aStory} ${c + 1} · ${tl([GARMENTS[c].ru[1], GARMENTS[c].en])} · ${n}/${ch.length}</h3><div class="grid">${cells}</div>`;
+  }).join('');
   const rare = RARES.map((r, n) => cell('r' + (n + 1), A.rare[n + 1], A.rare[n + 1] ? `<img src="${rareImg(n + 1)}" alt="">` : '?')).join('');
   const other = A.keeps.filter(e => e.g).slice(-240).reverse().map(e => cell(e.id, true, keepEmoji(e))).join('');
   const days = Object.keys(A.daily).sort().slice(-7).reverse()
     .map(d => `<p class="dl">${d} · ${fmtTime(A.daily[d].t)} · ${L.missN(A.daily[d].m)}</p>`).join('');
-  const nStory = KEEPSAKES.filter((k, n) => got('k' + n)).length, nRare = RARES.filter((r, n) => A.rare[n + 1]).length;
+  const nRare = RARES.filter((r, n) => A.rare[n + 1]).length;
   $('aTitle').textContent = L.album; $('bABack').textContent = L.back;
   $('aSum').textContent = L.aSum(A.keeps.length, A.notes, A.best);
   $('aDet').textContent = albSel ? albumText(albSel) : L.aHint;
   $('aBody').innerHTML =
-    `<h3>${L.aStory} · ${nStory}/${KEEPSAKES.length}</h3><div class="grid">${story}</div>` +
+    story +
     `<h3>${L.aRare} · ${nRare}/${RARES.length}</h3><div class="grid">${rare}</div>` +
     (other ? `<h3>${L.aOther} · ${A.keeps.filter(e => e.g).length}</h3><div class="grid">${other}</div>` : '') +
     (days ? `<h3>${L.aDays}</h3>${days}` : '');
@@ -2239,7 +2870,7 @@ $('bDiff').addEventListener('click', () => {
   settings.diff = settings.diff % 3 + 1;
   if (!S.daily && !S.race && S.next === 0 && S.found === 0 && !cur) {   // tin not started yet: applies at once
     S.diff = settings.diff;
-    pile = buildPile(S.seed, S.tin, S.diff, S.keeps);
+    pile = buildPile(S.seed, S.tin, S.diff, keepsArg());
     S.notes = makeNotes(0);
     dirty = true;
     if (hasSave) save();
@@ -3137,7 +3768,7 @@ setup();
 resize();
 openMenu();
 window.__tin = () => ({ THEMES, PALETTES, S, cur, phase, pile, stitches, caption, genKeeps, keepText, settings,
-                        wait, A, NOTE, acc, race, check: () => checkEmpty(), lay: () => ({ scale, W, H, portrait, TIN, CX, CY, JARS, MODEBTN, COAT, NOTE, SHELF, WAIT }), mergeAlbum, pattern, noteFits, albumText, today });
+                        wait, A, NOTE, acc, race, rareImg, RARES, storyOf, storyK, STORY, buildPile, roll: () => rollTin(), setup: () => setup(), renderAlbum: () => renderAlbum(), check: () => checkEmpty(), lay: () => ({ scale, W, H, portrait, TIN, CX, CY, JARS, MODEBTN, COAT, NOTE, SHELF, WAIT }), mergeAlbum, pattern, noteFits, albumText, today });
 requestAnimationFrame(frame);
 if (ONLINE) {   // came by a friend's link: straight into the room
   const m = /[?&]room=([A-Za-z0-9]{5})\b/.exec(location.search || '');
