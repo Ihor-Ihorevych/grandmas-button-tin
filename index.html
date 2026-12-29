@@ -130,7 +130,39 @@ const TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').mat
 const TAP = TOUCH ? 'Tap' : 'Click';
 const SAVE_KEY = 'buttonTin.save.v1', SET_KEY = 'buttonTin.settings.v1';
 
-const COLORS = ['#c8504f', '#5a8cc2', '#74a05f', '#e0b84f', '#efe4cc'];
+// Every tin is sorted in its own place. Each place has a table, a mat under the button,
+// a tin, a kind of jar, a button palette and one button shape of its own.
+// Palettes keep the same five families (red, blue, green, yellow, light) so that
+// sorting by colour means the same thing everywhere.
+const PALETTES = [
+  ['#d98b7a', '#7fb3cf', '#9cbf8f', '#ecd18a', '#f6efe0'],   // sun-bleached
+  ['#8f3b45', '#3d5a80', '#4f6f5c', '#b8974a', '#d5d2c8'],   // dark and cold
+  ['#d1495b', '#3a7ca5', '#5b9a6a', '#edae49', '#f2e9dc'],   // tailor's chalk
+  ['#e8553f', '#3f9be0', '#62b84f', '#f6c62d', '#fff4d6'],   // bright summer
+  ['#c8504f', '#5a8cc2', '#74a05f', '#e0b84f', '#efe4cc']    // as it is now
+];
+const THEMES = [
+  { // veranda by the sea: painted boards, striped cloth, enamel bowls, a sweets tin
+    table: ['#6f8a8c', '#557072'], kind: 'boards', line: 'rgba(255,255,255,.11)', tint: 'rgba(255,214,140,.12)', vig: 'rgba(25,40,45,.36)',
+    mat: 'cloth', tin: ['#c9665a', '#7d2b27', '#f1e2c0', '#a8463d'],
+    jar: { fill: '#e9ece8', rim: '#f8f8f4', line: '#2f4a6b' }, rain: 0.5, tick: 0 },
+  { // hallway by the letterbox: dark wood, lace runner, smoky glass, a tea tin
+    table: ['#4a3426', '#30211a'], kind: 'planks', step: 95, line: 'rgba(0,0,0,.28)', tint: 'rgba(120,150,200,.10)', vig: 'rgba(8,12,24,.55)',
+    mat: 'runner', tin: ['#55664f', '#20281f', '#c9a44c', '#3d4a3a'],
+    jar: { fill: 'rgba(215,175,115,.20)', rim: 'rgba(225,190,130,.6)', gloss: true }, rain: 0.65, tick: 1.3 },
+  { // sewing table: cutting mat with a grid, pattern paper, wooden boxes, a thread tin
+    table: ['#2f6b57', '#235245'], kind: 'grid', tint: 'rgba(255,240,200,.06)', vig: 'rgba(0,20,15,.42)',
+    mat: 'paper', tin: ['#b98d5f', '#6f4e2f', '#3b2a1a', '#a67c52'],
+    jar: { fill: '#b9925f', rim: '#7a5530', rimW: 13 }, rain: 0.8, tick: 1 },
+  { // kitchen in summer: checked oilcloth, a plate, teacups, a cocoa tin
+    table: ['#5f86a8', '#4c7193'], kind: 'check', tint: 'rgba(255,235,170,.14)', vig: 'rgba(20,35,60,.30)',
+    mat: 'plate', tin: ['#e3b24a', '#a8741d', '#5a3418', '#d9a53a'],
+    jar: { fill: '#f4efe4', rim: '#ffffff', handle: true, line: '#d9534f' }, rain: 0.35, tick: 0.7 },
+  { // the room as it is now: the old table and doily, glass jars, the biscuit tin
+    table: ['#8d6a4a', '#6d4e35'], kind: 'planks', step: 150, line: 'rgba(40,25,15,.22)', tint: null, vig: 'rgba(0,0,0,.42)',
+    mat: 'doily', tin: ['#4a9296', '#24575b', '#d2b46a', '#2c6a6e'],
+    jar: { fill: 'rgba(235,240,240,.2)', rim: 'rgba(215,235,240,.6)', gloss: true }, rain: 1, tick: 1 }
+];
 const SIZES = [0.75, 1, 1.25];
 const HOLES = [2, 4];
 // materials: 0 plastic, 1 metal, 2 wood
@@ -323,12 +355,15 @@ function buildPile(seed, tin, diff) {
     coatAt.push(p);
   });
   const items = [], pos = [];
+  // shapes come from a second stream, so the order of the pile is the same as before
+  const loc = (tin - 1) % THEMES.length, rng2 = mulberry32(seed ^ 0x5bd1e995);
   for (let k = 0; k < TOTAL; k++) {
     const ki = KEEP_POS.indexOf(k);
     if (ki >= 0) items.push({ t: 'keep', k: ((tin - 1) * KEEP_POS.length + ki) % KEEPSAKES.length });
     else if (coatAt.includes(k)) items.push(COAT_ITEM);
     else items.push({ t: 'btn', c: Math.floor(rng() * 5), s: Math.floor(rng() * 3),
-                      h: Math.floor(rng() * 2), m: Math.floor(rng() * 3) });
+                      h: Math.floor(rng() * 2), m: Math.floor(rng() * 3),
+                      p: loc, f: rng2() < 0.4 ? loc + 1 : 0 });
     const a = rng() * TAU, d = Math.sqrt(rng()) * 150;
     pos.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, rot: rng() * TAU });
   }
@@ -343,6 +378,8 @@ const bigR = it => it.t === 'keep' ? 90 : 95 * sizeOf(it);
 const dragR = it => 52 * sizeOf(it);
 
 const garment = () => GARMENTS[(((S && S.tin) || 1) - 1) % GARMENTS.length];
+const locOf = () => (((S && S.tin) || 1) - 1) % THEMES.length;
+const theme = () => THEMES[locOf()];
 
 // ---------------------------------------------------------------- button art
 function holePts(n, R) {
@@ -350,28 +387,57 @@ function holePts(n, R) {
   return n === 2 ? [[-o, 0], [o, 0]] : [[-o, -o], [o, -o], [o, o], [-o, o]];
 }
 
+// outline of a button: 0 round, 1 flower, 2 ridged (round), 3 square, 4 toggle, 5 hexagon
+function bodyPath(g, f, R) {
+  if (f === 3) { const h = R * 0.86; rr(g, -h, -h, h * 2, h * 2, R * 0.28); return; }
+  g.beginPath();
+  if (f === 1) {
+    for (let i = 0; i < 64; i++) {
+      const a = i / 64 * TAU, r = R * (0.91 + 0.09 * Math.cos(a * 8));
+      if (i) g.lineTo(Math.cos(a) * r, Math.sin(a) * r); else g.moveTo(r, 0);
+    }
+    g.closePath();
+  } else if (f === 4) g.ellipse(0, 0, R, R * 0.64, 0, 0, TAU);
+  else if (f === 5) {
+    for (let i = 0; i < 6; i++) {
+      const a = i / 6 * TAU + TAU / 12;
+      if (i) g.lineTo(Math.cos(a) * R, Math.sin(a) * R); else g.moveTo(Math.cos(a) * R, Math.sin(a) * R);
+    }
+    g.closePath();
+  } else g.arc(0, 0, R, 0, TAU);
+}
+
 function drawButton(g, it, R) {
   const coat = it.t === 'coat';
   const G = garment();
-  const base = coat ? G.base : COLORS[it.c];
+  const base = coat ? G.base : PALETTES[it.p === undefined ? 4 : it.p][it.c];
   const holes = coat ? 4 : HOLES[it.h];
-  const mat = matOf(it);
+  const mat = matOf(it), f = coat ? 0 : (it.f || 0);
 
   const gr = g.createRadialGradient(-R * 0.35, -R * 0.4, R * 0.1, 0, 0, R * 1.05);
   gr.addColorStop(0, shade(base, 0.22));
   gr.addColorStop(0.7, base);
   gr.addColorStop(1, shade(base, -0.3));
   g.fillStyle = gr;
-  g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+  bodyPath(g, f, R); g.fill();
 
   // dish and rim
   g.globalAlpha = 0.45;
   g.fillStyle = shade(base, -0.12);
-  g.beginPath(); g.arc(0, 0, R * 0.74, 0, TAU); g.fill();
+  bodyPath(g, f, R * 0.74); g.fill();
   g.globalAlpha = 1;
-  g.lineWidth = R * 0.07;
+  g.lineWidth = R * 0.07; g.lineJoin = 'round';
   g.strokeStyle = coat ? G.rim : shade(base, -0.22);
-  g.beginPath(); g.arc(0, 0, R * 0.8, 0, TAU); g.stroke();
+  bodyPath(g, f, R * 0.8); g.stroke();
+  if (f === 2) {   // ridges around the edge
+    g.lineWidth = R * 0.045;
+    g.beginPath();
+    for (let i = 0; i < 28; i++) {
+      const a = i / 28 * TAU;
+      g.moveTo(Math.cos(a) * R * 0.86, Math.sin(a) * R * 0.86); g.lineTo(Math.cos(a) * R * 0.98, Math.sin(a) * R * 0.98);
+    }
+    g.stroke();
+  }
   if (coat) {
     g.lineWidth = R * 0.08;
     g.beginPath(); g.arc(0, 0, R * 0.95, 0, TAU); g.stroke();
@@ -379,23 +445,24 @@ function drawButton(g, it, R) {
     g.beginPath(); g.arc(0, 0, R * 0.48, 0, TAU); g.stroke();
   }
 
-  // material highlight
+  // material highlight, kept inside the outline
+  g.save();
+  bodyPath(g, f, R); g.clip();
   if (mat === 0) {
     g.fillStyle = 'rgba(255,255,255,.38)';
-    g.beginPath(); g.ellipse(-R * 0.38, -R * 0.45, R * 0.3, R * 0.15, -0.6, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(-R * 0.38, -R * (f === 4 ? 0.3 : 0.45), R * 0.3, R * 0.15, -0.6, 0, TAU); g.fill();
   } else if (mat === 1) {
-    g.save();
-    g.beginPath(); g.arc(0, 0, R, 0, TAU); g.clip();
     const lg = g.createLinearGradient(-R, -R, R, R);
     lg.addColorStop(0.3, 'rgba(255,255,255,0)');
     lg.addColorStop(0.42, 'rgba(255,255,255,.55)');
     lg.addColorStop(0.52, 'rgba(255,255,255,0)');
     g.fillStyle = lg;
     g.fillRect(-R, -R, R * 2, R * 2);
-    g.restore();
-    g.strokeStyle = 'rgba(255,255,255,.8)';
-    g.lineWidth = R * 0.05;
-    g.beginPath(); g.arc(0, 0, R * 0.92, -2.7, -1.7); g.stroke();
+    if (f < 3) {
+      g.strokeStyle = 'rgba(255,255,255,.8)';
+      g.lineWidth = R * 0.05;
+      g.beginPath(); g.arc(0, 0, R * (f === 1 ? 0.78 : 0.92), -2.7, -1.7); g.stroke();
+    }
   } else {
     g.strokeStyle = 'rgba(60,35,15,.28)';
     g.lineWidth = Math.max(0.6, R * 0.025);
@@ -405,6 +472,7 @@ function drawButton(g, it, R) {
     g.fillStyle = 'rgba(255,255,255,.12)';
     g.beginPath(); g.ellipse(-R * 0.25, -R * 0.3, R * 0.5, R * 0.3, -0.6, 0, TAU); g.fill();
   }
+  g.restore();
 
   // holes
   for (const [hx, hy] of holePts(holes, R)) {
@@ -419,7 +487,7 @@ function drawButton(g, it, R) {
 const SPR = 52, SPR_PAD = 3;
 const sprites = new Map();
 function sprite(it) {
-  const key = it.t === 'coat' ? 'coat' + garment().name : `${it.c}${it.s}${it.h}${it.m}`;
+  const key = it.t === 'coat' ? 'coat' + garment().name : `${it.p}${it.f}${it.c}${it.s}${it.h}${it.m}`;
   let c = sprites.get(key);
   if (!c) {
     c = document.createElement('canvas');
@@ -435,7 +503,7 @@ function sprite(it) {
 let bigSpr = null, bigKey = '';
 function bigSprite(it) {
   const px = Math.ceil(bigR(it) * scale * dpr) + 2;
-  const key = (it.t === 'coat' ? 'coat' + garment().name : '' + it.c + it.s + it.h + it.m) + '|' + px;
+  const key = (it.t === 'coat' ? 'coat' + garment().name : '' + it.p + it.f + it.c + it.s + it.h + it.m) + '|' + px;
   if (key !== bigKey) {
     bigKey = key;
     if (!bigSpr) bigSpr = document.createElement('canvas');
@@ -448,11 +516,12 @@ function bigSprite(it) {
   return bigSpr;
 }
 
-function drawDust(g, R, dust, speckle) {
+function drawDust(g, R, dust, speckle, f) {
   if (dust <= 0) return;
   g.fillStyle = `rgba(166,156,138,${dust * 0.84})`;
-  g.beginPath(); g.arc(0, 0, R, 0, TAU); g.fill();
+  bodyPath(g, f, R); g.fill();
   if (!speckle) return;
+  g.clip();   // inside drawItem's save/restore
   g.fillStyle = `rgba(110,100,86,${dust * 0.55})`;
   for (let i = 0; i < 16; i++) {
     const a = i * 2.4, d = R * (0.15 + 0.78 * ((i * 37 % 10) / 10));
@@ -474,7 +543,8 @@ function drawItem(g, it, x, y, R, rot, dust, detail) {
   }
   const so = 1.5 + R * 0.05;
   g.fillStyle = 'rgba(0,0,0,.28)';
-  g.beginPath(); g.arc(so, so * 1.4, R, 0, TAU); g.fill();
+  const f = it.t === 'coat' ? 0 : (it.f || 0);
+  g.save(); g.translate(so, so * 1.4); g.rotate(rot); bodyPath(g, f, R); g.fill(); g.restore();
   g.rotate(rot);
   if (detail) {
     const sp = bigSprite(it), half = R * sp.px / (sp.px - 2);
@@ -483,7 +553,7 @@ function drawItem(g, it, x, y, R, rot, dust, detail) {
     const k = R / SPR, half = (SPR + SPR_PAD) * k;
     g.drawImage(sprite(it), -half, -half, half * 2, half * 2);
   }
-  drawDust(g, R, dust || 0, detail);
+  drawDust(g, R, dust || 0, detail, f);
   g.restore();
 }
 
@@ -508,7 +578,8 @@ const LANGS = {
     nextTin: 'Another tin, from the back of the cupboard.', keepIt: TAP.toLowerCase() + ' to keep it',
     sew: 'Sew it on', sewDone: 'There.', stitch: (n, m) => `stitch ${n} of ${m}`,
     sewStart: TAP + ' a hole to start the thread.', sewNext: 'Now ' + TAP.toLowerCase() + ' another hole.',
-    lid: 'BISCUITS',
+    lids: ['SWEETS', 'TEA', 'THREAD', 'COCOA', 'BISCUITS'],
+    locs: ['The veranda by the sea', 'The hallway by the letterbox', 'The sewing table', 'The kitchen in summer', 'The room as it is now'],
     mode: 'Mode', modes: { free: 'as you like', color: 'by colour', holes: 'by holes', size: 'by size', material: 'by material' },
     labels: { color: ['red', 'blue', 'green', 'yellow', 'cream'], holes: ['2 holes', '4 holes'],
               size: ['small', 'medium', 'large'], material: ['plastic', 'metal', 'wood'] },
@@ -532,7 +603,7 @@ const LANGS = {
       'The garment in the corner is one button short. The missing button is somewhere in the last third of the tin and looks like its two neighbours. Drag any button onto the garment to compare: only the real one stays. It cannot go into a jar.',
       'Then sew it on: ' + TAP.toLowerCase() + ' the holes one after another. Six stitches and it is done.',
       'Difficulty in the menu sets how many buttons the garment is missing: one, two or three. All of them must be found and put in place before you can sew, and the extra ones are hidden earlier in the tin. A change made in the middle of a tin applies from the next one.',
-      'When the tin is empty, a new one arrives with a new garment to mend. The game never ends: no score, no countdown, no way to lose. The little clock on the table only shows how long you have been playing; it stops while the menu is open.',
+      'When the tin is empty, a new one arrives with a new garment to mend. Each tin is sorted in a place of its own, with its own table, jars and buttons. The game never ends: no score, no countdown, no way to lose. The little clock on the table only shows how long you have been playing; it stops while the menu is open.',
       'Everything is saved by itself after every button. The two sliders in the menu set the volume of the sounds and of the rain and clock.'
     ]
   },
@@ -547,7 +618,8 @@ const LANGS = {
     nextTin: 'Ещё одна жестянка, из глубины шкафа.', keepIt: 'нажмите, чтобы сохранить',
     sew: 'Пришейте пуговицу', sewDone: 'Вот так.', stitch: (n, m) => `стежок ${n} из ${m}`,
     sewStart: 'Нажмите на дырочку, чтобы начать нить.', sewNext: 'Теперь на другую дырочку.',
-    lid: 'ПЕЧЕНЬЕ',
+    lids: ['ЛЕДЕНЦЫ', 'ЧАЙ', 'НИТКИ', 'КАКАО', 'ПЕЧЕНЬЕ'],
+    locs: ['Веранда у моря', 'Прихожая у почтового ящика', 'Швейный стол', 'Кухня летом', 'Комната, как сейчас'],
     mode: 'Режим', modes: { free: 'как хочется', color: 'по цвету', holes: 'по дырочкам', size: 'по размеру', material: 'по материалу' },
     labels: { color: ['красные', 'синие', 'зелёные', 'жёлтые', 'светлые'], holes: ['2 дырочки', '4 дырочки'],
               size: ['маленькие', 'средние', 'большие'], material: ['пластик', 'металл', 'дерево'] },
@@ -571,7 +643,7 @@ const LANGS = {
       'На одежде в углу не хватает одной пуговицы. Она лежит где-то в последней трети жестянки и выглядит как две соседние. Перетащите любую пуговицу на одежду, чтобы сравнить: останется только настоящая. В банку её положить нельзя.',
       'Потом пуговицу нужно пришить: нажимайте на дырочки по очереди. Шесть стежков, и готово.',
       'Сложность в меню задаёт, скольких пуговиц не хватает на одежде: одной, двух или трёх. Найти и приложить нужно все, только потом можно пришивать; лишние спрятаны в жестянке раньше. Если сменить сложность посреди жестянки, она начнёт действовать со следующей.',
-      'Когда жестянка опустеет, появится новая, а с ней новая вещь для починки. Игра не кончается: нет ни очков, ни обратного отсчёта, ни проигрыша. Часики на столе просто показывают, сколько вы уже играете; пока открыто меню, они стоят.',
+      'Когда жестянка опустеет, появится новая, а с ней новая вещь для починки. У каждой жестянки своё место: свой стол, свои банки и свои пуговицы. Игра не кончается: нет ни очков, ни обратного отсчёта, ни проигрыша. Часики на столе просто показывают, сколько вы уже играете; пока открыто меню, они стоят.',
       'Всё сохраняется само после каждой пуговицы. Два ползунка в меню задают громкость звуков и дождя с часами.'
     ]
   }
@@ -616,18 +688,19 @@ function setVol(a, v) {
 }
 function applyAmbience() {
   const hidden = document.hidden === true, on = settings.amb > 0 && !hidden;
+  const T = S ? theme() : THEMES[4];   // rain is fainter in some places; no clock outdoors
   if (amb) {
     for (const key of ['rain', 'tick']) {
       const a = amb[key];
       if (!a) continue;
       if (on) { const p = a.play(); if (p && p.catch) p.catch(() => {}); } else a.pause();
     }
-    setVol(amb.rain, 0.7 * settings.amb);
-    setVol(amb.tick, 0.4 * settings.amb);
+    setVol(amb.rain, 0.7 * settings.amb * T.rain);
+    setVol(amb.tick, 0.4 * settings.amb * T.tick);
     setVol(amb.kettle, 0.6 * settings.sfx);
     if (amb.kettle && !amb.kettle.muted && (hidden || settings.sfx <= 0)) amb.kettle.pause();
   }
-  if (rainGain) rainGain.gain.value = on && synthRain ? 0.08 * settings.amb : 0;
+  if (rainGain) rainGain.gain.value = on && synthRain ? 0.08 * settings.amb * T.rain : 0;
   if (master) master.gain.value = 1.25 * settings.sfx;
 }
 function kettleSound() {
@@ -768,6 +841,8 @@ function rollTin() {
   S.found = 0; S.diff = settings.diff;
   S.tin++;
   pile = buildPile(S.seed, S.tin, S.diff);
+  sprites.clear();   // the new place has its own palette
+  applyAmbience();
 }
 function setup() {
   S.tin = S.tin || 1;
@@ -790,6 +865,7 @@ function setup() {
   tweens.length = 0; ripples.length = 0; xfade.a = 0;
   cur = null; fx.fade = 0; caption.t = 0; rolling = false;
   stitches = []; lastHole = -1; sewLocked = false;
+  applyAmbience();
   phase = (S.placed && !S.sewn) ? 'sew' : 'play';
   if (S.cur && S.next > 0 && phase === 'play') {
     const it = pile.items[S.next - 1];
@@ -890,7 +966,7 @@ function drop() {
     const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * (JR - 32);
     const tx = Math.round(Math.cos(a) * d), ty = Math.round(Math.sin(a) * d);
     tween(c, { x: JARS[j].x + tx, y: JARS[j].y + ty, R: jarR(it), rot: c.rot + (Math.random() - 0.5) * 3, tilt: 0 }, 0.34, () => {
-      S.jars[j].push({ t: 'btn', c: it.c, s: it.s, h: it.h, m: it.m, x: tx, y: ty, r: +c.rot.toFixed(2), d: +c.dust.toFixed(2) });
+      S.jars[j].push({ t: 'btn', c: it.c, s: it.s, h: it.h, m: it.m, p: it.p, f: it.f, x: tx, y: ty, r: +c.rot.toFixed(2), d: +c.dust.toFixed(2) });
       if (S.jars[j].length > JAR_KEEP) S.jars[j].shift();
       S.sorted++;
       ripple(JARS[j].x, JARS[j].y, JR);
@@ -911,7 +987,7 @@ function checkEmpty() {
   after(1.0, () => tween(fx, { fade: 1 }, 0.6, () => {
     rollTin(); rolling = false; save();
     tween(fx, { fade: 0 }, 0.6);
-    say(L.nextTin, 6);
+    say(L.locs[locOf()], 6); caption.sub = L.nextTin;
   }));
 }
 
@@ -979,7 +1055,10 @@ function startNew() {
   show(elEnd, false);
 }
 
-bPlay.addEventListener('click', () => { audioInit(); hasSave = true; closeMenu(); });
+bPlay.addEventListener('click', () => {
+  audioInit(); hasSave = true; closeMenu();
+  if (S.next === 0 && !cur && phase === 'play') say(L.locs[locOf()], 5);   // where we are
+});
 bNew.addEventListener('click', () => {
   if (!newArmed) { newArmed = true; refreshMenu(); return; }
   audioInit(); startNew(); closeMenu();
@@ -1150,19 +1229,89 @@ const capW = () => Math.min(W - 70, 1000);
 const tinLabelY = () => portrait ? TIN.y + TIN.r + 36 : TIN.y - TIN.r - 32;
 
 function drawTable(g) {
+  const T = theme();
   const gr = g.createLinearGradient(0, 0, 0, H);
-  gr.addColorStop(0, '#8d6a4a'); gr.addColorStop(1, '#6d4e35');
+  gr.addColorStop(0, T.table[0]); gr.addColorStop(1, T.table[1]);
   g.fillStyle = gr; g.fillRect(-W, -H, W * 3, H * 3);
-  g.strokeStyle = 'rgba(40,25,15,.22)'; g.lineWidth = 3;
-  for (let y = -H; y < H * 2; y += 150) { g.beginPath(); g.moveTo(-W, y); g.lineTo(W * 2, y); g.stroke(); }
+  if (T.kind === 'planks') {
+    g.strokeStyle = T.line; g.lineWidth = 3;
+    for (let y = -H; y < H * 2; y += T.step) { g.beginPath(); g.moveTo(-W, y); g.lineTo(W * 2, y); g.stroke(); }
+  } else if (T.kind === 'boards') {   // painted boards running away from you, with nail heads
+    g.strokeStyle = 'rgba(20,35,38,.30)'; g.lineWidth = 4;
+    for (let x = -W; x < W * 2; x += 135) {
+      g.beginPath(); g.moveTo(x, -H); g.lineTo(x, H * 2); g.stroke();
+      g.fillStyle = T.line; g.fillRect(x + 6, -H, 3, H * 3);
+      g.fillStyle = 'rgba(20,35,38,.35)';
+      for (let y = -H + 60; y < H * 2; y += 420) { g.beginPath(); g.arc(x + 20, y, 3.5, 0, TAU); g.fill(); }
+    }
+  } else if (T.kind === 'grid') {   // cutting mat
+    for (let i = -20; i < 80; i++) {
+      const big = i % 5 === 0;
+      g.strokeStyle = big ? 'rgba(255,255,255,.22)' : 'rgba(255,255,255,.09)'; g.lineWidth = big ? 2.5 : 1.5;
+      g.beginPath(); g.moveTo(i * 50, -H); g.lineTo(i * 50, H * 2); g.moveTo(-W, i * 50); g.lineTo(W * 2, i * 50); g.stroke();
+    }
+    if (!portrait) {   // tape measure along the near edge
+      g.fillStyle = '#e9c84a'; g.fillRect(-W, H - 30, W * 3, 30);
+      g.strokeStyle = 'rgba(40,30,10,.7)'; g.lineWidth = 2;
+      g.beginPath();
+      for (let x = 0; x <= W; x += 20) { g.moveTo(x, H - 30); g.lineTo(x, H - (x % 100 === 0 ? 8 : 20)); }
+      g.stroke();
+    }
+  } else if (T.kind === 'check') {   // oilcloth
+    g.fillStyle = 'rgba(255,255,255,.14)';
+    for (let x = -W; x < W * 2; x += 120) g.fillRect(x, -H, 60, H * 3);
+    for (let y = -H; y < H * 2; y += 120) g.fillRect(-W, y, W * 3, 60);
+  }
+  if (T.tint) { g.fillStyle = T.tint; g.fillRect(-W, -H, W * 3, H * 3); }
   const v = g.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 1150);
-  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,.42)');
+  v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, T.vig);
   g.fillStyle = v; g.fillRect(-W, -H, W * 3, H * 3);
 }
 
+// what the button lies on, different in every place
 function drawDoily(g) {
+  const m = theme().mat;
   g.fillStyle = 'rgba(0,0,0,.18)';
+  if (m === 'cloth') {   // striped cloth
+    rr(g, CX - 171, CY - 169, 350, 350, 14); g.fill();
+    g.save();
+    rr(g, CX - 175, CY - 175, 350, 350, 14); g.clip();
+    g.fillStyle = '#efe6d2'; g.fillRect(CX - 175, CY - 175, 350, 350);
+    g.fillStyle = 'rgba(70,115,150,.55)';
+    for (let x = CX - 160; x < CX + 175; x += 46) g.fillRect(x, CY - 175, 16, 350);
+    g.restore();
+    g.strokeStyle = 'rgba(120,100,70,.4)'; g.lineWidth = 2; g.setLineDash([5, 6]);
+    rr(g, CX - 166, CY - 166, 332, 332, 10); g.stroke(); g.setLineDash([]);
+    return;
+  }
+  if (m === 'runner') {   // lace runner with scalloped ends
+    rr(g, CX - 161, CY - 194, 330, 400, 8); g.fill();
+    g.fillStyle = '#d9d2c4';
+    for (let i = 0; i < 9; i++) for (const sy of [-200, 200]) {
+      g.beginPath(); g.arc(CX - 146 + i * 36.5, CY + sy, 19, 0, TAU); g.fill();
+    }
+    g.fillRect(CX - 165, CY - 200, 330, 400);
+    g.strokeStyle = 'rgba(120,110,95,.5)'; g.lineWidth = 2; g.setLineDash([3, 7]);
+    g.strokeRect(CX - 148, CY - 183, 296, 366); g.strokeRect(CX - 132, CY - 167, 264, 334);
+    g.setLineDash([]);
+    return;
+  }
   g.beginPath(); g.arc(CX + 4, CY + 6, 190, 0, TAU); g.fill();
+  if (m === 'paper') {   // a round of pattern paper with chalk marks
+    g.fillStyle = '#f3ecdc'; g.beginPath(); g.arc(CX, CY, 180, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(60,90,140,.45)'; g.lineWidth = 2; g.setLineDash([10, 7]);
+    g.beginPath(); g.arc(CX, CY, 155, 0, TAU);
+    g.moveTo(CX - 170, CY); g.lineTo(CX + 170, CY); g.moveTo(CX, CY - 170); g.lineTo(CX, CY + 170); g.stroke();
+    g.setLineDash([]);
+    return;
+  }
+  if (m === 'plate') {
+    g.fillStyle = '#f7f5ef'; g.beginPath(); g.arc(CX, CY, 185, 0, TAU); g.fill();
+    g.strokeStyle = '#3f6fa8'; g.lineWidth = 7; g.beginPath(); g.arc(CX, CY, 168, 0, TAU); g.stroke();
+    g.lineWidth = 2; g.beginPath(); g.arc(CX, CY, 156, 0, TAU); g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,.09)'; g.lineWidth = 5; g.beginPath(); g.arc(CX, CY, 122, 0, TAU); g.stroke();
+    return;
+  }
   g.fillStyle = '#eadfca';
   for (let i = 0; i < 26; i++) {
     const a = i / 26 * TAU;
@@ -1177,21 +1326,21 @@ function drawDoily(g) {
 
 function drawTin(g) {
   // lid, lying beside the tin
-  const lx = LID.x, ly = LID.y;
+  const lx = LID.x, ly = LID.y, TN = theme().tin;   // [light, dark, trim, lid]
   g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(lx + 5, ly + 7, 130, 0, TAU); g.fill();
-  g.fillStyle = '#2c6a6e'; g.beginPath(); g.arc(lx, ly, 130, 0, TAU); g.fill();
-  g.strokeStyle = '#d2b46a'; g.lineWidth = 3;
+  g.fillStyle = TN[3]; g.beginPath(); g.arc(lx, ly, 130, 0, TAU); g.fill();
+  g.strokeStyle = TN[2]; g.lineWidth = 3;
   g.beginPath(); g.arc(lx, ly, 116, 0, TAU); g.stroke();
   g.beginPath(); g.arc(lx, ly, 62, 0, TAU); g.stroke();
   g.font = 'bold 20px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = '#d2b46a'; g.fillText(L.lid, lx, ly);
+  g.fillStyle = TN[2]; g.fillText(L.lids[locOf()], lx, ly);
 
   // tin body
   g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(TIN.x + 6, TIN.y + 9, TIN.r, 0, TAU); g.fill();
   const og = g.createRadialGradient(TIN.x - 60, TIN.y - 80, 40, TIN.x, TIN.y, TIN.r);
-  og.addColorStop(0, '#4a9296'); og.addColorStop(1, '#24575b');
+  og.addColorStop(0, TN[0]); og.addColorStop(1, TN[1]);
   g.fillStyle = og; g.beginPath(); g.arc(TIN.x, TIN.y, TIN.r, 0, TAU); g.fill();
-  g.strokeStyle = '#d2b46a'; g.lineWidth = 3;
+  g.strokeStyle = TN[2]; g.lineWidth = 3;
   g.beginPath(); g.arc(TIN.x, TIN.y, TIN.r - 6, 0, TAU); g.stroke();
   const ig = g.createRadialGradient(TIN.x, TIN.y, 30, TIN.x, TIN.y, 192);
   ig.addColorStop(0, '#c9c3b6'); ig.addColorStop(1, '#8f897d');
@@ -1214,19 +1363,31 @@ function drawTin(g) {
 
 function drawJars(g) {
   JARS.forEach((J, j) => {
+    const K = theme().jar;   // bowls, glass, boxes or cups, by place
     g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(J.x + 5, J.y + 7, JR + 6, 0, TAU); g.fill();
-    g.fillStyle = 'rgba(235,240,240,.2)';
+    if (K.handle) {   // teacup handle, tucked under the rim
+      g.strokeStyle = 'rgba(0,0,0,.25)'; g.lineWidth = 10;
+      g.beginPath(); g.arc(J.x + JR + 9, J.y + 4, 19, 0, TAU); g.stroke();
+      g.strokeStyle = K.rim; g.beginPath(); g.arc(J.x + JR + 6, J.y, 19, 0, TAU); g.stroke();
+    }
+    g.fillStyle = K.fill;
     g.beginPath(); g.arc(J.x, J.y, JR, 0, TAU); g.fill();
     for (const b of S.jars[j]) drawItem(g, b, J.x + b.x, J.y + b.y, jarR(b), b.r, b.d * 0.7, false);
-    g.strokeStyle = 'rgba(215,235,240,.6)'; g.lineWidth = 10;
+    g.strokeStyle = K.rim; g.lineWidth = K.rimW || 10;
     g.beginPath(); g.arc(J.x, J.y, JR, 0, TAU); g.stroke();
-    g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 4;
-    g.beginPath(); g.arc(J.x, J.y, JR - 9, -2.6, -1.7); g.stroke();
+    if (K.line) {
+      g.strokeStyle = K.line; g.lineWidth = 3;
+      g.beginPath(); g.arc(J.x, J.y, JR + 4, 0, TAU); g.stroke();
+    }
+    if (K.gloss) {
+      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 4;
+      g.beginPath(); g.arc(J.x, J.y, JR - 9, -2.6, -1.7); g.stroke();
+    }
     if (MODES[S.mode].key) {   // label pill on the lower rim
       const lab = L.labels[S.mode][j], px = 18 * Math.min(TS, 1.3);
       g.font = `bold ${px}px Georgia, 'Times New Roman', serif`;
       const m = g.measureText(lab), w = ((m && m.width) || lab.length * px * 0.6) + px * 1.2, hgt = px * 1.7, y = J.y + JR - 2;
-      g.fillStyle = S.mode === 'color' ? COLORS[j] : '#f3e7cf';
+      g.fillStyle = S.mode === 'color' ? PALETTES[locOf()][j] : '#f3e7cf';
       rr(g, J.x - w / 2, y - hgt / 2, w, hgt, hgt / 2); g.fill();
       g.strokeStyle = 'rgba(40,25,15,.65)'; g.lineWidth = 2; g.stroke();
       g.fillStyle = '#2a1d14'; g.textAlign = 'center'; g.textBaseline = 'middle';
