@@ -232,6 +232,171 @@ const KEEP_RU = [
   'Конверт с мелкими купюрами. На нём: «На море. На двоих».',
   'Два автобусных билета до моря. Август этого года. Ни один не пробит.'
 ];
+// After the five written chapters the tins go on, and their keepsakes are assembled
+// from parts: an object, then either an inscription (paper things) or where it was kept
+// plus a remark (small things). Remarks belong to the chapter of the tin, so the finds
+// keep telling the same story. Every entry is [Russian, English]; objects add an emoji.
+// About 28,000 different keepsakes; none is ever given twice in one game.
+const GEN = {
+  paper: [
+    ['🧾', 'Квитанция из прачечной', 'A laundry receipt'], ['🎫', 'Трамвайный билет', 'A tram ticket'],
+    ['📜', 'Листок из блокнота', 'A page torn from a notebook'], ['📰', 'Вырезка из газеты', 'A newspaper clipping'],
+    ['🏷️', 'Багажная бирка', 'A luggage tag'], ['🔖', 'Закладка, вырезанная из открытки', 'A bookmark cut from a postcard'],
+    ['📃', 'Рецепт на листке в клеточку', 'A recipe on squared paper'], ['🎞️', 'Билет в кино', 'A cinema ticket'],
+    ['📇', 'Читательский билет', 'A library card'], ['🗒️', 'Список покупок', 'A shopping list'],
+    ['✉️', 'Пустой конверт', 'An empty envelope'], ['🖼️', 'Фотография с оторванным уголком', 'A photograph with a torn corner'],
+    ['📋', 'Бланк заказа из ателье', "A tailor's order slip"], ['🗞️', 'Кроссворд, решённый наполовину', 'A crossword, half done'],
+    ['🎟️', 'Лотерейный билет', 'A lottery ticket'], ['📄', 'Чистый бланк телеграммы', 'A blank telegram form'],
+    ['🗺️', 'Уголок карты', 'The corner of a map'], ['📑', 'Листок отрывного календаря', 'A page from a tear-off calendar'],
+    ['🍬', 'Фантик, разглаженный ногтем', 'A sweet wrapper, smoothed flat'], ['📓', 'Обложка школьной тетради', 'The cover of a school exercise book'],
+    ['📬', 'Извещение о посылке', 'A parcel slip']
+  ],
+  small: [
+    ['🪡', 'Напёрсток', 'A thimble'], ['🔑', 'Маленький ключ', 'A small key'],
+    ['🪙', 'Монета с просверленной дырочкой', 'A coin with a hole drilled in it'], ['🐚', 'Ракушка', 'A shell'],
+    ['🪨', 'Плоский камешек', 'A flat pebble'], ['🔮', 'Стеклянный шарик', 'A glass marble'],
+    ['📿', 'Три бусины на нитке', 'Three beads on a thread'], ['🧷', 'Английская булавка', 'A safety pin'],
+    ['🎖️', 'Значок с отбитой эмалью', 'A badge with the enamel chipped'], ['🕯️', 'Огарок свечи', 'A candle stub'],
+    ['🍾', 'Пробка', 'A cork'], ['🪶', 'Пёрышко', 'A feather'], ['🌰', 'Жёлудь', 'An acorn'],
+    ['💍', 'Колечко, которое никому не налезает', 'A ring too small for any finger'], ['♟️', 'Шахматная пешка', 'A chess pawn'],
+    ['🎲', 'Игральный кубик', 'A die'], ['⚙️', 'Шестерёнка от часов', 'A cog from a watch'],
+    ['✒️', 'Перо от ручки', 'A pen nib'], ['💎', 'Одна серёжка', 'A single earring'],
+    ['✏️', 'Огрызок карандаша', 'A pencil stub'], ['🪝', 'Рыболовный крючок', 'A fishing hook'],
+    ['🧲', 'Магнит', 'A magnet'], ['🔔', 'Бубенчик', 'A tiny bell'], ['🪢', 'Узелок из бечёвки', 'A knot of twine'],
+    ['🥿', 'Кукольный башмачок', "A doll's shoe"], ['⚓', 'Якорёк-подвеска', 'An anchor charm']
+  ],
+  pre: [
+    ['На обороте:', 'On the back:'], ['Карандашом в уголке:', 'In pencil, in the corner:'],
+    ['Поперёк, наспех:', 'Across it, in a hurry:'], ['Мелко, по краю:', 'Small, along the edge:'],
+    ['Печатными буквами:', 'In capitals:'], ['Выцветшими чернилами:', 'In faded ink:'],
+    ['Сбоку приписано:', 'Added down the side:'], ['На сгибе:', 'On the fold:']
+  ],
+  wrap: [
+    ['В спичечном коробке.', 'Kept in a matchbox.'], ['В носовом платке с вышитой «В».', "Tied in a handkerchief embroidered with a 'V'."],
+    ['В аптечном пузырьке.', "In a chemist's bottle."], ['В конверте без адреса.', 'In an envelope with no address.'],
+    ['На синей нитке.', 'On a loop of navy thread.'], ['В фольге от шоколада.', 'In chocolate foil.'],
+    ['В жестяной коробочке от леденцов.', 'In a little sweets tin.'], ['В бумажке, сложенной вчетверо.', 'In a paper folded in four.'],
+    ['В лоскутке от старого платья.', 'In a scrap of an old dress.'], ['На самом дне, под пуговицами.', 'Right at the bottom, under the buttons.'],
+    ['В кармашке, приклеенном к крышке изнутри.', 'In a little pocket glued inside the lid.'],
+    ['В вате, как ёлочная игрушка.', 'In cotton wool, like a Christmas bauble.']
+  ],
+  q: [
+    [ // 1: the sea, Ilya, staying
+      ['Остаюсь ещё на неделю.', 'Staying one more week.'], ['И. обещал научить плавать.', 'I. promised to teach me to swim.'],
+      ['Маме написать, что всё хорошо.', 'Write to Mother that all is well.'], ['Вода тёплая до октября, он говорит.', 'He says the water stays warm till October.'],
+      ['Причал, семь вечера.', 'The pier, seven in the evening.'], ['Обратный билет сдать?', 'Hand the return ticket back?'],
+      ['Комната с окном на порт, недорого.', 'A room with a window on the harbour, cheap.'], ['Не забыть: он не любит укроп.', "Remember: he can't stand dill."],
+      ['Вера + Илья, и больше ничего не надо.', 'Vera + Ilya, and nothing else needed.'], ['Спросить, как называется его корабль.', 'Ask what his ship is called.'],
+      ['Занавески. Кольца. Гвозди.', 'Curtains. Rings. Nails.'], ['Первый раз видела море ночью.', 'Saw the sea at night for the first time.']
+    ],
+    [ // 2: waiting for letters
+      ['Письма идут три недели. Считать от двенадцатого.', 'Letters take three weeks. Count from the twelfth.'], ['Спросить в порту ещё раз.', 'Ask at the port again.'],
+      ['Сингапур — это где?', 'Where is Singapore?'], ['Пальто проветрить к его приезду.', 'Air the coat before he comes.'],
+      ['Почтальон приходит в десять.', 'The postman comes at ten.'], ['Не плакать при соседке.', "Don't cry in front of the neighbour."],
+      ['Ответ не пришёл. Написать ещё.', 'No answer. Write again.'], ['Ему: у нас будет ребёнок.', "To him: we're going to have a child."],
+      ['Четвёртое письмо без ответа.', 'Fourth letter unanswered.'], ['Ключ от ящика не терять.', "Don't lose the letterbox key."],
+      ['Говорят, рейс продлили.', 'They say the voyage was extended.'], ['Вернётся к весне. К какой?', 'Back by spring. Which one?']
+    ],
+    [ // 3: Lena, sewing for the street
+      ['Лене: ботинки, 31 размер.', 'For Lena: boots, size 31.'], ['Тёте Зине подшить к пятнице.', "Hem Aunt Zina's by Friday."],
+      ['Родительское собрание в шесть.', "Parents' meeting at six."], ['Папа в плавании. Так и говорить.', 'Dad is at sea. Say just that.'],
+      ['Плащ на вырост, рукава подогнуть.', 'Raincoat to grow into; turn the sleeves up.'], ['За шитьё: 3 рубля и банка варенья.', 'For sewing: three roubles and a jar of jam.'],
+      ['Лена спросила, какой он. Сказала: высокий.', 'Lena asked what he was like. I said: tall.'], ['Синих ниток купить побольше.', 'Buy more navy thread.'],
+      ['Пятёрка по чтению!', 'Top marks in reading!'], ['Не сутулься. Не грызи косу.', "Don't slouch. Don't chew your plait."],
+      ['Поезд в 7:40. Проводить и не плакать.', "Train at 7:40. See her off and don't cry."], ['Звонить по воскресеньям.', 'Telephone on Sundays.']
+    ],
+    [ // 4: summers with the grandchild
+      ['Бабушка, я тут!', "Granny, I'm here!"], ['Каша, потом речка.', 'Porridge first, river after.'],
+      ['Рост: до третьей полки.', 'Height: up to the third shelf.'], ['Купить зелёнку и пластырь.', 'Buy iodine and plasters.'],
+      ['Не будить до девяти. Каникулы.', "Don't wake before nine. Holidays."], ['Море — это как речка, только без берега?', 'Is the sea like the river, only with no other side?'],
+      ['Обещала: поедем.', 'Promised: we will go.'], ['Пирог с вишней — к приезду.', 'Cherry pie for the arrival.'],
+      ['Вернуть Лене в сентябре. Жалко.', 'Give back to Lena in September. A pity.'], ['Тайник. Не открывать. (Бабушке можно.)', 'Secret. Do not open. (Granny may.)'],
+      ['Сказку про моряка — ещё раз.', 'The story about the sailor, again.'], ['Карман зашить. Опять.', 'Sew up the pocket. Again.']
+    ],
+    [ // 5: old age, saving for the sea
+      ['Очки — на холодильнике.', 'Glasses are on the fridge.'], ['Плиту выключить. Проверить. Ещё раз.', 'Turn the stove off. Check. Again.'],
+      ['Отложено на море: ещё немного.', 'Saved for the sea: a little more.'], ['Позвонить Лене. Не жаловаться.', "Ring Lena. Don't complain."],
+      ['Автобус в 6:15, касса с пяти.', 'Bus at 6:15, ticket office from five.'], ['Взять два полотенца.', 'Take two towels.'],
+      ['Спросить врача, можно ли ехать.', 'Ask the doctor if I may travel.'], ['Врач сказал: осенью посмотрим.', "The doctor said: we'll see in autumn."],
+      ['Илья, Лена, малыш. Никого не перепутать.', 'Ilya, Lena, the little one. Mix nobody up.'], ['Жестянку — внукам. Разберутся.', "The tin goes to the grandchildren. They'll work it out."],
+      ['Кардиган: пришить пуговицу. Потом.', 'Cardigan: sew the button on. Later.'], ['Море никуда не денется.', "The sea isn't going anywhere."]
+    ]
+  ],
+  t: [
+    [
+      ['С того самого августа.', 'From that same August.'], ['Пахнет солью, если поднести близко.', 'It smells of salt if you hold it close.'],
+      ['Он нашёл, она сохранила.', 'He found it; she kept it.'], ['С набережной, где фотобудка.', 'From the seafront, by the photo booth.'],
+      ['Это было в кармане его жилета.', 'This was in his waistcoat pocket.'], ['Выиграно в тире. Стрелял он, целилась она.', 'Won at the shooting gallery. He fired; she aimed.'],
+      ['Она тогда ещё смеялась громко.', 'She still laughed loudly then.'], ['Песок из этого так и не вытряхнули.', 'The sand was never shaken out of it.'],
+      ['Первая вещь в их первой комнате.', 'The first thing in their first room.'], ['Домой она об этом не писала.', 'She never wrote home about this.'],
+      ['Он сказал: на счастье.', 'He said: for luck.'], ['Она сказала: на память.', 'She said: to remember by.']
+    ],
+    [
+      ['Из порта, где ей ничего не сказали.', 'From the port, where they told her nothing.'], ['Лежало в его пальто, в левом кармане.', 'It was in his coat, left pocket.'],
+      ['Пришло в посылке без письма.', 'It came in a parcel with no letter.'], ['Она носила это с собой на почту.', 'She carried this to the post office with her.'],
+      ['Последнее, что он прислал.', 'The last thing he sent.'], ['Привезено из-за трёх морей.', 'Brought from three seas away.'],
+      ['Она ждала, что он спросит, сохранила ли.', 'She waited for him to ask if she had kept it.'], ['Той зимой она научилась шить.', 'That winter she learned to sew.'],
+      ['В прихожей это лежало двадцать лет.', 'It lay in the hallway for twenty years.'], ['Пальто так и висит.', 'The coat still hangs there.'],
+      ['Почтальон отдал и отвёл глаза.', 'The postman handed it over and looked away.'], ['Часы она в тот год не переводила.', 'She did not change the clocks that year.']
+    ],
+    [
+      ['Из Лениного школьного пенала.', "From Lena's school pencil case."], ['Найдено в кармане детского плащика.', "Found in the pocket of the child's raincoat."],
+      ['Плата за подшитые брюки.', 'Payment for a pair of hemmed trousers.'], ['Лена хотела выбросить. Вера не дала.', 'Lena wanted to throw it out. Vera would not let her.'],
+      ['Машинка тогда стучала до полуночи.', 'The sewing machine ran till midnight in those days.'], ['С ёлки в школе, второй класс.', 'From the school New Year party, second year.'],
+      ['Рядом с этим Лена казалась совсем большой.', 'Next to this, Lena looked quite grown up.'], ['Лена подарила на восьмое марта.', "Lena's present for the eighth of March."],
+      ['Забыто заказчицей. Никто не пришёл.', 'Left by a customer. Nobody came back for it.'], ['Лена увезла бы это, но забыла.', 'Lena would have taken it, but forgot.'],
+      ['На столе после её отъезда.', 'On the table after she left.'], ['От мела на этом до сих пор белый след.', 'There is still a white chalk mark on it.']
+    ],
+    [
+      ['Из твоего кармана, вместе с песком.', 'From your pocket, sand and all.'], ['Твой клад. Она его не тронула.', 'Your treasure. She left it as it was.'],
+      ['Плата за пирог. От тебя.', 'Payment for pie. From you.'], ['Найдено под кроватью после твоего отъезда.', 'Found under the bed after you left.'],
+      ['Ты говоришь: волшебное. Она не спорит.', 'You say it is magic. She does not argue.'], ['Она кладёт это на подоконник каждое лето.', 'She puts it on the windowsill every summer.'],
+      ['Обменяно у соседского мальчишки на яблоко.', 'Swapped with the boy next door for an apple.'], ['С речки, куда вы ходите вдвоём.', 'From the river where the two of you go.'],
+      ['Твой подарок. Упаковано в газету.', 'Your present. Wrapped in newspaper.'], ['Потеряно со слезами. Нашлось в августе.', 'Lost with tears. Turned up in August.'],
+      ['К куртке это не подошло, но выбросить нельзя.', 'It did not fit the jacket, but it could not be thrown away.'], ['Она сказала: вырастешь, отдам.', "She said: when you're grown, it's yours."]
+    ],
+    [
+      ['Она искала это всю прошлую зиму.', 'She looked for this all last winter.'], ['Лежало рядом с двумя билетами.', 'It lay next to the two tickets.'],
+      ['Подписано, чтобы не забыть, что это.', 'Labelled, so as not to forget what it is.'], ['Из кармана кардигана.', 'From the cardigan pocket.'],
+      ['Она переложила это сюда в последнюю весну.', 'She moved it here in her last spring.'], ['Приготовлено в дорогу.', 'Put ready for the journey.'],
+      ['Она показывала это и рассказывала заново.', 'She would show this and tell the story over again.'], ['Это она так и не отдала.', 'This she never did give away.'],
+      ['Сверху. Чтобы нашли первым.', 'On top. To be found first.'], ['Теперь это твоё.', 'It is yours now.'],
+      ['На комоде, возле фотографии с набережной.', 'On the chest of drawers, by the seafront photograph.'], ['Нитка на этом — синяя.', 'The thread on it is navy.']
+    ]
+  ]
+};
+const rnd = n => Math.floor(Math.random() * n);
+// five new keepsakes for a tin past the written chapters: [chapter, kind, object, a, b]
+function genKeeps(tin) {
+  const ch = (tin - 1) % 5, out = [], objs = [];
+  S.usedK = S.usedK || []; S.usedR = S.usedR || {};
+  for (let n = 0; n < KEEP_POS.length; n++) {
+    let g = null;
+    for (let tries = 0; tries < 80 && !g; tries++) {
+      const cat = Math.random() < 0.45 ? 0 : 1, o = rnd((cat ? GEN.small : GEN.paper).length);
+      const a = rnd((cat ? GEN.wrap : GEN.pre).length), pool = (cat ? GEN.t : GEN.q)[ch], key = ch * 2 + cat;
+      const usedR = S.usedR[key] || (S.usedR[key] = []);
+      if (usedR.length >= pool.length) usedR.length = 0;   // every remark has been read: start the round again
+      const free = pool.map((_, i) => i).filter(i => !usedR.includes(i)), b = free[rnd(free.length)];
+      const id = [ch, cat, o, a, b].join('.');
+      if (objs.includes(cat + '.' + o) || S.usedK.includes(id)) continue;
+      g = [ch, cat, o, a, b]; objs.push(cat + '.' + o); usedR.push(b); S.usedK.push(id);
+    }
+    out.push(g || [ch, 1, n, n, n]);
+  }
+  return out;
+}
+function keepParts(it) {
+  const [ch, cat, o, a, b] = it.g;
+  const obj = (cat ? GEN.small : GEN.paper)[o] || GEN.small[0];
+  return { cat, obj, mid: (cat ? GEN.wrap : GEN.pre)[a] || ['', ''], end: ((cat ? GEN.t : GEN.q)[ch] || [])[b] || ['', ''] };
+}
+const keepEmoji = it => it.g ? keepParts(it).obj[0] : KEEPSAKES[it.k][0];
+function keepText(it) {
+  if (!it.g) return L['keep'](it.k);
+  const P = keepParts(it), i = settings.lang === 'ru' ? 0 : 1, quote = i ? ['‘', '’'] : ['«', '»'];
+  return P.obj[1 + i] + '. ' + P.mid[i] + ' ' + (P.cat ? P.end[i] : quote[0] + P.end[i] + quote[1]);
+}
 // one garment per chapter, in the same order
 const GARMENTS = [
   { name: 'waistcoat', en: 'his waistcoat', ru: ['Жилет снова целый.', 'его жилет'], fabric: '#3f5a48', base: '#5a1f2a', rim: '#c9a44c' },
@@ -244,9 +409,11 @@ const GARMENTS = [
 // and a button only goes into the jar that matches (key = the button property compared)
 const MODES = {
   free: { n: 4, key: null }, color: { n: 5, key: 'c' }, holes: { n: 2, key: 'h' },
-  size: { n: 3, key: 's' }, material: { n: 3, key: 'm' }
+  size: { n: 3, key: 's' }, material: { n: 3, key: 'm' },
+  shape: { n: 2, key: 'f', val: b => b.f ? 1 : 0 }   // round ones, and everything else
 };
-const MODE_ORDER = ['free', 'color', 'holes', 'size', 'material'];
+const MODE_ORDER = ['free', 'color', 'holes', 'size', 'material', 'shape'];
+const jarFor = (M, b) => M.val ? M.val(b) : b[M.key];
 // difficulty 1..3 = buttons missing from the garment; which of its slots are empty
 const MISSING = { 1: [1], 2: [1, 2], 3: [0, 1, 3] };
 const coatSlots = () => (S.diff === 3 ? [36, 92, 148, 204] : [48, 120, 192]).map(d => COAT.y + d);
@@ -343,7 +510,7 @@ function rr(g, x, y, w, h, r) {
 }
 
 // ---------------------------------------------------------------- pile
-function buildPile(seed, tin, diff) {
+function buildPile(seed, tin, diff, keeps) {
   const rng = mulberry32(seed);
   let coatPos = Math.floor(TOTAL * 0.7) + 1 + Math.floor(rng() * (TOTAL - Math.floor(TOTAL * 0.7) - 1));
   if (KEEP_POS.includes(coatPos)) coatPos++;
@@ -359,7 +526,8 @@ function buildPile(seed, tin, diff) {
   const loc = (tin - 1) % THEMES.length, rng2 = mulberry32(seed ^ 0x5bd1e995);
   for (let k = 0; k < TOTAL; k++) {
     const ki = KEEP_POS.indexOf(k);
-    if (ki >= 0) items.push({ t: 'keep', k: ((tin - 1) * KEEP_POS.length + ki) % KEEPSAKES.length });
+    if (ki >= 0) items.push(keeps && keeps[ki] ? { t: 'keep', g: keeps[ki] }
+                                             : { t: 'keep', k: ((tin - 1) * KEEP_POS.length + ki) % KEEPSAKES.length });
     else if (coatAt.includes(k)) items.push(COAT_ITEM);
     else items.push({ t: 'btn', c: Math.floor(rng() * 5), s: Math.floor(rng() * 3),
                       h: Math.floor(rng() * 2), m: Math.floor(rng() * 3),
@@ -537,7 +705,7 @@ function drawItem(g, it, x, y, R, rot, dust, detail) {
     g.font = `${R * 1.5}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillStyle = '#000';
-    g.fillText(KEEPSAKES[it.k][0], 0, 0);
+    g.fillText(keepEmoji(it), 0, 0);
     g.restore();
     return;
   }
@@ -573,17 +741,18 @@ const LANGS = {
     rules: 'Rules', back: 'Back', menu: 'Menu', other: 'Русский', sfx: 'Sounds', amb: 'Rain and clock', off: 'off',
     tapTin: TAP + ' the tin', left: (t, n) => `tin ${t} · ${n} left`, empty: 'the tin is empty',
     hint: 'Rub the dust off, or leave it. Then drag it to any jar.',
-    theOne: "That's the one.", notOne: 'Close, but not this one.',
-    noJar: "This one doesn't feel like it belongs in a jar.",
+    theOne: ["That's the one.", 'There it is.', 'This is it. At last.', 'Yes. This one.'],
+    notOne: ['Close, but not this one.', 'Almost. Not quite.', 'Similar, but no.', 'No, the rim is different.', 'Not this one either.'],
+    noJar: ["This one doesn't feel like it belongs in a jar.", 'Not in a jar. This one is needed.', 'This one has a place of its own.'],
     nextTin: 'Another tin, from the back of the cupboard.', keepIt: TAP.toLowerCase() + ' to keep it',
     sew: 'Sew it on', sewDone: 'There.', stitch: (n, m) => `stitch ${n} of ${m}`,
     sewStart: TAP + ' a hole to start the thread.', sewNext: 'Now ' + TAP.toLowerCase() + ' another hole.',
     lids: ['SWEETS', 'TEA', 'THREAD', 'COCOA', 'BISCUITS'],
     locs: ['The veranda by the sea', 'The hallway by the letterbox', 'The sewing table', 'The kitchen in summer', 'The room as it is now'],
-    mode: 'Mode', modes: { free: 'as you like', color: 'by colour', holes: 'by holes', size: 'by size', material: 'by material' },
+    mode: 'Mode', modes: { free: 'as you like', color: 'by colour', holes: 'by holes', size: 'by size', material: 'by material', shape: 'by shape' },
     labels: { color: ['red', 'blue', 'green', 'yellow', 'cream'], holes: ['2 holes', '4 holes'],
-              size: ['small', 'medium', 'large'], material: ['plastic', 'metal', 'wood'] },
-    wrongJar: 'Not this jar.',
+              size: ['small', 'medium', 'large'], material: ['plastic', 'metal', 'wood'], shape: ['round', 'shaped'] },
+    wrongJar: ['Not this jar.', 'It goes in another one.', 'Look at the labels again.', 'Not here.', 'A different jar.'],
     oneMore: n => "That's one of them. " + (n === 1 ? 'One more to find.' : n + ' more to find.'),
     diff: 'Difficulty', diffs: ['easy · 1 button', 'medium · 2 buttons', 'hard · 3 buttons'], fromNext: ' (from the next tin)',
     keptInfo: (n, m, t) => `keepsake ${n} of ${m} · tin ${t}`,
@@ -598,7 +767,7 @@ const LANGS = {
       TAP + ' the tin and one button rolls out onto the table.',
       'It may be dusty. Rub it with your finger or the pointer to clean it. You don\'t have to: pull the button off its spot and it goes into a jar dusty.',
       'Drag the button to a jar. In the "as you like" mode there are four jars, any button fits any of them and nothing is ever wrong.',
-      'The pink Mode button next to the jars switches to sorting by colour (five jars), by holes (two), by size (three) or by material (three). The jars are then labelled, and a button only goes into its own jar; a wrong one simply slides back. Material shows in the shine: plastic has a soft spot of light, metal a sharp bright streak, wood is matt with grain, and each clicks differently. Changing the mode re-sorts what is already in the jars.',
+      'The pink Mode button next to the jars switches to sorting by colour (five jars), by holes (two), by size (three), by material (three) or by shape (two: round ones and all the rest). The jars are then labelled, and a button only goes into its own jar; a wrong one simply slides back. Material shows in the shine: plastic has a soft spot of light, metal a sharp bright streak, wood is matt with grain, and each clicks differently. Changing the mode re-sorts what is already in the jars.',
       'Now and then the tin gives up a keepsake instead of a button. ' + TAP + ' to keep it. There are five in every tin. ' + TAP + ' a kept one to read about it again.',
       'The garment in the corner is one button short. The missing button is somewhere in the last third of the tin and looks like its two neighbours. Drag any button onto the garment to compare: only the real one stays. It cannot go into a jar.',
       'Then sew it on: ' + TAP.toLowerCase() + ' the holes one after another. Six stitches and it is done.',
@@ -613,17 +782,18 @@ const LANGS = {
     rules: 'Правила', back: 'Назад', menu: 'Меню', other: 'English', sfx: 'Звуки', amb: 'Дождь и часы', off: 'выкл',
     tapTin: 'Нажмите на жестянку', left: (t, n) => `жестянка ${t} · осталось ${n}`, empty: 'жестянка пуста',
     hint: 'Сотрите пыль или оставьте как есть. Потом перетащите пуговицу в любую банку.',
-    theOne: 'Вот она.', notOne: 'Похожа, но не та.',
-    noJar: 'Этой пуговице, кажется, не место в банке.',
+    theOne: ['Вот она.', 'Нашлась.', 'Она самая. Наконец-то.', 'Да. Эта.'],
+    notOne: ['Похожа, но не та.', 'Почти. Но нет.', 'Близко, да не то.', 'Нет, ободок другой.', 'И эта не та.'],
+    noJar: ['Этой пуговице, кажется, не место в банке.', 'Не в банку. Эта ещё нужна.', 'У этой пуговицы есть своё место.'],
     nextTin: 'Ещё одна жестянка, из глубины шкафа.', keepIt: 'нажмите, чтобы сохранить',
     sew: 'Пришейте пуговицу', sewDone: 'Вот так.', stitch: (n, m) => `стежок ${n} из ${m}`,
     sewStart: 'Нажмите на дырочку, чтобы начать нить.', sewNext: 'Теперь на другую дырочку.',
     lids: ['ЛЕДЕНЦЫ', 'ЧАЙ', 'НИТКИ', 'КАКАО', 'ПЕЧЕНЬЕ'],
     locs: ['Веранда у моря', 'Прихожая у почтового ящика', 'Швейный стол', 'Кухня летом', 'Комната, как сейчас'],
-    mode: 'Режим', modes: { free: 'как хочется', color: 'по цвету', holes: 'по дырочкам', size: 'по размеру', material: 'по материалу' },
+    mode: 'Режим', modes: { free: 'как хочется', color: 'по цвету', holes: 'по дырочкам', size: 'по размеру', material: 'по материалу', shape: 'по форме' },
     labels: { color: ['красные', 'синие', 'зелёные', 'жёлтые', 'светлые'], holes: ['2 дырочки', '4 дырочки'],
-              size: ['маленькие', 'средние', 'большие'], material: ['пластик', 'металл', 'дерево'] },
-    wrongJar: 'Не та банка.',
+              size: ['маленькие', 'средние', 'большие'], material: ['пластик', 'металл', 'дерево'], shape: ['круглые', 'фигурные'] },
+    wrongJar: ['Не та банка.', 'Ей в другую.', 'Посмотрите на подписи ещё раз.', 'Не сюда.', 'В другую банку.'],
     oneMore: n => 'Одна нашлась. ' + (n === 1 ? 'Осталась ещё одна.' : 'Осталось ещё ' + n + '.'),
     diff: 'Сложность', diffs: ['лёгкая · 1 пуговица', 'средняя · 2 пуговицы', 'сложная · 3 пуговицы'], fromNext: ' (со следующей жестянки)',
     keptInfo: (n, m, t) => `вещица ${n} из ${m} · жестянка ${t}`,
@@ -638,7 +808,7 @@ const LANGS = {
       'Нажмите на жестянку, и на стол выкатится одна пуговица.',
       'Пуговица может быть в пыли. Потрите её пальцем или курсором, чтобы очистить. Это необязательно: потяните пуговицу с места, и она отправится в банку пыльной.',
       'Перетащите пуговицу в банку. В режиме «как хочется» банок четыре, любая пуговица подходит к любой, и ошибок не бывает.',
-      'Розовая кнопка «Режим» рядом с банками включает сортировку по цвету (пять банок), по дырочкам (две), по размеру (три) или по материалу (три). Банки тогда подписаны, и пуговица ложится только в свою; чужая просто вернётся на стол. Материал виден по блеску: у пластика мягкое пятнышко света, у металла резкий яркий блик, дерево матовое и с прожилками, и звучат они по-разному. При смене режима уже разобранные пуговицы сами раскладываются по новым банкам.',
+      'Розовая кнопка «Режим» рядом с банками включает сортировку по цвету (пять банок), по дырочкам (две), по размеру (три), по материалу (три) или по форме (две: круглые и все остальные). Банки тогда подписаны, и пуговица ложится только в свою; чужая просто вернётся на стол. Материал виден по блеску: у пластика мягкое пятнышко света, у металла резкий яркий блик, дерево матовое и с прожилками, и звучат они по-разному. При смене режима уже разобранные пуговицы сами раскладываются по новым банкам.',
       'Иногда вместо пуговицы попадается памятная вещица. Нажмите, чтобы сохранить её. В каждой жестянке их пять. Нажмите на сохранённую вещицу, чтобы снова прочитать о ней.',
       'На одежде в углу не хватает одной пуговицы. Она лежит где-то в последней трети жестянки и выглядит как две соседние. Перетащите любую пуговицу на одежду, чтобы сравнить: останется только настоящая. В банку её положить нельзя.',
       'Потом пуговицу нужно пришить: нажимайте на дырочки по очереди. Шесть стежков, и готово.',
@@ -820,7 +990,7 @@ function regroupJars() {
   layoutJars();
   S.jars = Array.from({ length: jarN }, () => []);
   all.forEach((b, i) => {
-    const jar = S.jars[M.key ? b[M.key] : i % jarN];
+    const jar = S.jars[M.key ? jarFor(M, b) : i % jarN];
     if (!jar) return;
     const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * (JR - 32);
     b.x = Math.round(Math.cos(a) * d); b.y = Math.round(Math.sin(a) * d);
@@ -840,7 +1010,8 @@ function rollTin() {
   S.next = 0; S.cur = null; S.placed = false; S.sewn = false;
   S.found = 0; S.diff = settings.diff;
   S.tin++;
-  pile = buildPile(S.seed, S.tin, S.diff);
+  S.keeps = S.tin > 5 ? genKeeps(S.tin) : null;   // the written story is told once; after it, new finds
+  pile = buildPile(S.seed, S.tin, S.diff, S.keeps);
   sprites.clear();   // the new place has its own palette
   applyAmbience();
 }
@@ -848,7 +1019,8 @@ function setup() {
   S.tin = S.tin || 1;
   if (!MISSING[S.diff]) S.diff = 1;
   if (typeof S.found !== 'number') S.found = S.placed ? S.diff : 0;
-  pile = buildPile(S.seed, S.tin, S.diff);
+  if (S.tin > 5 && !Array.isArray(S.keeps)) S.keeps = genKeeps(S.tin);
+  pile = buildPile(S.seed, S.tin, S.diff, S.keeps);
   // older saves stored jar buttons as pile indexes; give each its own design
   for (const jar of S.jars) for (const b of jar) if (b.i !== undefined) {
     const it = pile.items[b.i] || {};
@@ -874,7 +1046,7 @@ function setup() {
 }
 const keptCount = () => KEEP_POS.filter(p => p < S.next && !(cur && cur.idx === p)).length;
 const remaining = () => TOTAL - S.next;
-function say(text, sec) { caption.text = text; caption.sub = ''; caption.sel = -1; caption.t = caption.t0 = sec || 4; }
+function say(text, sec) { caption.text = Array.isArray(text) ? text[rnd(text.length)] : text; caption.sub = ''; caption.sel = -1; caption.t = caption.t0 = sec || 4; }
 // kept keepsakes on the shelf can be tapped to read them again
 const shelfSpot = n => ({ x: SHELF.x + n * SHELF.dx, y: SHELF.y + n * SHELF.dy });
 function shelfHit(p) {
@@ -883,7 +1055,7 @@ function shelfHit(p) {
 }
 function showKept(n) {
   const it = pile.items[KEEP_POS[n]];
-  say(L.keep(it.k), 8);
+  say(keepText(it), 8);
   caption.sub = L.keptInfo(n + 1, KEEP_POS.length, S.tin);
   caption.sel = n;
   chime();
@@ -962,7 +1134,7 @@ function drop() {
   if (j >= 0) {
     if (it.t === 'coat') { say(L.noJar, 4); goHome(); return; }
     const key = MODES[S.mode].key;
-    if (key && it[key] !== j) { say(L.wrongJar, 3); goHome(); return; }
+    if (key && jarFor(MODES[S.mode], it) !== j) { say(L.wrongJar, 3); goHome(); return; }
     const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * (JR - 32);
     const tx = Math.round(Math.cos(a) * d), ty = Math.round(Math.sin(a) * d);
     tween(c, { x: JARS[j].x + tx, y: JARS[j].y + ty, R: jarR(it), rot: c.rot + (Math.random() - 0.5) * 3, tilt: 0 }, 0.34, () => {
@@ -1072,7 +1244,7 @@ $('bDiff').addEventListener('click', () => {
   settings.diff = settings.diff % 3 + 1;
   if (S.next === 0 && S.found === 0 && !cur) {   // tin not started yet: applies at once
     S.diff = settings.diff;
-    pile = buildPile(S.seed, S.tin, S.diff);
+    pile = buildPile(S.seed, S.tin, S.diff, S.keeps);
     dirty = true;
     if (hasSave) save();
   }
@@ -1488,7 +1660,7 @@ function drawPlayDynamic(g) {
     const it = cur.item;
     drawItem(g, it, cur.x, cur.y, cur.R, cur.rot + cur.tilt, cur.dust, true);
     if (it.t === 'keep' && cur.state === 'idle') {
-      const hgt = text(g, L.keep(it.k), CX, CY + 215, 26, '#f6ecd6', 'italic', capW());
+      const hgt = text(g, keepText(it), CX, CY + 215, 26, '#f6ecd6', 'italic', capW());
       text(g, L.keepIt, CX, CY + 215 + hgt + 4, 18, 'rgba(246,236,214,.6)');
     }
   }
@@ -1621,7 +1793,7 @@ if (!S) S = freshState();
 setup();
 resize();
 openMenu();
-window.__tin = () => ({ S, cur, phase, pile, stitches, caption });
+window.__tin = () => ({ S, cur, phase, pile, stitches, caption, genKeeps, keepText, settings });
 requestAnimationFrame(frame);
 })();
 </script>
