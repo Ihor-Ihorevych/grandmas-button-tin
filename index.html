@@ -225,9 +225,10 @@ const TAU = Math.PI * 2;
 const TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 const TAP = TOUCH ? 'Tap' : 'Click';
 const SAVE_KEY = 'buttonTin.save.v1', SET_KEY = 'buttonTin.settings.v1';
-// Account saving. Paste the web-app config of a Firebase project here to switch it on:
-// { apiKey: '...', authDomain: '...', projectId: '...', appId: '...' }. While it is null there is no account button.
-const FIREBASE = null;
+// Account saving: the web-app config of the Firebase project (public by design; the database
+// rule lets each player touch only saves/{their uid}). Set to null to remove the account button.
+const FIREBASE = { apiKey: 'AIzaSyD-ruEfJHBvY1l1WoCZr68LrHAOqWcg5nM', authDomain: 'babkabas-b2dbc.firebaseapp.com',
+                   projectId: 'babkabas-b2dbc', appId: '1:118166930493:web:f17e51aa4b702c751e5654' };
 const T_KEY = 'buttonTin.t.v1', SYNC_KEY = 'buttonTin.sync.v1';
 const ALB_KEY = 'buttonTin.album.v1', DAILY_KEY = 'buttonTin.daily.v1';
 
