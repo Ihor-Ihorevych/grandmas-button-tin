@@ -1154,7 +1154,7 @@ const LANGS = {
     rulesTitle: 'How to play',
     rulesList: [
       TAP + ' the tin and one button rolls out onto the table.',
-      'It may be dusty. Rub it with your finger or the pointer to clean it; on a phone a few strokes or taps are enough. You don\'t have to: pull the button off its spot and it goes into a jar dusty.',
+      'It may be dusty. Rub it with your finger or the pointer to clean it; on a phone one swipe across it or a few taps are enough. You don\'t have to: pull the button off its spot (on a phone, hold your finger on it for a moment first) and it goes into a jar dusty.',
       'Drag the button to a jar. In the "as you like" mode there are four jars, any button fits any of them and nothing is ever wrong.',
       'The pink Mode button next to the jars switches to sorting by colour (five jars), by holes (two), by size (three), by material (three) or by shape (two: round ones and all the rest). The jars are then labelled, and a button only goes into its own jar; a wrong one simply slides back. Material shows in the shine: plastic has a soft spot of light, metal a sharp bright streak, wood is matt with grain, and each clicks differently. Changing the mode re-sorts what is already in the jars.',
       'Now and then the tin gives up a keepsake instead of a button. ' + TAP + ' to keep it. There are five in every tin. ' + TAP + ' a kept one to read about it again.',
@@ -1225,7 +1225,7 @@ const LANGS = {
     rulesTitle: 'Как играть',
     rulesList: [
       'Нажмите на жестянку, и на стол выкатится одна пуговица.',
-      'Пуговица может быть в пыли. Потрите её пальцем или курсором, чтобы очистить; на телефоне хватает пары движений или нескольких нажатий. Это необязательно: потяните пуговицу с места, и она отправится в банку пыльной.',
+      'Пуговица может быть в пыли. Потрите её пальцем или курсором, чтобы очистить; на телефоне хватает одного взмаха пальцем поперёк или нескольких нажатий. Это необязательно: потяните пуговицу с места (на телефоне сначала подержите на ней палец), и она отправится в банку пыльной.',
       'Перетащите пуговицу в банку. В режиме «как хочется» банок четыре, любая пуговица подходит к любой, и ошибок не бывает.',
       'Розовая кнопка «Режим» рядом с банками включает сортировку по цвету (пять банок), по дырочкам (две), по размеру (три), по материалу (три) или по форме (две: круглые и все остальные). Банки тогда подписаны, и пуговица ложится только в свою; чужая просто вернётся на стол. Материал виден по блеску: у пластика мягкое пятнышко света, у металла резкий яркий блик, дерево матовое и с прожилками, и звучат они по-разному. При смене режима уже разобранные пуговицы сами раскладываются по новым банкам.',
       'Иногда вместо пуговицы попадается памятная вещица. Нажмите, чтобы сохранить её. В каждой жестянке их пять. Нажмите на сохранённую вещицу, чтобы снова прочитать о ней.',
@@ -1415,7 +1415,7 @@ let caption = { text: '', t: 0 };
 const fx = { fade: 0 };
 const ptr = { x: CX, y: CY };
 let grab = { x: 0, y: 0 }, rubLast = null, activePtr = null;
-let clock = 0, rolling = false, touching = false;
+let clock = 0, rolling = false, touching = false, holdTimer = 0, rubStart = null;
 let wait = null;         // the second of two stuck buttons, waiting beside the mat
 let sewNo = -9;          // when a stitch was last refused
 const paw = { p: 0, fx: 0, fy: 0, tx: 0, ty: 0 };
@@ -2165,7 +2165,7 @@ const toLogical = e => ({ x: (e.clientX - offX) / scale, y: (e.clientY - offY) /
 cv.addEventListener('pointerdown', e => {
   if (activePtr !== null) return;
   activePtr = e.pointerId;
-  touching = e.pointerType === 'touch';
+  touching = e.pointerType === 'touch' || e.pointerType === 'pen';
   if (AC && AC.state !== 'running') AC.resume();   // iOS suspends audio after a call or app switch
   try { cv.setPointerCapture(e.pointerId); } catch (err) {}
   const p = toLogical(e);
@@ -2189,11 +2189,18 @@ cv.addEventListener('pointerdown', e => {
     if (cur.state !== 'idle') return;
     if (cur.item.t === 'keep') { keepIt(); return; }
     if (cur.stuck) { if (dist(p, cur) <= cur.R * 1.5) splitPair(); return; }
-    // a fingertip hides the button: on touch the target is wider, and every tap wipes a little
-    if (dist(p, cur) <= cur.R * (touching ? 1.45 : 1)) {
-      if (cur.dust > 0.02) { cur.state = 'rub'; rubLast = p; if (touching) cur.dust = Math.max(0, cur.dust - 0.14); }
-      else startDrag(p);
-    }
+    // a fingertip hides the button: on touch a swipe may start well outside it and just pass over,
+    // every tap wipes a little, and holding still picks the button up dusty
+    const d = dist(p, cur);
+    if (cur.dust > 0.02 && d <= cur.R * (touching ? 3 : 1)) {
+      cur.state = 'rub'; rubLast = rubStart = p;
+      if (touching && d <= cur.R * 1.5) {
+        cur.dust = Math.max(0, cur.dust - 0.2);
+        const c = cur;
+        clearTimeout(holdTimer);
+        holdTimer = setTimeout(() => { if (cur === c && c.state === 'rub' && activePtr !== null && rubLast) startDrag(rubLast); }, 450);
+      }
+    } else if (d <= cur.R * (touching ? 1.45 : 1)) startDrag(p);
   } else if (dist(p, TIN) < TIN.r) drawNext();
 });
 
@@ -2203,8 +2210,14 @@ cv.addEventListener('pointermove', e => {
   ptr.x = p.x; ptr.y = p.y;
   if (!cur || activePtr === null) return;
   if (cur.state === 'rub') {
-    if (dist(p, cur) > cur.R * (touching ? 2.3 : 1.1)) { startDrag(p); return; }   // pulled off the button: skip cleaning
-    cur.dust -= dist(p, rubLast) / (touching ? 300 : 800);
+    if (touching) {   // a finger never turns a wipe into a drag; strokes count while they are near the button
+      if (dist(p, rubStart || rubLast) > 30) clearTimeout(holdTimer);
+      const mid = { x: (p.x + rubLast.x) / 2, y: (p.y + rubLast.y) / 2 };   // some phones report a fast swipe as a few far-apart points
+      if (Math.min(dist(p, cur), dist(mid, cur)) <= cur.R * 1.7) cur.dust -= dist(p, rubLast) / 210;
+    } else {
+      if (dist(p, cur) > cur.R * 1.1) { startDrag(p); return; }   // pulled off the button: skip cleaning
+      cur.dust -= dist(p, rubLast) / 800;
+    }
     rubLast = p;
     if (cur.dust <= 0.02) { cur.dust = 0; cur.state = 'idle'; chime(); save(); rubLast = null; }
   } else if (cur.state === 'drag') {
@@ -2216,6 +2229,7 @@ function release(e) {
   if (e.pointerId !== activePtr) return;
   activePtr = null;
   if (!cur) return;
+  clearTimeout(holdTimer);
   if (cur.state === 'rub') { cur.state = 'idle'; if (cur.dust <= 0.02) { cur.dust = 0; chime(); } rubLast = null; save(); }
   else if (cur.state === 'drag') drop();
 }
