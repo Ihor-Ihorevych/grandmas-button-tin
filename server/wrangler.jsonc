@@ -1,0 +1,17 @@
+{
+  // The game's own small server: cloud saves, the daily leaderboard and race rooms.
+  "name": "button-tin",
+  "main": "src/index.js",
+  "compatibility_date": "2025-06-01",
+  "durable_objects": {
+    "bindings": [
+      { "name": "STORE", "class_name": "Store" },
+      { "name": "ROOM", "class_name": "Room" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store", "Room"] }],
+  "vars": {
+    "FIREBASE_PROJECT": "babkabas-b2dbc",
+    "ORIGINS": "https://ihor-ihorevych.github.io"
+  }
+}

@@ -193,6 +193,24 @@
     #menu .opts button.soft { margin-bottom: 6px; }
   }
 
+  /* ---------- race room, leaderboard ---------- */
+  input[type=text] { -webkit-user-select: text; user-select: text; }
+  .pink input[type=text] { width: 100%; box-sizing: border-box; padding: 11px 14px; margin: 6px 0; border: 2px solid #ffc2dc; border-radius: 999px;
+    font: 17px Georgia, serif; color: #5a0f3a; background: #fff; text-align: center; outline: 0; }
+  .pink input[type=text]:focus { border-color: #e3207b; }
+  #race .card { width: min(440px, 92vw); padding: 30px 32px 22px; }
+  #race .acc { margin: 0 0 12px; font-size: 15px; line-height: 1.35; }
+  #race .row { align-items: center; margin-top: 4px; }
+  #race .row input { flex: 1.2; text-transform: uppercase; letter-spacing: 3px; margin: 0; }
+  #race .row button { margin: 0; }
+  #raCodeBig { font: 400 44px 'Yeseva One', Georgia, serif; letter-spacing: 8px; color: #d81b72; margin: 0 0 6px; text-indent: 8px; }
+  #raList { list-style: none; padding: 0; margin: 12px 0; color: #5a0f3a; font-size: 17px; }
+  #raList li { padding: 7px 0; border-bottom: 2px dashed #ffc2dc; }
+  #menu #bRace { margin-top: 8px; }
+  #end ol { list-style: decimal inside; padding: 0; margin: 14px auto 6px; max-width: 360px; max-height: 38vh; overflow: auto; text-align: left; color: #eadfc9; font-size: 17px; line-height: 1.6; }
+  #end li.me { color: #ff9cc4; font-weight: bold; }
+  #end input[type=text] { padding: 9px 14px; border-radius: 999px; border: 0; font: 16px Georgia, serif; width: 170px; text-align: center; }
+
   /* ---------- album ---------- */
   #album .card { width: min(620px, 94vw); padding: 26px 26px 18px; }
   #album h3 { color: #c2247a; font-size: 17px; margin: 16px 0 7px; text-align: left; }
@@ -235,6 +253,7 @@
       <button id="bDaily" class="soft"></button>
       <button id="bAlbum" class="soft"></button>
     </div>
+    <button id="bRace" class="soft"></button>
     </div>
     <div class="opts">
     <button id="bDiff" class="soft"></button>
@@ -256,6 +275,29 @@
     <p class="acc hidden" id="accInfo"></p>
     </div>
   </div></div>
+</div>
+
+<div id="race" class="overlay pink hidden">
+  <div class="card">
+    <h2 id="raTitle"></h2>
+    <p class="acc" id="raInfo"></p>
+    <div id="raStart">
+      <label class="vol"><span id="lNick"></span>
+        <input id="raNick" type="text" maxlength="16" autocomplete="off"></label>
+      <button id="bRaNew"></button>
+      <div class="row">
+        <input id="raCode" type="text" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button id="bRaJoin" class="soft"></button>
+      </div>
+    </div>
+    <div id="raLobby" class="hidden">
+      <p id="raCodeBig"></p>
+      <button id="bRaCopy" class="soft"></button>
+      <ol id="raList"></ol>
+      <button id="bRaGo"></button>
+    </div>
+    <button id="bRaBack" class="soft"></button>
+  </div>
 </div>
 
 <div id="rules" class="overlay pink hidden">
@@ -281,6 +323,8 @@
     <h2 id="endTitle"></h2>
     <p id="endStats"></p>
     <p><i id="endLine"></i></p>
+    <ol id="endTop" class="hidden"></ol>
+    <p id="nickRow" class="hidden"><input id="nick" type="text" maxlength="16" autocomplete="off"> <button id="bNick"></button></p>
     <div class="btns">
       <button id="bKeep"></button>
       <button id="bAgain"></button>
@@ -303,7 +347,10 @@ const SAVE_KEY = 'buttonTin.save.v1', SET_KEY = 'buttonTin.settings.v1';
 // rule lets each player touch only saves/{their uid}). Set to null to remove the account button.
 const FIREBASE = { apiKey: 'AIzaSyD-ruEfJHBvY1l1WoCZr68LrHAOqWcg5nM', authDomain: 'babkabas-b2dbc.firebaseapp.com',
                    projectId: 'babkabas-b2dbc', appId: '1:118166930493:web:f17e51aa4b702c751e5654' };
-const T_KEY = 'buttonTin.t.v1', SYNC_KEY = 'buttonTin.sync.v1';
+const T_KEY = 'buttonTin.t.v1', SYNC_KEY = 'buttonTin.sync.v1', DEV_KEY = 'buttonTin.dev.v1';
+// The game's own server: cloud saves, the daily table, race rooms. Never called from a page opened as a file.
+const API = 'https://button-tin.milkydad25.workers.dev';
+const ONLINE = typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '') && typeof fetch === 'function';
 const ALB_KEY = 'buttonTin.album.v1', DAILY_KEY = 'buttonTin.daily.v1';
 
 // Every tin is sorted in its own place. Each place has a table, a mat under the button,
@@ -1168,7 +1215,7 @@ function drawItem(g, it, x, y, R, rot, dust, detail) {
 }
 
 // ---------------------------------------------------------------- audio
-let settings = { sfx: 0.8, amb: 0.15, lang: 'ru', diff: 1, dv: 0, bg: 'rain', tick: true, tkv: 0.15 };   // rain and clock start quiet
+let settings = { sfx: 0.8, amb: 0.15, lang: 'ru', diff: 1, dv: 0, bg: 'rain', tick: true, tkv: 0.15, nick: '' };   // rain and clock start quiet
 try {
   const old = JSON.parse(localStorage.getItem(SET_KEY)) || {};
   if (old.sound === false) old.sfx = 0;      // settings from before the volume sliders
@@ -1184,6 +1231,14 @@ const LANGS = {
     play: 'Play', cont: 'Continue', newGame: 'New game', confirmNew: 'Start over? ' + TAP + ' again',
     rules: 'Rules', back: 'Back', menu: 'Menu', other: 'Русский', sfx: 'Sounds', amb: 'Background volume', tkv: 'Clock volume', off: 'off',
     clock: 'Clock', on: 'on',
+    raceLeft: n => 'the race · ' + n + ' left',
+    race: 'Play with a friend', raceIntro: 'Everyone in the room gets the same tin and starts at the same moment. The first to empty it and sew the button on wins.',
+    nickLab: 'Your name', raceNew: 'Make a room', raceJoin: 'Join', raceCode: 'code', raceBad: 'A room code is five letters or digits.',
+    raceNone: 'There is no such room.', raceConn: 'Connecting…', raceLost: 'Connection lost. Trying again…', raceGone: 'The room cannot be reached.',
+    raceHost: 'Send the link to a friend, then press Start.', raceWait: 'Waiting for the host to start.', raceCopy: 'Copy the link', raceGo: 'Start',
+    raceLeave: 'Leave the room', raceOff: 'away', raceTitle: 'The race', raceWon: 'You were first.', raceDone: 'Done. This is how everyone is doing.',
+    raceAt: (n, of) => n + ' of ' + of, raceAgain: 'Another race', raceMode: 'A race is always sorted by colour.', raceBack: 'Leave the race',
+    player: 'Player', nickSave: 'Save name', topWait: 'Loading today\'s table…', topErr: 'Today\'s table could not be loaded.',
     accIn: 'Sign in with Google to save progress', accOut: n => '☁ ' + n + ' · sign out', accWait: 'Account…',
     accOk: 'Progress is saved to your account.', accBusy: 'Saving…', accErr: 'Could not reach the account. Progress is still saved on this device.',
     accFail: 'Sign-in did not go through.', accGot: 'Progress loaded from your account.',
@@ -1244,6 +1299,7 @@ const LANGS = {
       'About one button in a hundred is a rare one, with a picture on it. It is sorted like any other and is kept in the album. Now and then two buttons come out stuck together (' + TAP.toLowerCase() + ' to pull them apart; the second waits its turn), one rolls off the mat, or the cat bats it away (' + TAP.toLowerCase() + ' it to bring it back).',
       'In the labelled modes, buttons put in the right jar one after another make a run: each click rings a little higher, and every tenth gets a flourish. A wrong jar ends the run.',
       'The tin of the day in the menu is the same for everyone on that date: sorted by colour, two buttons to find. When it is empty you see your time and mistakes and can copy them for a friend. Your ordinary game is kept as it was.',
+      '"Play with a friend" in the menu makes a room: send the link, and when the host presses Start everyone gets the same tin, sorted by colour, with one button to find. You see how far the others are next to your clock. After the tin of the day you also see today\'s table of times; the name shown there is yours to choose.',
       'The album in the menu holds every keepsake and rare button you have found, in all games. ' + TAP + ' one to read about it. It is not cleared by a new game.',
       'Difficulty in the menu sets how many buttons the garment is missing: one, two or three. All of them must be found and put in place before you can sew, and the extra ones are hidden earlier in the tin. A change made in the middle of a tin applies from the next one.',
       'When the tin is empty, a new one arrives with a new garment to mend. Each tin is sorted in a place of its own, with its own table, jars and buttons; there are fifty places. The game never ends: no score, no countdown, no way to lose. The little clock on the table only shows how long you have been playing; it stops while the menu is open.',
@@ -1255,6 +1311,14 @@ const LANGS = {
     play: 'Играть', cont: 'Продолжить', newGame: 'Новая игра', confirmNew: 'Начать заново? Нажмите ещё раз',
     rules: 'Правила', back: 'Назад', menu: 'Меню', other: 'English', sfx: 'Звуки', amb: 'Громкость фона', tkv: 'Громкость часов', off: 'выкл',
     clock: 'Часы', on: 'вкл',
+    raceLeft: n => 'гонка · осталось ' + n,
+    race: 'Играть с другом', raceIntro: 'Всем в комнате достаётся одна и та же жестянка, и начинают все в один миг. Побеждает тот, кто первым разберёт её и пришьёт пуговицу.',
+    nickLab: 'Ваше имя', raceNew: 'Создать комнату', raceJoin: 'Войти', raceCode: 'код', raceBad: 'Код комнаты состоит из пяти букв или цифр.',
+    raceNone: 'Такой комнаты нет.', raceConn: 'Соединяюсь…', raceLost: 'Связь пропала. Пробую снова…', raceGone: 'До комнаты не достучаться.',
+    raceHost: 'Отправьте ссылку другу и нажмите «Старт».', raceWait: 'Ждём, когда хозяин комнаты нажмёт «Старт».', raceCopy: 'Скопировать ссылку', raceGo: 'Старт',
+    raceLeave: 'Выйти из комнаты', raceOff: 'отошёл', raceTitle: 'Гонка', raceWon: 'Вы первые.', raceDone: 'Готово. Вот как идут дела у всех.',
+    raceAt: (n, of) => n + ' из ' + of, raceAgain: 'Ещё гонка', raceMode: 'В гонке разбирают только по цвету.', raceBack: 'Выйти из гонки',
+    player: 'Игрок', nickSave: 'Сохранить имя', topWait: 'Загружаю таблицу дня…', topErr: 'Таблицу дня загрузить не удалось.',
     accIn: 'Войти через Google, чтобы сохранять прогресс', accOut: n => '☁ ' + n + ' · выйти', accWait: 'Аккаунт…',
     accOk: 'Прогресс сохраняется в аккаунте.', accBusy: 'Сохраняю…', accErr: 'Не удалось связаться с аккаунтом. На этом устройстве всё по-прежнему сохраняется.',
     accFail: 'Войти не получилось.', accGot: 'Прогресс загружен из аккаунта.',
@@ -1315,6 +1379,7 @@ const LANGS = {
       'Примерно одна пуговица из ста редкая, с рисунком. Она сортируется как обычная и остаётся в альбоме. Иногда две пуговицы выпадают слипшимися (нажмите, чтобы разнять; вторая подождёт своей очереди), иногда пуговица скатывается с салфетки или её сбивает лапой кот (нажмите на неё, чтобы вернуть).',
       'В режимах с подписями пуговицы, положенные подряд в свои банки, складываются в серию: каждый щелчок звучит чуть выше, а каждый десятый отмечается перезвоном. Чужая банка обрывает серию.',
       '«Жестянка дня» в меню в один и тот же день у всех одинаковая: по цвету, найти две пуговицы. Когда она опустеет, вы увидите своё время и число ошибок и сможете скопировать их для друга. Обычная игра при этом остаётся как была.',
+      '«Играть с другом» в меню создаёт комнату: отправьте ссылку, и когда хозяин нажмёт «Старт», всем достанется одна и та же жестянка, по цвету, с одной пуговицей для поиска. Рядом с часами видно, как далеко продвинулись остальные. После жестянки дня показывается таблица времени за сегодня; имя в ней вы выбираете сами.',
       'В альбоме в меню лежат все найденные памятные вещицы и редкие пуговицы, из всех игр. Нажмите на любую, чтобы прочитать о ней. Новая игра альбом не очищает.',
       'Сложность в меню задаёт, скольких пуговиц не хватает на одежде: одной, двух или трёх. Найти и приложить нужно все, только потом можно пришивать; лишние спрятаны в жестянке раньше. Если сменить сложность посреди жестянки, она начнёт действовать со следующей.',
       'Когда жестянка опустеет, появится новая, а с ней новая вещь для починки. У каждой жестянки своё место: свой стол, свои банки и свои пуговицы. Всего мест пятьдесят. Игра не кончается: нет ни очков, ни обратного отсчёта, ни проигрыша. Часики на столе просто показывают, сколько вы уже играете; пока открыто меню, они стоят.',
@@ -1551,6 +1616,7 @@ const live = () => hasSave || !!S.daily;   // is there a game worth saving
 function save() {
   S.cur = cur ? { dust: +cur.dust.toFixed(2), e: cur.stuck ? 1 : wait ? 2 : cur.extra ? 3 : 0 } : null;
   if (acc.adopting) return;
+  if (S.race) { raceSend({ t: 'prog', next: S.next, miss: S.miss }); return; }   // a race is not kept, only reported
   const key = S.daily ? DAILY_KEY : SAVE_KEY, str = JSON.stringify(S);
   try {
     const same = localStorage.getItem(key) === str;
@@ -1590,23 +1656,31 @@ function mergeAlbum(a, b) {
 }
 const accUrl = () => (FIREBASE.api || 'https://firestore.googleapis.com/v1') + '/projects/' + FIREBASE.projectId +
   '/databases/(default)/documents/saves/' + acc.user.uid;
-async function accFetch(method, body, keepalive) {
+async function accFetch(method, body, keepalive, url) {
   const tok = await acc.user.getIdToken();
   const o = { method, headers: { Authorization: 'Bearer ' + tok } };
   if (body) { o.body = body; o.headers['Content-Type'] = 'application/json'; if (keepalive && body.length < 60000) o.keepalive = true; }
-  return fetch(accUrl(), o);
+  return fetch(url || API + '/save', o);
+}
+async function oldCloud() {   // where saves lived before the game had its own server
+  try {
+    const r = await accFetch('GET', null, false, accUrl());
+    if (!r.ok) return null;
+    const f = (await r.json()).fields || {}, v = k => (f[k] && f[k].stringValue) || '';
+    return { main: v('main'), daily: v('daily'), album: v('album'), t: +((f.t && f.t.integerValue) || 0) };
+  } catch (e) { return null; }
 }
 function accSay(m) { if (m === L.accOk && Date.now() < acc.gotUntil) m = L.accGot; acc.msg = m; refreshMenu(); }
 async function accPush(keepalive) {
   if (!acc.user || acc.adopting) return;
   clearTimeout(acc.timer); acc.timer = 0;
   acc.dirty = false;
-  const str = v => ({ stringValue: v || '' });
+  const str = v => v || '';
   const what = { main: str(lget(SAVE_KEY)), daily: str(lget(DAILY_KEY)), album: str(JSON.stringify(A)) }, sent = acc.user.uid + JSON.stringify(what);
   if (sent === acc.sent) { accSay(L.accOk); return; }      // nothing new since the last write
-  what.t = { integerValue: String(+lget(T_KEY) || Date.now()) };
+  what.t = +lget(T_KEY) || Date.now();
   try {
-    const r = await accFetch('PATCH', JSON.stringify({ fields: what }), keepalive);
+    const r = await accFetch('PUT', JSON.stringify(what), keepalive);
     if (!r.ok) throw new Error('save ' + r.status);
     acc.sent = sent;
     accSay(L.accOk);
@@ -1618,10 +1692,11 @@ async function accPull() {
   acc.busy = true;
   try {
     const r = await accFetch('GET');
-    if (r.status === 404) { await accPush(); return; }
-    if (!r.ok) throw new Error('load ' + r.status);
-    const f = (await r.json()).fields || {}, val = k => (f[k] && f[k].stringValue) || '';
-    const cloudT = +((f.t && f.t.integerValue) || 0), localT = +lget(T_KEY) || 0;
+    if (r.status !== 404 && !r.ok) throw new Error('load ' + r.status);
+    const moved = r.status === 404, f = moved ? await oldCloud() : await r.json();   // nothing here yet: look in the old place
+    if (!f) { await accPush(); return; }
+    const val = k => f[k] || '';
+    const cloudT = +f.t || 0, localT = +lget(T_KEY) || 0;
     const link = parse(lget(SYNC_KEY)) || {}, first = link.uid !== acc.user.uid;
     lset(SYNC_KEY, JSON.stringify({ uid: acc.user.uid }));
     const merged = mergeAlbum(A, parse(val('album')));
@@ -1642,7 +1717,7 @@ async function accPull() {
       return;
     }
     if (albumNew) { try { localStorage.setItem(ALB_KEY, JSON.stringify(A)); } catch (e) {} }
-    if (localT > cloudT || mine !== theirs || JSON.stringify(A) !== val('album')) await accPush();
+    if (moved || localT > cloudT || mine !== theirs || JSON.stringify(A) !== val('album')) await accPush();
     else accSay(L.accOk);
   } catch (e) { accSay(L.accErr); }
   finally { acc.busy = false; }
@@ -1723,12 +1798,12 @@ function setup() {
   S.tin = S.tin || 1;
   if (!MISSING[S.diff]) S.diff = 1;
   if (typeof S.found !== 'number') S.found = S.placed ? S.diff : 0;
-  if (S.tin > 5 && !Array.isArray(S.keeps)) S.keeps = genKeeps(S.tin, S.daily ? mulberry32(S.seed ^ 0x51ed270b) : null);
+  if (S.tin > 5 && !Array.isArray(S.keeps)) S.keeps = genKeeps(S.tin, S.daily || S.race ? mulberry32(S.seed ^ 0x51ed270b) : null);
   pile = buildPile(S.seed, S.tin, S.diff, S.keeps);
   S.streak = S.streak || 0; S.miss = S.miss || 0;
   if (!Array.isArray(S.notes)) S.notes = makeNotes(Math.max(0, S.next - (S.cur ? 1 : 0)));
   // whatever this game has already found belongs in the album
-  if (!S.daily) for (let t = 1; t < Math.min(S.tin, 6); t++) for (let i = 0; i < KEEP_POS.length; i++) albumAdd({ k: (t - 1) * KEEP_POS.length + i }, t, true);
+  if (!S.daily && !S.race) for (let t = 1; t < Math.min(S.tin, 6); t++) for (let i = 0; i < KEEP_POS.length; i++) albumAdd({ k: (t - 1) * KEEP_POS.length + i }, t, true);
   KEEP_POS.forEach(p => { if (p < S.next - (S.cur ? 1 : 0)) albumAdd(pile.items[p], S.tin, true); });
   saveAlbum();
   // older saves stored jar buttons as pile indexes; give each its own design
@@ -1741,7 +1816,7 @@ function setup() {
   if (typeof S.time !== 'number') S.time = 0;
   if (S.sorted === undefined) S.sorted = S.jars.reduce((n, j) => n + j.length, 0);
   if (S.keptTotal === undefined) S.keptTotal = KEEP_POS.filter(p => p < S.next - (S.cur ? 1 : 0)).length;
-  if (S.next >= TOTAL && !S.cur && S.sewn && !S.daily) rollTin();   // closed on an empty tin
+  if (S.next >= TOTAL && !S.cur && S.sewn && !S.daily && !S.race) rollTin();   // closed on an empty tin
   if (S.jars.length !== MODES[S.mode].n) regroupJars();
   else { jarN = S.jars.length; layoutJars(); }
   tweens.length = 0; ripples.length = 0; xfade.a = 0;
@@ -1778,6 +1853,7 @@ function showKept(n) {
 // ---------------------------------------------------------------- play actions
 function drawNext() {
   if (cur || S.next >= TOTAL) return;
+  if (S.race && Date.now() < race.startLocal) return;   // not before the start
   const idx = S.next++, it = pile.items[idx], p = pile.pos[idx];
   let dust = 0;
   if (it.t === 'coat') dust = 1;
@@ -1947,6 +2023,10 @@ function drop() {
 // the tins never run out: an empty one is swapped for the next
 function checkEmpty() {
   if (rolling || S.next < TOTAL || cur || !S.sewn) return;
+  if (S.race) {
+    if (!race.finished) { race.finished = true; raceSend({ t: 'done', miss: S.miss }); after(0.9, showRaceResult); }
+    return;
+  }
   if (S.daily) {   // the tin of the day ends here, with a result to compare
     const d = S.daily;
     if (A.daily[d]) return;
@@ -2005,7 +2085,7 @@ const elMenu = $('menu'), elEnd = $('end'), elMenuBtn = $('menuBtn');
 const elRules = $('rules'), bPlay = $('bPlay'), bNew = $('bNew'), vSfx = $('vSfx'), vAmb = $('vAmb'), vTk = $('vTk');
 let newArmed = false, hasSave = false;
 
-let albSel = '', endDaily = false, shareText = '';
+let albSel = '', endDaily = false, endRace = false, shareText = '';
 const rareImgs = {};
 function rareImg(n) {
   if (!rareImgs[n]) {
@@ -2046,8 +2126,8 @@ function renderAlbum() {
 }
 // two games are kept side by side: the ordinary one and the tin of the day
 function useGame(daily) {
-  if (!!S.daily === daily) return;
-  if (live()) save();
+  if (!S.race && !!S.daily === daily) return;
+  if (S.race) raceLeave(); else if (live()) save();
   if (daily) S = loadDaily() || dailyState();
   else { S = loadSave(); hasSave = !!S; if (!S) S = freshState(); }
   sprites.clear();
@@ -2058,7 +2138,9 @@ function useGame(daily) {
 function showDailyResult(d) {
   const r = A.daily[d];
   if (!r) return;
-  endDaily = true;
+  endDaily = true; endRace = false;
+  endExtras(ONLINE, ONLINE && d === today());
+  if (ONLINE) loadTop(d, d === today());
   shareText = L.dailyShare(d, fmtTime(r.t), r.m, r.n, r.of);
   $('endTitle').textContent = L.dailyTitle;
   $('endStats').textContent = L.dailyStats(fmtTime(r.t), r.m, r.n, r.of);
@@ -2069,14 +2151,16 @@ function showDailyResult(d) {
 }
 
 function refreshMenu() {
-  const progress = !S.daily && hasSave && (S.next > 0 || S.sewn || S.tin > 1);
+  const progress = !S.daily && !S.race && hasSave && (S.next > 0 || S.sewn || S.tin > 1);
   const pct = v => v > 0 ? Math.round(v * 100) + '%' : L.off;
   document.title = L.title;
   if (document.documentElement) document.documentElement.lang = settings.lang;
   $('mTitle').textContent = L.title; $('mTag').textContent = L.tag;
   $('mInfo').textContent = tl(theme().name) + (S.daily ? ' · ' + L.dailyLeft(remaining()) + ' · ⏱ ' + fmtTime(S.time)
     : progress ? ' · ' + L.left(S.tin, remaining()) + ' · ⏱ ' + fmtTime(S.time) : '');
-  bPlay.textContent = S.daily ? L.backMain : progress ? L.cont : L.play;
+  bPlay.textContent = S.race ? L.raceBack : S.daily ? L.backMain : progress ? L.cont : L.play;
+  $('bRace').textContent = L.race; show($('bRace'), ONLINE);
+  if (!$('race').classList.contains('hidden')) renderRace();
   const rec = A.daily[today()], dsv = S.daily ? S : loadDaily();
   $('bDaily').textContent = L.daily + (rec ? ' ✓' : dsv && dsv.next > 0 ? ' ▸' : '');
   $('bAlbum').textContent = L.album + ' · ' + (A.keeps.length + Object.keys(A.rare).length);
@@ -2153,7 +2237,7 @@ $('bBg').addEventListener('click', () => {
 });
 $('bDiff').addEventListener('click', () => {
   settings.diff = settings.diff % 3 + 1;
-  if (!S.daily && S.next === 0 && S.found === 0 && !cur) {   // tin not started yet: applies at once
+  if (!S.daily && !S.race && S.next === 0 && S.found === 0 && !cur) {   // tin not started yet: applies at once
     S.diff = settings.diff;
     pile = buildPile(S.seed, S.tin, S.diff, S.keeps);
     S.notes = makeNotes(0);
@@ -2164,7 +2248,7 @@ $('bDiff').addEventListener('click', () => {
 });
 // the mode button lives on the table, next to the jars
 function cycleMode() {
-  if (S.daily) { say(L.dailyMode, 3); return; }
+  if (S.daily || S.race) { say(S.race ? L.raceMode : L.dailyMode, 3); return; }
   S.streak = 0;
   S.mode = MODE_ORDER[(MODE_ORDER.indexOf(S.mode) + 1) % MODE_ORDER.length];
   wantXfade = true;
@@ -2183,12 +2267,159 @@ elMenuBtn.addEventListener('click', openMenu);
 window.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !elEnd.classList.contains('hidden')) return;
   if (!elRules.classList.contains('hidden')) { show(elRules, false); return; }
+  if (!$('race').classList.contains('hidden')) { show($('race'), false); return; }
   if (!$('album').classList.contains('hidden')) { show($('album'), false); return; }
   if (elMenu.classList.contains('hidden')) openMenu(); else if (live()) closeMenu();
 });
 
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+function devId() {   // who this device is, for the table and for rooms; nothing personal in it
+  let d = lget(DEV_KEY) || '';
+  if (!/^[a-z0-9]{12,32}$/.test(d)) {
+    d = '';
+    for (let i = 0; i < 18; i++) d += 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)];
+    lset(DEV_KEY, d);
+  }
+  return d;
+}
+const cleanNick = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16);
+const nick = () => cleanNick(settings.nick) || L.player + ' ' + (100 + hashStr(devId()) % 900);
+function setNick(v) { v = cleanNick(v); if (v && v !== nick()) { settings.nick = v; saveSettings(); return true; } return false; }
+function endExtras(top, name) {
+  show($('endTop'), top); show($('nickRow'), name);
+  if (top) $('endTop').innerHTML = '<li>' + esc(L.topWait) + '</li>';
+  if (name) { $('nick').value = nick(); $('bNick').textContent = L.nickSave; }
+}
+// posts today's result (the best one is kept) and shows the table; for an older day only reads it
+async function loadTop(d, post) {
+  const r = A.daily[d];
+  try {
+    let res;
+    if (post && r && r.t >= 30) {
+      const h = { 'Content-Type': 'application/json' };
+      if (acc.user) h.Authorization = 'Bearer ' + await acc.user.getIdToken();
+      res = await fetch(API + '/score', { method: 'POST', headers: h, body: JSON.stringify({ day: d, guest: devId(), name: nick(), time: r.t, miss: r.m }) });
+    } else res = await fetch(API + '/scores?day=' + d + '&me=' + devId());
+    if (!res.ok) throw new Error('table ' + res.status);
+    const t = await res.json();
+    if (!endDaily) return;
+    $('endTop').innerHTML = t.top.map(p => `<li class="${p.me ? 'me' : ''}">${esc(p.name)} — ${fmtTime(p.time)}${p.miss ? ' · ' + p.miss + ' ✗' : ''}</li>`).join('') ||
+      '<li>' + esc(L.topErr) + '</li>';
+  } catch (e) { if (endDaily) $('endTop').innerHTML = '<li>' + esc(L.topErr) + '</li>'; }
+}
+
+const race = { ws: null, code: '', st: null, startLocal: 0, began: false, finished: false, msg: '', fails: 0, retry: 0, copied: false };
+const raceState = cfg => ({ v: 1, seed: cfg.seed, next: 0, cur: null, jars: [[], [], [], [], []], mode: 'color', placed: false, sewn: false,
+  tin: cfg.tin, sorted: 0, keptTotal: 0, time: 0, diff: 1, found: 0, streak: 0, miss: 0, race: race.code });
+function raceSend(o) { if (race.ws && race.ws.readyState === 1) try { race.ws.send(JSON.stringify(o)); } catch (e) {} }
+function raceLeave() {
+  clearTimeout(race.retry);
+  const ws = race.ws;
+  race.ws = null; race.code = ''; race.st = null; race.began = false; race.finished = false; race.startLocal = 0; race.fails = 0; race.copied = false;
+  if (ws) try { ws.close(); } catch (e) {}
+}
+function raceConnect() {
+  const ws = race.ws = new WebSocket(API.replace(/^http/, 'ws') + '/room/' + race.code + '?id=' + devId() + '&name=' + encodeURIComponent(nick()));
+  ws.onmessage = e => { if (race.ws !== ws) return; const m = parse(e.data); if (m && m.t === 'state') { race.fails = 0; raceOn(m); } };
+  ws.onclose = () => {
+    if (race.ws !== ws) return;
+    race.ws = null;
+    if (!race.code) return;
+    if (++race.fails > 5) { raceLeave(); race.msg = L.raceGone; if (S.race) { useGame(false); openMenu(); openRace(); } else renderRace(); return; }
+    race.msg = L.raceLost; renderRace();
+    race.retry = setTimeout(() => { if (race.code && !race.ws) raceConnect(); }, 2500);
+  };
+  ws.onerror = () => {};
+}
+function raceJoin(code) { raceLeave(); race.code = code; race.msg = ''; raceConnect(); renderRace(); }
+function raceOn(m) {
+  race.st = m; race.msg = '';
+  if (m.startAt && !race.began) {            // the host pressed Start, or we walked back in mid-race
+    race.began = true; race.finished = false;
+    race.startLocal = Date.now() + (m.startAt - m.now);
+    if (!S.race && live()) save();
+    S = raceState(m.cfg); sprites.clear(); setup(); dirty = true;
+    show($('race'), false); show(elEnd, false); endRace = endDaily = false; closeMenu();
+    const me = m.players.find(p => p.id === devId());
+    if (me && me.done) { race.finished = true; showRaceResult(); }
+  } else if (!m.startAt && race.began) {     // a rematch was called: back to the room
+    race.began = false; race.finished = false; endRace = false;
+    show(elEnd, false); useGameKeepRoom(); openMenu(); openRace();
+  }
+  if (endRace) showRaceResult(); else renderRace();
+}
+// leaves the race table for the ordinary game without leaving the room
+function useGameKeepRoom() {
+  if (!S.race) return;
+  S = loadSave(); hasSave = !!S; if (!S) S = freshState();
+  sprites.clear(); setup(); dirty = true;
+}
+function showRaceResult() {
+  const st = race.st;
+  if (!st || !S.race) return;
+  endRace = true; endDaily = false;
+  const me = devId(), rows = st.players.slice().sort((a, b) => (a.done || 1e12) - (b.done || 1e12) || b.next - a.next);
+  $('endTitle').textContent = L.raceTitle;
+  $('endStats').textContent = rows[0].done && rows[0].id === me ? L.raceWon : L.raceDone;
+  $('endLine').textContent = '';
+  endExtras(true, false);
+  $('endTop').innerHTML = rows.map(p => `<li class="${p.id === me ? 'me' : ''}">${esc(p.name)} — ${p.done ? fmtTime(p.done / 1000) : L.raceAt(p.next, TOTAL)}${p.on ? '' : ' (' + esc(L.raceOff) + ')'}</li>`).join('');
+  $('bKeep').textContent = L.toMenu; $('bAgain').textContent = L.raceAgain;
+  show($('bAgain'), st.host === me); show($('bCopy'), false);
+  show(elEnd, true); show(elMenuBtn, false);
+}
+function openRace() { show($('race'), true); renderRace(); }
+function renderRace() {
+  const st = race.st, inRoom = !!race.code, me = devId();
+  $('raTitle').textContent = L.race;
+  show($('raStart'), !inRoom); show($('raLobby'), inRoom);
+  $('raInfo').textContent = race.msg || (inRoom ? (st ? (st.host === me ? L.raceHost : L.raceWait) : L.raceConn) : L.raceIntro);
+  $('lNick').textContent = L.nickLab;
+  if (document.activeElement !== $('raNick')) $('raNick').value = nick();
+  $('bRaNew').textContent = L.raceNew; $('bRaJoin').textContent = L.raceJoin; $('raCode').placeholder = L.raceCode;
+  $('bRaBack').textContent = inRoom ? L.raceLeave : L.back;
+  if (!inRoom) return;
+  $('raCodeBig').textContent = race.code; $('bRaCopy').textContent = race.copied ? L.copied : L.raceCopy;
+  $('raList').innerHTML = st ? st.players.map(p => '<li>' + esc(p.name) + (p.id === st.host ? ' ★' : '') + (p.on ? '' : ' (' + esc(L.raceOff) + ')') + '</li>').join('') : '';
+  show($('bRaGo'), !!st && st.host === me && !st.startAt); $('bRaGo').textContent = L.raceGo;
+}
+async function raceTry(code, make) {
+  setNick($('raNick').value);
+  race.msg = L.raceConn; renderRace();
+  try {
+    if (make) {
+      const r = await fetch(API + '/room', { method: 'POST' });
+      if (!r.ok) throw new Error('room ' + r.status);
+      code = (await r.json()).code;
+    } else {
+      code = String(code || '').trim().toUpperCase();
+      if (!/^[A-Z2-9]{5}$/.test(code)) { race.msg = L.raceBad; renderRace(); return; }
+      const r = await fetch(API + '/room/' + code);
+      if (r.status === 404) { race.msg = L.raceNone; renderRace(); return; }
+      if (!r.ok) throw new Error('room ' + r.status);
+    }
+    raceJoin(code);
+  } catch (e) { race.msg = L.raceGone; renderRace(); }
+}
+$('bRace').addEventListener('click', () => { audioInit(); openRace(); });
+$('bRaNew').addEventListener('click', () => raceTry('', true));
+$('bRaJoin').addEventListener('click', () => raceTry($('raCode').value, false));
+$('bRaGo').addEventListener('click', () => raceSend({ t: 'start' }));
+$('bRaCopy').addEventListener('click', () => {
+  const link = location.origin + location.pathname + '?room=' + race.code;
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(link).then(() => { race.copied = true; renderRace(); }, () => {});
+});
+$('bRaBack').addEventListener('click', () => {
+  if (!race.code) { race.msg = ''; show($('race'), false); return; }
+  raceLeave(); race.msg = '';
+  if (S.race) useGame(false);
+  renderRace(); refreshMenu();
+});
+$('bNick').addEventListener('click', () => { if (setNick($('nick').value) && endDaily) loadTop(today(), true); });
+
 function showEnding() {
-  endDaily = false;
+  if (S.race) { kettleSound(); checkEmpty(); return; }   // no pause in a race: the tin still has to be emptied
+  endDaily = false; endRace = false; endExtras(false, false);
   $('endTitle').textContent = L.whole(garment());
   $('endStats').textContent = L.stats(S.tin, S.sorted, S.keptTotal, fmtTime(S.time));
   $('endLine').textContent = L.endLine; $('bKeep').textContent = L.keepSorting;
@@ -2199,10 +2430,11 @@ function showEnding() {
 }
 $('bKeep').addEventListener('click', () => {
   show(elEnd, false);
+  if (endRace) { endRace = false; useGame(false); openMenu(); return; }   // out of the race
   if (endDaily) { endDaily = false; useGame(false); openMenu(); return; }   // back from the tin of the day
   show(elMenuBtn, true); checkEmpty();
 });
-$('bAgain').addEventListener('click', () => { startNew(); show(elMenuBtn, true); });
+$('bAgain').addEventListener('click', () => { if (endRace) { raceSend({ t: 'again' }); return; } startNew(); show(elMenuBtn, true); });
 
 // ---------------------------------------------------------------- input
 const cv = $('game'), ctx = cv.getContext('2d', { alpha: false });
@@ -2564,7 +2796,7 @@ function drawTin(g) {
   g.beginPath(); g.arc(TIN.x, TIN.y, 185, 0, TAU); g.stroke();
 
   if (!cur && S.next === 0) tag(g, L.tapTin, TIN.x, tinLabelY(), 25, { disp: true, color: '#d81b72' });
-  if (S.next > 0) tag(g, remaining() > 0 ? (S.daily ? L.dailyLeft(remaining()) : L.left(S.tin, remaining())) : L.empty,
+  if (S.next > 0) tag(g, remaining() > 0 ? (S.race ? L.raceLeft(remaining()) : S.daily ? L.dailyLeft(remaining()) : L.left(S.tin, remaining())) : L.empty,
                       TIN.x, tinLabelY(), 21, { disp: true, prog: S.next / TOTAL });
 }
 
@@ -2733,6 +2965,14 @@ function drawPlayDynamic(g) {
     g.strokeStyle = `rgba(255,245,220,${r.a})`; g.lineWidth = 4;
     g.beginPath(); g.arc(r.x, r.y, r.r, 0, TAU); g.stroke();
   }
+  if (S.race && race.st) {   // the others, next to the clock, and the countdown
+    const dir = portrait ? 1 : -1, me = devId();
+    race.st.players.filter(p => p.id !== me).slice(0, 5).forEach((p, i) =>
+      tag(g, p.name + ' · ' + (p.done ? '✓ ' + fmtTime(p.done / 1000) : p.next + '/' + TOTAL), CLOCK.x, CLOCK.y + dir * 47 * TS * (i + 1), 16,
+          { plain: true, prog: p.done ? 1 : p.next / TOTAL }));
+    const left = (race.startLocal - Date.now()) / 1000;
+    if (left > 0) tag(g, String(Math.ceil(left)), CX, CY - 250, 64, { disp: true, color: '#d81b72' });
+  }
   tag(g, '⏱ ' + fmtTime(S.time) + (MODES[S.mode].key && S.streak >= 3 ? ' · ' + L.row(S.streak) : ''),
       CLOCK.x, CLOCK.y, 19, { plain: true });
   if (!cur && remaining() > 0) {   // the tin invites a tap
@@ -2840,7 +3080,7 @@ function render() {
   const g = ctx, sew = phase === 'sew';
   // anything the still layer depends on; a change means repaint it
   const sig = [phase, S.seed, S.tin, S.next, S.sorted, S.placed, S.found, S.diff, S.sewn, settings.lang, S.mode, cur ? cur.idx : -1,
-               S.daily || '', S.notes ? S.notes.map(q => q.got).join('') : ''].join('|');
+               S.daily || '', S.race || '', S.notes ? S.notes.map(q => q.got).join('') : ''].join('|');
   if (dirty || sig !== lastSig) {
     dirty = false; lastSig = sig;
     if (wantXfade) {   // keep the old picture to fade out over the new one
@@ -2870,7 +3110,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000 || 0);
   const real = Math.min(1, (now - lastT) / 1000 || 0);
   lastT = now; clock += dt;
-  if (playing()) {
+  if (playing() && !(S.race && Date.now() < race.startLocal)) {
     const before = Math.floor(S.time / 15);
     S.time += real;
     if (live() && Math.floor(S.time / 15) !== before) save();
@@ -2897,8 +3137,12 @@ setup();
 resize();
 openMenu();
 window.__tin = () => ({ THEMES, PALETTES, S, cur, phase, pile, stitches, caption, genKeeps, keepText, settings,
-                        wait, A, NOTE, acc, lay: () => ({ scale, W, H, portrait, TIN, CX, CY, JARS, MODEBTN, COAT, NOTE, SHELF, WAIT }), mergeAlbum, pattern, noteFits, albumText, today });
+                        wait, A, NOTE, acc, race, check: () => checkEmpty(), lay: () => ({ scale, W, H, portrait, TIN, CX, CY, JARS, MODEBTN, COAT, NOTE, SHELF, WAIT }), mergeAlbum, pattern, noteFits, albumText, today });
 requestAnimationFrame(frame);
+if (ONLINE) {   // came by a friend's link: straight into the room
+  const m = /[?&]room=([A-Za-z0-9]{5})\b/.exec(location.search || '');
+  if (m) { openRace(); $('raCode').value = m[1].toUpperCase(); raceTry(m[1], false); }
+}
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });   // labels redraw in the display face
 accInit();
 })();
