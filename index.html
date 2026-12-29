@@ -726,12 +726,13 @@ function drawItem(g, it, x, y, R, rot, dust, detail) {
 }
 
 // ---------------------------------------------------------------- audio
-let settings = { sfx: 0.8, amb: 0.8, lang: 'ru', diff: 1 };
+let settings = { sfx: 0.8, amb: 0.15, lang: 'ru', diff: 1, dv: 0 };   // rain and clock start quiet
 try {
   const old = JSON.parse(localStorage.getItem(SET_KEY)) || {};
   if (old.sound === false) old.sfx = 0;      // settings from before the volume sliders
   if (old.rain === false) old.amb = 0;
   for (const k in settings) if (typeof old[k] === typeof settings[k]) settings[k] = old[k];
+  if (!settings.dv && settings.amb === 0.8) settings.amb = 0.15;   // the old default, never touched: use the new one
 } catch (e) {}
 
 const LANGS = {
@@ -820,6 +821,7 @@ const LANGS = {
 };
 let L = LANGS[settings.lang] || LANGS.ru;
 if (!MISSING[settings.diff]) settings.diff = 1;
+settings.dv = 1;
 let AC = null, master = null, rainGain = null, noiseBuf = null;
 
 // Recorded ambience: Rain.mp3 and Tick.mp3 loop, Kettle.mp3 boils when a garment is mended.
