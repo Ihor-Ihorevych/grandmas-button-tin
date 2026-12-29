@@ -1483,15 +1483,15 @@ function save() {
 // Google sign-in through Firebase; the save lives in one Firestore document per player,
 // saves/{uid}, read and written over REST. The newest play wins for the game in progress
 // (on a device's first sign-in: the one that is further along); albums are merged.
-const acc = { ready: false, user: null, auth: null, mod: null, msg: '', busy: false, timer: 0, adopting: false, dirty: false, gotUntil: 0 };
+const acc = { ready: false, user: null, auth: null, mod: null, msg: '', busy: false, timer: 0, adopting: false, dirty: false, gotUntil: 0, sent: '' };
 const lget = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
 const lset = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
 function touched() {
   lset(T_KEY, String(Date.now()));
   if (!acc.user) return;
   acc.dirty = true;
-  clearTimeout(acc.timer);
-  acc.timer = setTimeout(() => accPush(), FIREBASE.wait || 15000);   // sparing with the free daily writes
+  // sparing with the free daily writes: at most one every half minute, counted from the first unsaved change
+  if (!acc.timer) acc.timer = setTimeout(() => accPush(), FIREBASE.wait || 30000);
 }
 const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
 const progressOf = s => { const o = parse(s); return o ? (o.tin || 1) * 1000 + (o.next || 0) : 0; };
@@ -1519,14 +1519,16 @@ async function accFetch(method, body, keepalive) {
 function accSay(m) { if (m === L.accOk && Date.now() < acc.gotUntil) m = L.accGot; acc.msg = m; refreshMenu(); }
 async function accPush(keepalive) {
   if (!acc.user || acc.adopting) return;
-  clearTimeout(acc.timer);
+  clearTimeout(acc.timer); acc.timer = 0;
   acc.dirty = false;
   const str = v => ({ stringValue: v || '' });
-  const body = JSON.stringify({ fields: { main: str(lget(SAVE_KEY)), daily: str(lget(DAILY_KEY)), album: str(JSON.stringify(A)),
-                                          t: { integerValue: String(+lget(T_KEY) || Date.now()) } } });
+  const what = { main: str(lget(SAVE_KEY)), daily: str(lget(DAILY_KEY)), album: str(JSON.stringify(A)) }, sent = acc.user.uid + JSON.stringify(what);
+  if (sent === acc.sent) { accSay(L.accOk); return; }      // nothing new since the last write
+  what.t = { integerValue: String(+lget(T_KEY) || Date.now()) };
   try {
-    const r = await accFetch('PATCH', body, keepalive);
+    const r = await accFetch('PATCH', JSON.stringify({ fields: what }), keepalive);
     if (!r.ok) throw new Error('save ' + r.status);
+    acc.sent = sent;
     accSay(L.accOk);
   } catch (e) { acc.dirty = true; accSay(L.accErr); }
 }
