@@ -171,6 +171,8 @@
       <input id="vSfx" type="range" min="0" max="100" step="1"></label>
     <label class="vol"><span id="lAmb"></span><b id="nAmb"></b>
       <input id="vAmb" type="range" min="0" max="100" step="1"></label>
+    <label class="vol"><span id="lTk"></span><b id="nTk"></b>
+      <input id="vTk" type="range" min="0" max="100" step="1"></label>
     <div class="row">
       <button id="bRules" class="soft"></button>
       <button id="bLang" class="soft"></button>
@@ -1077,20 +1079,21 @@ function drawItem(g, it, x, y, R, rot, dust, detail) {
 }
 
 // ---------------------------------------------------------------- audio
-let settings = { sfx: 0.8, amb: 0.15, lang: 'ru', diff: 1, dv: 0, bg: 'rain', tick: true };   // rain and clock start quiet
+let settings = { sfx: 0.8, amb: 0.15, lang: 'ru', diff: 1, dv: 0, bg: 'rain', tick: true, tkv: 0.15 };   // rain and clock start quiet
 try {
   const old = JSON.parse(localStorage.getItem(SET_KEY)) || {};
   if (old.sound === false) old.sfx = 0;      // settings from before the volume sliders
   if (old.rain === false) old.amb = 0;
   for (const k in settings) if (typeof old[k] === typeof settings[k]) settings[k] = old[k];
   if (!settings.dv && settings.amb === 0.8) settings.amb = 0.15;   // the old default, never touched: use the new one
+  if (typeof old.tkv !== 'number') settings.tkv = settings.amb;      // the clock used to share the background slider
 } catch (e) {}
 
 const LANGS = {
   en: {
     title: "Grandma's Button Tin", tag: 'tin after tin, one rainy evening',
     play: 'Play', cont: 'Continue', newGame: 'New game', confirmNew: 'Start over? ' + TAP + ' again',
-    rules: 'Rules', back: 'Back', menu: 'Menu', other: 'Русский', sfx: 'Sounds', amb: 'Background and clock', off: 'off',
+    rules: 'Rules', back: 'Back', menu: 'Menu', other: 'Русский', sfx: 'Sounds', amb: 'Background volume', tkv: 'Clock volume', off: 'off',
     clock: 'Clock', on: 'on',
     bg: 'Background', bgs: { rain: 'rain', fire: 'campfire', train: 'train', none: 'none' },
     tapTin: TAP + ' the tin', left: (t, n) => `tin ${t} · ${n} left`, empty: 'the tin is empty',
@@ -1152,13 +1155,13 @@ const LANGS = {
       'The album in the menu holds every keepsake and rare button you have found, in all games. ' + TAP + ' one to read about it. It is not cleared by a new game.',
       'Difficulty in the menu sets how many buttons the garment is missing: one, two or three. All of them must be found and put in place before you can sew, and the extra ones are hidden earlier in the tin. A change made in the middle of a tin applies from the next one.',
       'When the tin is empty, a new one arrives with a new garment to mend. Each tin is sorted in a place of its own, with its own table, jars and buttons; there are fifty places. The game never ends: no score, no countdown, no way to lose. The little clock on the table only shows how long you have been playing; it stops while the menu is open.',
-      'Everything is saved by itself after every button. The two sliders in the menu set the volume of the sounds and of the background and clock. The "Background" button picks what plays behind the game: rain, a campfire, a train, or nothing. The "Clock" button next to it turns the ticking on and off.'
+      'Everything is saved by itself after every button. The three sliders in the menu set the volume of the sounds, of the background and of the clock. The "Background" button picks what plays behind the game: rain, a campfire, a train, or nothing. The "Clock" button next to it turns the ticking on and off.'
     ]
   },
   ru: {
     title: 'Бабушкина жестянка с пуговицами', tag: 'жестянка за жестянкой, дождливым вечером',
     play: 'Играть', cont: 'Продолжить', newGame: 'Новая игра', confirmNew: 'Начать заново? Нажмите ещё раз',
-    rules: 'Правила', back: 'Назад', menu: 'Меню', other: 'English', sfx: 'Звуки', amb: 'Фон и часы', off: 'выкл',
+    rules: 'Правила', back: 'Назад', menu: 'Меню', other: 'English', sfx: 'Звуки', amb: 'Громкость фона', tkv: 'Громкость часов', off: 'выкл',
     clock: 'Часы', on: 'вкл',
     bg: 'Фон', bgs: { rain: 'дождь', fire: 'костёр', train: 'поезд', none: 'без фона' },
     tapTin: 'Нажмите на жестянку', left: (t, n) => `жестянка ${t} · осталось ${n}`, empty: 'жестянка пуста',
@@ -1220,7 +1223,7 @@ const LANGS = {
       'В альбоме в меню лежат все найденные памятные вещицы и редкие пуговицы, из всех игр. Нажмите на любую, чтобы прочитать о ней. Новая игра альбом не очищает.',
       'Сложность в меню задаёт, скольких пуговиц не хватает на одежде: одной, двух или трёх. Найти и приложить нужно все, только потом можно пришивать; лишние спрятаны в жестянке раньше. Если сменить сложность посреди жестянки, она начнёт действовать со следующей.',
       'Когда жестянка опустеет, появится новая, а с ней новая вещь для починки. У каждой жестянки своё место: свой стол, свои банки и свои пуговицы. Всего мест пятьдесят. Игра не кончается: нет ни очков, ни обратного отсчёта, ни проигрыша. Часики на столе просто показывают, сколько вы уже играете; пока открыто меню, они стоят.',
-      'Всё сохраняется само после каждой пуговицы. Два ползунка в меню задают громкость звуков и фона с часами. Кнопка «Фон» выбирает, что слышно за игрой: дождь, костёр, поезд или ничего. Кнопка «Часы» рядом включает и выключает тиканье.'
+      'Всё сохраняется само после каждой пуговицы. Три ползунка в меню задают громкость звуков, фона и часов. Кнопка «Фон» выбирает, что слышно за игрой: дождь, костёр, поезд или ничего. Кнопка «Часы» рядом включает и выключает тиканье.'
     ]
   }
 };
@@ -1266,11 +1269,11 @@ function setVol(a, v) {
   else try { a.volume = Math.max(0, Math.min(1, v)); } catch (e) {}
 }
 function applyAmbience() {
-  const hidden = document.hidden === true, on = settings.amb > 0 && !hidden;
+  const hidden = document.hidden === true, on = settings.amb > 0 && !hidden, onTk = settings.tick && settings.tkv > 0 && !hidden;
   const T = S ? theme() : THEMES[4];   // rain is fainter in some places; no clock outdoors
   if (amb) {
     for (const key of ['rain', 'fire', 'train', 'tick']) {
-      const want = on && (key === 'tick' ? settings.tick : key === settings.bg);
+      const want = key === 'tick' ? onTk : on && key === settings.bg;
       if (want && !amb[key] && amb.mk) {
         amb[key] = amb.mk(BG_FILE[key], true);
         if (key === 'rain') amb.rain.addEventListener('error', () => { synthRain = true; applyAmbience(); });
@@ -1282,7 +1285,7 @@ function applyAmbience() {
     setVol(amb.rain, 0.7 * settings.amb * T.rain);
     setVol(amb.fire, 0.7 * settings.amb);
     setVol(amb.train, 0.7 * settings.amb);
-    setVol(amb.tick, 0.4 * settings.amb * T.tick);
+    setVol(amb.tick, 0.4 * settings.tkv * T.tick);
     setVol(amb.kettle, 0.6 * settings.sfx);
     if (amb.kettle && !amb.kettle.muted && (hidden || settings.sfx <= 0)) amb.kettle.pause();
   }
@@ -1778,7 +1781,7 @@ function sewClick(p) {
 
 // ---------------------------------------------------------------- overlays
 const elMenu = $('menu'), elEnd = $('end'), elMenuBtn = $('menuBtn');
-const elRules = $('rules'), bPlay = $('bPlay'), bNew = $('bNew'), vSfx = $('vSfx'), vAmb = $('vAmb');
+const elRules = $('rules'), bPlay = $('bPlay'), bNew = $('bNew'), vSfx = $('vSfx'), vAmb = $('vAmb'), vTk = $('vTk');
 let newArmed = false, hasSave = false;
 
 let albSel = '', endDaily = false, shareText = '';
@@ -1862,10 +1865,11 @@ function refreshMenu() {
   $('bDiff').textContent = L.diff + ': ' + L.diffs[settings.diff - 1] + (!S.daily && S.diff !== settings.diff ? L.fromNext : '');
   if (!$('album').classList.contains('hidden')) renderAlbum();
   $('bBg').textContent = L.bg + ': ' + L.bgs[settings.bg];
-  $('bTick').textContent = L.clock + ': ' + (settings.tick ? L.on : L.off);
+  $('bTick').textContent = L.clock + ': ' + (settings.tick && settings.tkv > 0 ? L.on : L.off);
   $('lSfx').textContent = L.sfx; $('nSfx').textContent = pct(settings.sfx);
   $('lAmb').textContent = L.amb; $('nAmb').textContent = pct(settings.amb);
   vSfx.value = Math.round(settings.sfx * 100); vAmb.value = Math.round(settings.amb * 100);
+  $('lTk').textContent = L.tkv; $('nTk').textContent = settings.tick ? pct(settings.tkv) : L.off; vTk.value = Math.round(settings.tkv * 100);
   elMenuBtn.textContent = L.menu;
   $('rTitle').textContent = L.rulesTitle; $('bBack').textContent = L.back;
   $('rList').innerHTML = L.rulesList.map(r => '<li>' + r + '</li>').join('');
@@ -1913,9 +1917,10 @@ bNew.addEventListener('click', () => {
 vSfx.addEventListener('input', () => { audioInit(); settings.sfx = (+vSfx.value || 0) / 100; saveSettings(); });
 vSfx.addEventListener('change', () => clickSound(1, 1));   // a sample at the new level
 vAmb.addEventListener('input', () => { audioInit(); settings.amb = (+vAmb.value || 0) / 100; saveSettings(); });
+vTk.addEventListener('input', () => { audioInit(); settings.tkv = (+vTk.value || 0) / 100; if (settings.tkv > 0) settings.tick = true; saveSettings(); });
 $('bRules').addEventListener('click', () => show(elRules, true));
 $('bBack').addEventListener('click', () => show(elRules, false));
-$('bTick').addEventListener('click', () => { settings.tick = !settings.tick; audioInit(); saveSettings(); });
+$('bTick').addEventListener('click', () => { settings.tick = !(settings.tick && settings.tkv > 0); if (settings.tick && settings.tkv <= 0) settings.tkv = 0.15; audioInit(); saveSettings(); });
 $('bBg').addEventListener('click', () => {
   settings.bg = BGS[(BGS.indexOf(settings.bg) + 1) % BGS.length];
   audioInit();
