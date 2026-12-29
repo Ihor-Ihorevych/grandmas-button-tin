@@ -101,6 +101,8 @@
   .pink button.soft:hover { background: #fff0f6; border-color: #ff8fbc; }
   .pink .stitch { height: 0; border-top: 2px dashed #ffb3d1; margin: 14px 6px 12px; }
   .pink .row { margin-top: 8px; }
+  .pink #bAcc { margin-top: 8px; width: 100%; }
+  .pink .acc { margin: 6px 0 0; color: #b5477f; font-size: 13px; text-align: center; }
   .pink .row button { flex: 1; }
   .pink input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
   .pink input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, #ffc2db, #ff7fb4); }
@@ -177,6 +179,8 @@
       <button id="bRules" class="soft"></button>
       <button id="bLang" class="soft"></button>
     </div>
+    <button id="bAcc" class="soft hidden"></button>
+    <p class="acc hidden" id="accInfo"></p>
   </div>
 </div>
 
@@ -221,6 +225,10 @@ const TAU = Math.PI * 2;
 const TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
 const TAP = TOUCH ? 'Tap' : 'Click';
 const SAVE_KEY = 'buttonTin.save.v1', SET_KEY = 'buttonTin.settings.v1';
+// Account saving. Paste the web-app config of a Firebase project here to switch it on:
+// { apiKey: '...', authDomain: '...', projectId: '...', appId: '...' }. While it is null there is no account button.
+const FIREBASE = null;
+const T_KEY = 'buttonTin.t.v1', SYNC_KEY = 'buttonTin.sync.v1';
 const ALB_KEY = 'buttonTin.album.v1', DAILY_KEY = 'buttonTin.daily.v1';
 
 // Every tin is sorted in its own place. Each place has a table, a mat under the button,
@@ -1095,6 +1103,9 @@ const LANGS = {
     play: 'Play', cont: 'Continue', newGame: 'New game', confirmNew: 'Start over? ' + TAP + ' again',
     rules: 'Rules', back: 'Back', menu: 'Menu', other: 'Русский', sfx: 'Sounds', amb: 'Background volume', tkv: 'Clock volume', off: 'off',
     clock: 'Clock', on: 'on',
+    accIn: 'Sign in with Google to save progress', accOut: n => '☁ ' + n + ' · sign out', accWait: 'Account…',
+    accOk: 'Progress is saved to your account.', accBusy: 'Saving…', accErr: 'Could not reach the account. Progress is still saved on this device.',
+    accFail: 'Sign-in did not go through.', accGot: 'Progress loaded from your account.',
     bg: 'Background', bgs: { rain: 'rain', fire: 'campfire', train: 'train', none: 'none' },
     tapTin: TAP + ' the tin', left: (t, n) => `tin ${t} · ${n} left`, empty: 'the tin is empty',
     hint: 'Rub the dust off, or leave it. Then drag it to any jar.',
@@ -1142,7 +1153,7 @@ const LANGS = {
     rulesTitle: 'How to play',
     rulesList: [
       TAP + ' the tin and one button rolls out onto the table.',
-      'It may be dusty. Rub it with your finger or the pointer to clean it. You don\'t have to: pull the button off its spot and it goes into a jar dusty.',
+      'It may be dusty. Rub it with your finger or the pointer to clean it; on a phone a few strokes or taps are enough. You don\'t have to: pull the button off its spot and it goes into a jar dusty.',
       'Drag the button to a jar. In the "as you like" mode there are four jars, any button fits any of them and nothing is ever wrong.',
       'The pink Mode button next to the jars switches to sorting by colour (five jars), by holes (two), by size (three), by material (three) or by shape (two: round ones and all the rest). The jars are then labelled, and a button only goes into its own jar; a wrong one simply slides back. Material shows in the shine: plastic has a soft spot of light, metal a sharp bright streak, wood is matt with grain, and each clicks differently. Changing the mode re-sorts what is already in the jars.',
       'Now and then the tin gives up a keepsake instead of a button. ' + TAP + ' to keep it. There are five in every tin. ' + TAP + ' a kept one to read about it again.',
@@ -1163,6 +1174,9 @@ const LANGS = {
     play: 'Играть', cont: 'Продолжить', newGame: 'Новая игра', confirmNew: 'Начать заново? Нажмите ещё раз',
     rules: 'Правила', back: 'Назад', menu: 'Меню', other: 'English', sfx: 'Звуки', amb: 'Громкость фона', tkv: 'Громкость часов', off: 'выкл',
     clock: 'Часы', on: 'вкл',
+    accIn: 'Войти через Google, чтобы сохранять прогресс', accOut: n => '☁ ' + n + ' · выйти', accWait: 'Аккаунт…',
+    accOk: 'Прогресс сохраняется в аккаунте.', accBusy: 'Сохраняю…', accErr: 'Не удалось связаться с аккаунтом. На этом устройстве всё по-прежнему сохраняется.',
+    accFail: 'Войти не получилось.', accGot: 'Прогресс загружен из аккаунта.',
     bg: 'Фон', bgs: { rain: 'дождь', fire: 'костёр', train: 'поезд', none: 'без фона' },
     tapTin: 'Нажмите на жестянку', left: (t, n) => `жестянка ${t} · осталось ${n}`, empty: 'жестянка пуста',
     hint: 'Сотрите пыль или оставьте как есть. Потом перетащите пуговицу в любую банку.',
@@ -1210,7 +1224,7 @@ const LANGS = {
     rulesTitle: 'Как играть',
     rulesList: [
       'Нажмите на жестянку, и на стол выкатится одна пуговица.',
-      'Пуговица может быть в пыли. Потрите её пальцем или курсором, чтобы очистить. Это необязательно: потяните пуговицу с места, и она отправится в банку пыльной.',
+      'Пуговица может быть в пыли. Потрите её пальцем или курсором, чтобы очистить; на телефоне хватает пары движений или нескольких нажатий. Это необязательно: потяните пуговицу с места, и она отправится в банку пыльной.',
       'Перетащите пуговицу в банку. В режиме «как хочется» банок четыре, любая пуговица подходит к любой, и ошибок не бывает.',
       'Розовая кнопка «Режим» рядом с банками включает сортировку по цвету (пять банок), по дырочкам (две), по размеру (три), по материалу (три) или по форме (две: круглые и все остальные). Банки тогда подписаны, и пуговица ложится только в свою; чужая просто вернётся на стол. Материал виден по блеску: у пластика мягкое пятнышко света, у металла резкий яркий блик, дерево матовое и с прожилками, и звучат они по-разному. При смене режима уже разобранные пуговицы сами раскладываются по новым банкам.',
       'Иногда вместо пуговицы попадается памятная вещица. Нажмите, чтобы сохранить её. В каждой жестянке их пять. Нажмите на сохранённую вещицу, чтобы снова прочитать о ней.',
@@ -1412,7 +1426,7 @@ try {
   const a = JSON.parse(localStorage.getItem(ALB_KEY));
   if (a && Array.isArray(a.keeps)) { A = Object.assign(A, a); A.rare = A.rare || {}; A.daily = A.daily || {}; }
 } catch (e) {}
-function saveAlbum() { try { localStorage.setItem(ALB_KEY, JSON.stringify(A)); } catch (e) {} }
+function saveAlbum() { try { localStorage.setItem(ALB_KEY, JSON.stringify(A)); } catch (e) {} touched(); }
 const keepId = it => it.g ? 'g' + it.g.join('.') : 'k' + it.k;
 function albumAdd(it, tin, quiet) {
   const id = keepId(it);
@@ -1455,7 +1469,131 @@ const live = () => hasSave || !!S.daily;   // is there a game worth saving
 
 function save() {
   S.cur = cur ? { dust: +cur.dust.toFixed(2), e: cur.stuck ? 1 : wait ? 2 : cur.extra ? 3 : 0 } : null;
-  try { localStorage.setItem(S.daily ? DAILY_KEY : SAVE_KEY, JSON.stringify(S)); } catch (e) {}
+  if (acc.adopting) return;
+  const key = S.daily ? DAILY_KEY : SAVE_KEY, str = JSON.stringify(S);
+  try {
+    const same = localStorage.getItem(key) === str;
+    localStorage.setItem(key, str);
+    if (!same) touched();
+  } catch (e) {}
+}
+
+// ---------------------------------------------------------------- account
+// Google sign-in through Firebase; the save lives in one Firestore document per player,
+// saves/{uid}, read and written over REST. The newest play wins for the game in progress
+// (on a device's first sign-in: the one that is further along); albums are merged.
+const acc = { ready: false, user: null, auth: null, mod: null, msg: '', busy: false, timer: 0, adopting: false, dirty: false, gotUntil: 0 };
+const lget = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
+const lset = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} };
+function touched() {
+  lset(T_KEY, String(Date.now()));
+  if (!acc.user) return;
+  acc.dirty = true;
+  clearTimeout(acc.timer);
+  acc.timer = setTimeout(() => accPush(), FIREBASE.wait || 15000);   // sparing with the free daily writes
+}
+const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
+const progressOf = s => { const o = parse(s); return o ? (o.tin || 1) * 1000 + (o.next || 0) : 0; };
+function mergeAlbum(a, b) {
+  if (!b || !Array.isArray(b.keeps)) return a;
+  const out = { keeps: [], rare: {}, notes: Math.max(a.notes || 0, b.notes || 0), best: Math.max(a.best || 0, b.best || 0), daily: {} };
+  const seen = {};
+  for (const k of a.keeps.concat(b.keeps)) {
+    if (!k || !k.id) continue;
+    if (seen[k.id]) seen[k.id].n = Math.max(seen[k.id].n || 1, k.n || 1);
+    else out.keeps.push(seen[k.id] = Object.assign({}, k));
+  }
+  for (const r of [a.rare || {}, b.rare || {}]) for (const k in r) out.rare[k] = Math.max(out.rare[k] || 0, r[k]);
+  Object.assign(out.daily, b.daily || {}, a.daily || {});
+  return out;
+}
+const accUrl = () => (FIREBASE.api || 'https://firestore.googleapis.com/v1') + '/projects/' + FIREBASE.projectId +
+  '/databases/(default)/documents/saves/' + acc.user.uid;
+async function accFetch(method, body, keepalive) {
+  const tok = await acc.user.getIdToken();
+  const o = { method, headers: { Authorization: 'Bearer ' + tok } };
+  if (body) { o.body = body; o.headers['Content-Type'] = 'application/json'; if (keepalive && body.length < 60000) o.keepalive = true; }
+  return fetch(accUrl(), o);
+}
+function accSay(m) { if (m === L.accOk && Date.now() < acc.gotUntil) m = L.accGot; acc.msg = m; refreshMenu(); }
+async function accPush(keepalive) {
+  if (!acc.user || acc.adopting) return;
+  clearTimeout(acc.timer);
+  acc.dirty = false;
+  const str = v => ({ stringValue: v || '' });
+  const body = JSON.stringify({ fields: { main: str(lget(SAVE_KEY)), daily: str(lget(DAILY_KEY)), album: str(JSON.stringify(A)),
+                                          t: { integerValue: String(+lget(T_KEY) || Date.now()) } } });
+  try {
+    const r = await accFetch('PATCH', body, keepalive);
+    if (!r.ok) throw new Error('save ' + r.status);
+    accSay(L.accOk);
+  } catch (e) { acc.dirty = true; accSay(L.accErr); }
+}
+// compares this device with the account and settles which game goes on
+async function accPull() {
+  if (!acc.user || acc.busy || acc.adopting) return;
+  acc.busy = true;
+  try {
+    const r = await accFetch('GET');
+    if (r.status === 404) { await accPush(); return; }
+    if (!r.ok) throw new Error('load ' + r.status);
+    const f = (await r.json()).fields || {}, val = k => (f[k] && f[k].stringValue) || '';
+    const cloudT = +((f.t && f.t.integerValue) || 0), localT = +lget(T_KEY) || 0;
+    const link = parse(lget(SYNC_KEY)) || {}, first = link.uid !== acc.user.uid;
+    lset(SYNC_KEY, JSON.stringify({ uid: acc.user.uid }));
+    const merged = mergeAlbum(A, parse(val('album')));
+    const albumNew = JSON.stringify(merged) !== JSON.stringify(A);
+    A = merged;
+    const mine = lget(SAVE_KEY) || '', theirs = val('main');
+    const takeCloud = !!theirs && theirs !== mine &&
+      (first ? progressOf(theirs) > progressOf(mine) || (progressOf(theirs) === progressOf(mine) && cloudT > localT) : cloudT > localT);
+    if (takeCloud || (val('daily') && cloudT > localT && val('daily') !== (lget(DAILY_KEY) || ''))) {
+      acc.adopting = true;            // nothing may overwrite what is being brought in
+      if (takeCloud) lset(SAVE_KEY, theirs);
+      const d = parse(val('daily'));
+      if (d && d.daily === today()) lset(DAILY_KEY, val('daily'));
+      try { localStorage.setItem(ALB_KEY, JSON.stringify(A)); } catch (e) {}
+      lset(T_KEY, String(cloudT));
+      try { sessionStorage.setItem('buttonTin.got', '1'); } catch (e) {}
+      location.reload();
+      return;
+    }
+    if (albumNew) { try { localStorage.setItem(ALB_KEY, JSON.stringify(A)); } catch (e) {} }
+    if (localT > cloudT || mine !== theirs || JSON.stringify(A) !== val('album')) await accPush();
+    else accSay(L.accOk);
+  } catch (e) { accSay(L.accErr); }
+  finally { acc.busy = false; }
+}
+async function accInit() {
+  if (!FIREBASE || typeof document === 'undefined' || !document.addEventListener) return;
+  try {
+    const base = FIREBASE.sdk || 'https://www.gstatic.com/firebasejs/10.14.1/';
+    const [app, au] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js')]);
+    acc.mod = au;
+    acc.auth = au.getAuth(app.initializeApp(FIREBASE));
+    try { if (sessionStorage.getItem('buttonTin.got')) { sessionStorage.removeItem('buttonTin.got'); acc.msg = L.accGot; acc.gotUntil = Date.now() + 20000; } } catch (e) {}
+    au.onAuthStateChanged(acc.auth, u => {
+      acc.ready = true; acc.user = u || null;
+      if (!u) acc.msg = '';
+      refreshMenu();
+      if (u) accPull();
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (!acc.user) return;
+      if (document.hidden) { if (acc.dirty) accPush(true); } else accPull();
+    });
+  } catch (e) { acc.ready = false; }
+}
+function accClick() {
+  if (!acc.ready) return;
+  const au = acc.mod;
+  if (acc.user) { if (acc.dirty) accPush(); au.signOut(acc.auth); return; }
+  const prov = new au.GoogleAuthProvider();
+  au.signInWithPopup(acc.auth, prov).catch(e => {
+    const c = (e && e.code) || '';
+    if (c === 'auth/popup-blocked' || c === 'auth/operation-not-supported-in-this-environment') return au.signInWithRedirect(acc.auth, prov);
+    if (c !== 'auth/popup-closed-by-user' && c !== 'auth/cancelled-popup-request') accSay(L.accFail);
+  });
 }
 function loadSave() {
   try {
@@ -1865,6 +2003,9 @@ function refreshMenu() {
   $('bDiff').textContent = L.diff + ': ' + L.diffs[settings.diff - 1] + (!S.daily && S.diff !== settings.diff ? L.fromNext : '');
   if (!$('album').classList.contains('hidden')) renderAlbum();
   $('bBg').textContent = L.bg + ': ' + L.bgs[settings.bg];
+  show($('bAcc'), !!FIREBASE);
+  $('bAcc').textContent = !acc.ready ? L.accWait : acc.user ? L.accOut(acc.user.displayName || acc.user.email || 'Google') : L.accIn;
+  show($('accInfo'), !!FIREBASE && !!acc.msg); $('accInfo').textContent = acc.msg;
   $('bTick').textContent = L.clock + ': ' + (settings.tick && settings.tkv > 0 ? L.on : L.off);
   $('lSfx').textContent = L.sfx; $('nSfx').textContent = pct(settings.sfx);
   $('lAmb').textContent = L.amb; $('nAmb').textContent = pct(settings.amb);
@@ -1920,6 +2061,7 @@ vAmb.addEventListener('input', () => { audioInit(); settings.amb = (+vAmb.value 
 vTk.addEventListener('input', () => { audioInit(); settings.tkv = (+vTk.value || 0) / 100; if (settings.tkv > 0) settings.tick = true; saveSettings(); });
 $('bRules').addEventListener('click', () => show(elRules, true));
 $('bBack').addEventListener('click', () => show(elRules, false));
+$('bAcc').addEventListener('click', accClick);
 $('bTick').addEventListener('click', () => { settings.tick = !(settings.tick && settings.tkv > 0); if (settings.tick && settings.tkv <= 0) settings.tkv = 0.15; audioInit(); saveSettings(); });
 $('bBg').addEventListener('click', () => {
   settings.bg = BGS[(BGS.indexOf(settings.bg) + 1) % BGS.length];
@@ -2046,8 +2188,9 @@ cv.addEventListener('pointerdown', e => {
     if (cur.state !== 'idle') return;
     if (cur.item.t === 'keep') { keepIt(); return; }
     if (cur.stuck) { if (dist(p, cur) <= cur.R * 1.5) splitPair(); return; }
-    if (dist(p, cur) <= cur.R) {
-      if (cur.dust > 0.02) { cur.state = 'rub'; rubLast = p; }
+    // a fingertip hides the button: on touch the target is wider, and every tap wipes a little
+    if (dist(p, cur) <= cur.R * (touching ? 1.45 : 1)) {
+      if (cur.dust > 0.02) { cur.state = 'rub'; rubLast = p; if (touching) cur.dust = Math.max(0, cur.dust - 0.14); }
       else startDrag(p);
     }
   } else if (dist(p, TIN) < TIN.r) drawNext();
@@ -2059,8 +2202,8 @@ cv.addEventListener('pointermove', e => {
   ptr.x = p.x; ptr.y = p.y;
   if (!cur || activePtr === null) return;
   if (cur.state === 'rub') {
-    if (dist(p, cur) > cur.R * 1.1) { startDrag(p); return; }   // pulled off the button: skip cleaning
-    cur.dust -= dist(p, rubLast) / 800;
+    if (dist(p, cur) > cur.R * (touching ? 2.3 : 1.1)) { startDrag(p); return; }   // pulled off the button: skip cleaning
+    cur.dust -= dist(p, rubLast) / (touching ? 300 : 800);
     rubLast = p;
     if (cur.dust <= 0.02) { cur.dust = 0; cur.state = 'idle'; chime(); save(); rubLast = null; }
   } else if (cur.state === 'drag') {
@@ -2072,7 +2215,7 @@ function release(e) {
   if (e.pointerId !== activePtr) return;
   activePtr = null;
   if (!cur) return;
-  if (cur.state === 'rub') { cur.state = 'idle'; save(); }
+  if (cur.state === 'rub') { cur.state = 'idle'; if (cur.dust <= 0.02) { cur.dust = 0; chime(); } rubLast = null; save(); }
   else if (cur.state === 'drag') drop();
 }
 cv.addEventListener('pointerup', release);
@@ -2617,8 +2760,9 @@ setup();
 resize();
 openMenu();
 window.__tin = () => ({ THEMES, PALETTES, S, cur, phase, pile, stitches, caption, genKeeps, keepText, settings,
-                        wait, A, NOTE, pattern, noteFits, albumText, today });
+                        wait, A, NOTE, acc, mergeAlbum, pattern, noteFits, albumText, today });
 requestAnimationFrame(frame);
+accInit();
 })();
 </script>
 </body>
