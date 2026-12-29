@@ -68,6 +68,58 @@
   button:active { transform: scale(.96); }
   @media (prefers-reduced-motion: reduce) { .overlay, .pink .card { animation: none; } }
 
+  /* ---------- pink menu, dressed up ---------- */
+  .pink { background:
+    radial-gradient(circle at 12% 18%, rgba(255,255,255,.34) 0 34px, transparent 35px),
+    radial-gradient(circle at 88% 14%, rgba(255,255,255,.22) 0 52px, transparent 53px),
+    radial-gradient(circle at 80% 86%, rgba(255,255,255,.30) 0 40px, transparent 41px),
+    radial-gradient(circle at 15% 84%, rgba(255,255,255,.20) 0 60px, transparent 61px),
+    radial-gradient(circle at 52% 5%, rgba(255,255,255,.18) 0 22px, transparent 23px),
+    radial-gradient(circle at 96% 52%, rgba(255,255,255,.16) 0 28px, transparent 29px),
+    linear-gradient(160deg, #ffdcea, #ffa9cd 55%, #ff7fb4); }
+  .pink .card { position: relative; background: linear-gradient(180deg, #fff7fa, #ffe9f2); border: 0; border-radius: 34px;
+    padding: 30px 40px 26px; outline: 2px dashed #ff9cc4; outline-offset: -11px;
+    box-shadow: 0 18px 50px rgba(190, 40, 110, .38), 0 0 0 6px #ff8fbc, inset 0 2px 0 #fff; }
+  .pink h1 { font-size: 30px; letter-spacing: .3px; text-shadow: 0 2px 0 #fff; }
+  .pink .tag { margin-bottom: 8px; }
+  .pink .info { margin: 0 0 16px; color: #b5477f; font-size: 14px; min-height: 17px; }
+  .pink .emblem { width: 70px; height: 70px; border-radius: 50%; margin: 0 auto 10px; position: relative;
+    background: radial-gradient(circle at 35% 30%, #ffc0d9, #ff5c9d 68%, #d93a80);
+    box-shadow: inset 0 0 0 7px rgba(255,255,255,.3), inset 0 0 0 9px rgba(170,30,95,.25), 0 6px 14px rgba(190,40,110,.4);
+    animation: emblemIn .9s cubic-bezier(.2, .9, .3, 1.15) both; }
+  .pink .emblem::before { content: ''; position: absolute; left: 20px; top: 20px; width: 9px; height: 9px; border-radius: 50%;
+    background: #8f1a57; box-shadow: 21px 0 0 #8f1a57, 0 21px 0 #8f1a57, 21px 21px 0 #8f1a57; }
+  .pink .emblem::after { content: ''; position: absolute; left: 22px; top: 33px; width: 26px; height: 4px; border-radius: 2px;
+    background: #fff4f8; transform: rotate(45deg); box-shadow: 0 0 0 1px rgba(170,30,95,.2); }
+  @keyframes emblemIn { from { transform: rotate(-200deg) scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+  .pink button { border-radius: 999px; font-size: 17px; padding: 12px 10px; letter-spacing: .2px; }
+  .pink button.main { font-size: 21px; padding: 15px 10px; border: 0;
+    background: linear-gradient(180deg, #ff77ae, #f0468a); box-shadow: 0 5px 0 #c92d70, 0 10px 18px rgba(201,45,112,.35); }
+  .pink button.main:hover { background: linear-gradient(180deg, #ff86b8, #f55495); }
+  .pink button.main:active { transform: translateY(4px); box-shadow: 0 1px 0 #c92d70; }
+  .pink button.soft { background: #fff; color: #c2247a; border: 2px solid #ffb3d1; box-shadow: 0 2px 0 #ffc9de; }
+  .pink button.soft:hover { background: #fff0f6; border-color: #ff8fbc; }
+  .pink .stitch { height: 0; border-top: 2px dashed #ffb3d1; margin: 14px 6px 12px; }
+  .pink .row { margin-top: 8px; }
+  .pink .row button { flex: 1; }
+  .pink input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
+  .pink input[type=range]::-webkit-slider-runnable-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, #ffc2db, #ff7fb4); }
+  .pink input[type=range]::-moz-range-track { height: 10px; border-radius: 5px; background: linear-gradient(90deg, #ffc2db, #ff7fb4); }
+  .pink input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -8px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff, #ff5c9d 75%); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(190,40,110,.5); }
+  .pink input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff, #ff5c9d 75%); border: 2px solid #fff; box-shadow: 0 2px 6px rgba(190,40,110,.5); }
+  #rules .card { padding: 30px 34px 22px; }
+  @media (max-height: 560px) {
+    .pink .emblem { display: none; }
+    .pink .card { padding: 20px 32px 16px; }
+    .pink h1 { font-size: 23px; } .pink .info { margin-bottom: 8px; }
+    .pink button { padding: 8px 10px; font-size: 15px; margin: 5px 0; }
+    .pink button.main { padding: 10px; font-size: 18px; }
+    .pink .stitch { margin: 8px 6px 6px; } .pink .vol { margin-top: 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pink .emblem { animation: none; } }
+
   /* ---------- quiet ending ---------- */
   #end { background: rgba(28, 19, 15, .86); color: #eadfc9; animation: fade 2.2s ease; }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
@@ -85,17 +137,22 @@
 
 <div id="menu" class="overlay pink">
   <div class="card">
+    <div class="emblem"></div>
     <h1 id="mTitle"></h1>
     <p class="tag" id="mTag"></p>
-    <button id="bPlay"></button>
+    <p class="info" id="mInfo"></p>
+    <button id="bPlay" class="main"></button>
     <button id="bNew" class="soft hidden"></button>
+    <div class="stitch"></div>
     <button id="bDiff" class="soft"></button>
-    <button id="bRules" class="soft"></button>
     <label class="vol"><span id="lSfx"></span><b id="nSfx"></b>
       <input id="vSfx" type="range" min="0" max="100" step="1"></label>
     <label class="vol"><span id="lAmb"></span><b id="nAmb"></b>
       <input id="vAmb" type="range" min="0" max="100" step="1"></label>
-    <button id="bLang" class="soft"></button>
+    <div class="row">
+      <button id="bRules" class="soft"></button>
+      <button id="bLang" class="soft"></button>
+    </div>
   </div>
 </div>
 
@@ -531,7 +588,7 @@ function buildPile(seed, tin, diff, keeps) {
     else if (coatAt.includes(k)) items.push(COAT_ITEM);
     else items.push({ t: 'btn', c: Math.floor(rng() * 5), s: Math.floor(rng() * 3),
                       h: Math.floor(rng() * 2), m: Math.floor(rng() * 3),
-                      p: loc, f: rng2() < 0.4 ? loc + 1 : 0 });
+                      p: loc, f: rng2() < 0.4 ? THEMES[loc].shape : 0 });
     const a = rng() * TAU, d = Math.sqrt(rng()) * 150;
     pos.push({ x: Math.cos(a) * d, y: Math.sin(a) * d, rot: rng() * TAU });
   }
@@ -545,6 +602,85 @@ const jarR = it => 15 * sizeOf(it);
 const bigR = it => it.t === 'keep' ? 90 : 95 * sizeOf(it);
 const dragR = it => 52 * sizeOf(it);
 
+// The five places above belong to the written chapters. After them come 45 more, each
+// put together from the same kit: [ru, en, table kind, table colour, mat, tin colour,
+// trim, lid ru, lid en, jars, button shape, palette saturation, lightness, hue shift,
+// rain volume, clock volume].
+[['Веранда у моря', 'The veranda by the sea', 'ЛЕДЕНЦЫ', 'SWEETS'], ['Прихожая у почтового ящика', 'The hallway by the letterbox', 'ЧАЙ', 'TEA'],
+ ['Швейный стол', 'The sewing table', 'НИТКИ', 'THREAD'], ['Кухня летом', 'The kitchen in summer', 'КАКАО', 'COCOA'],
+ ['Комната, как сейчас', 'The room as it is now', 'ПЕЧЕНЬЕ', 'BISCUITS']
+].forEach((n, i) => { THEMES[i].name = [n[0], n[1]]; THEMES[i].lid = [n[2], n[3]]; THEMES[i].shape = i + 1; });
+const JAR_SKINS = {
+  enamel: THEMES[0].jar, smoky: THEMES[1].jar, wood: THEMES[2].jar, cup: THEMES[3].jar, glass: THEMES[4].jar,
+  green: { fill: 'rgba(120,190,140,.22)', rim: 'rgba(150,210,170,.65)', gloss: true },
+  blue: { fill: 'rgba(120,160,220,.22)', rim: 'rgba(150,185,235,.65)', gloss: true },
+  tin: { fill: '#8f9699', rim: '#d5d8da', rimW: 8, gloss: true },
+  clay: { fill: '#b5654a', rim: '#8a4632', rimW: 12 },
+  basket: { fill: '#c9a868', rim: '#9a7a3e', rimW: 12, line: '#6f5526' },
+  copper: { fill: '#a8663a', rim: '#d99a5f', rimW: 8, gloss: true },
+  porcelain: { fill: '#f2f4f7', rim: '#ffffff', line: '#3f6fa8' },
+  lacquer: { fill: '#2a2424', rim: '#b3202a', rimW: 8, gloss: true }
+};
+function hsl(h, sat, l) {
+  h = ((h % 360) + 360) % 360;
+  const a = sat * Math.min(l, 1 - l);
+  const ch = n => { const k = (n + h / 30) % 12; return Math.round((l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))) * 255).toString(16).padStart(2, '0'); };
+  return '#' + ch(0) + ch(8) + ch(4);
+}
+[
+  ['Балкон с геранью', 'The balcony with geraniums', 'tiles', '#7d6658', 'towel', '#b5533c', '#f1e2c0', 'ПРЯНИКИ', 'GINGER', 'clay', 6, 1.0, 1.0, 8, 0.7, 0],
+  ['Подоконник на кухне', 'The kitchen windowsill', 'plain', '#7c8279', 'plate', '#3f7f8c', '#f0e6c8', 'СОДА', 'SODA', 'green', 7, 0.8, 1.05, -6, 0.9, 0.8],
+  ['Купе поезда', 'A train compartment', 'stripes', '#5a4a3f', 'news', '#7a2e2e', '#d9b45a', 'ЗАВАРКА', 'TEA LEAF', 'tin', 8, 0.7, 0.85, 0, 0.3, 0.2],
+  ['Скамейка на причале', 'A bench on the pier', 'boards', '#6b6f73', 'cloth', '#2f5f8a', '#f4efe0', 'ШПРОТЫ', 'SPRATS', 'enamel', 9, 0.9, 1.05, -10, 0.6, 0],
+  ['Чердак', 'The attic', 'planks', '#5c4630', 'news', '#6b5b3a', '#d6c08a', 'ПИСЬМА', 'LETTERS', 'wood', 10, 0.55, 0.8, 5, 1, 0.3],
+  ['Школьная парта', 'A school desk', 'plain', '#3f6b4c', 'paper', '#c44a3a', '#f6e9c9', 'ИРИСКИ', 'TOFFEE', 'tin', 11, 1.1, 1, 0, 0.5, 0.9],
+  ['Ателье', "The tailor's shop", 'grid', '#3d4f6b', 'paper', '#2c2c34', '#c9a44c', 'ИГОЛКИ', 'NEEDLES', 'porcelain', 12, 0.9, 0.95, 12, 0.6, 1],
+  ['Почта', 'The post office', 'plain', '#6f5a45', 'tray', '#1f4e79', '#e9d9a8', 'МАРКИ', 'STAMPS', 'tin', 2, 0.7, 0.9, -4, 0.5, 1.2],
+  ['Дачная веранда', 'The dacha veranda', 'boards', '#6f7a5c', 'cloth', '#7da05a', '#fff3d0', 'МЁД', 'HONEY', 'green', 1, 1.0, 1.08, 6, 0.8, 0],
+  ['Сад под яблоней', 'Under the apple tree', 'plain', '#5f7a4a', 'towel', '#c8a23a', '#5a3418', 'ИЗЮМ', 'RAISINS', 'basket', 6, 1.15, 1.05, 10, 0.3, 0],
+  ['Больничная тумбочка', 'A hospital bedside table', 'tiles', '#7f8c8d', 'tray', '#e8e8e2', '#3f6fa8', 'ПОРОШОК', 'POWDER', 'porcelain', 5, 0.5, 1.1, -8, 0.7, 0.9],
+  ['Библиотека', 'The library', 'planks', '#4f3a2c', 'paper', '#5a2f3f', '#d9b45a', 'ЦИКОРИЙ', 'CHICORY', 'smoky', 7, 0.6, 0.8, -12, 0.5, 1.3],
+  ['Кухня зимой', 'The kitchen in winter', 'check', '#7a4a4a', 'plate', '#d9d4c7', '#b23a3a', 'САХАР', 'SUGAR', 'cup', 8, 0.85, 0.95, -6, 0.9, 1],
+  ['Комод в спальне', 'The bedroom chest of drawers', 'planks', '#6a5038', 'doily', '#8c6a8f', '#f1e2c0', 'ЛЕНТЫ', 'RIBBONS', 'porcelain', 10, 0.8, 1, -14, 0.6, 1.1],
+  ['Крыльцо', 'The porch steps', 'boards', '#6e6253', 'towel', '#4a6a4a', '#e6dcc4', 'ГВОЗДИ', 'NAILS', 'tin', 3, 0.75, 0.9, 4, 1, 0],
+  ['Пляжное покрывало', 'A beach blanket', 'stripes', '#a0604a', 'cloth', '#2f8f9a', '#fff4d6', 'МОНПАСЬЕ', 'DROPS', 'enamel', 9, 1.2, 1.1, 0, 0.2, 0],
+  ['Каюта', "A ship's cabin", 'planks', '#3f4a52', 'tray', '#1f3a5a', '#c9a44c', 'КОФЕ', 'COFFEE', 'copper', 2, 0.7, 0.85, -8, 0.5, 0.6],
+  ['Зал ожидания', 'The waiting room', 'tiles', '#6b6258', 'news', '#7a5a2a', '#f1e2c0', 'ВАФЛИ', 'WAFERS', 'tin', 12, 0.65, 0.9, 2, 0.6, 1.4],
+  ['Стол под абажуром', 'The table under the lampshade', 'dots', '#7a3f3a', 'doily', '#b8862a', '#3b2a1a', 'ХАЛВА', 'HALVA', 'smoky', 11, 0.9, 0.9, 8, 0.8, 1],
+  ['Новогодний стол', 'The New Year table', 'plain', '#2f5a44', 'plate', '#b3202a', '#f6d77a', 'ЗЕФИР', 'MALLOWS', 'blue', 9, 1.2, 1, 0, 0.4, 0.8],
+  ['Сундук в кладовке', 'The trunk in the storeroom', 'stripes', '#4a3b33', 'runner', '#3b2a22', '#b8974a', 'ВАКСА', 'POLISH', 'wood', 5, 0.5, 0.75, 6, 0.9, 0.5],
+  ['Прилавок на рынке', 'A market stall', 'check', '#5f7a3a', 'board', '#c8762a', '#fff3d0', 'ПЕРЕЦ', 'PEPPER', 'basket', 6, 1.25, 1.05, -4, 0.4, 0],
+  ['Прачечная', 'The laundry', 'tiles', '#6f8aa0', 'towel', '#e8eef2', '#2f5f8a', 'СОЛЬ', 'SALT', 'enamel', 7, 0.7, 1.1, -10, 0.9, 0.4],
+  ['Ленина комната', "Lena's room", 'dots', '#7a5f8a', 'paper', '#d98aa0', '#fff4f0', 'БИСЕР', 'BEADS', 'blue', 10, 1.1, 1.08, -16, 0.7, 0.9],
+  ['Детская', 'The nursery', 'dots', '#5f8a8a', 'cloth', '#f0c84a', '#b23a3a', 'МАРМЕЛАД', 'JELLIES', 'cup', 9, 1.3, 1.1, 4, 0.5, 0.8],
+  ['Лавка у подъезда', 'The bench by the front door', 'boards', '#5d5a50', 'news', '#55664f', '#e6dcc4', 'МЕЛОЧЬ', 'CHANGE', 'tin', 8, 0.7, 0.9, 0, 0.8, 0],
+  ['Маяк', 'The lighthouse', 'tiles', '#54606b', 'tray', '#b3202a', '#f4efe0', 'ЛАВР', 'BAY', 'glass', 12, 0.8, 0.95, -6, 1.1, 0.5],
+  ['Рыбацкая лодка', 'A fishing boat', 'boards', '#4f6a70', 'towel', '#2a4a5a', '#e9c84a', 'КИЛЬКА', 'SARDINES', 'enamel', 2, 0.85, 0.95, -12, 0.9, 0],
+  ['Кафе на набережной', 'The seafront café', 'check', '#3f7a8a', 'plate', '#f4efe0', '#2f5f8a', 'ВАНИЛЬ', 'VANILLA', 'cup', 1, 1.1, 1.08, -4, 0.4, 0],
+  ['Фотоателье', "The photographer's studio", 'plain', '#3a3438', 'tray', '#1f1f22', '#c8c8cc', 'ФОТО', 'PHOTOS', 'lacquer', 7, 0.35, 0.9, 0, 0.3, 1],
+  ['Аптека', "The chemist's", 'tiles', '#7f8f86', 'tray', '#f2f4f7', '#3f8f6a', 'ПИЛЮЛИ', 'PILLS', 'porcelain', 5, 0.6, 1.05, 10, 0.5, 1.1],
+  ['Трамвай', 'The tram', 'stripes', '#6b3f3a', 'news', '#c8a23a', '#5a3418', 'БАРБАРИС', 'BARBERRY', 'tin', 3, 0.8, 0.9, 6, 0.5, 0.3],
+  ['Баня', 'The bathhouse', 'boards', '#8a6a48', 'towel', '#7a9aa8', '#f4efe0', 'МЫЛО', 'SOAP', 'wood', 11, 0.75, 1, -6, 0.2, 0],
+  ['Сеновал', 'The hayloft', 'planks', '#857040', 'cloth', '#6b5b3a', '#f1e2c0', 'КРУПА', 'GROATS', 'basket', 6, 0.9, 1, 14, 0.9, 0],
+  ['Погреб', 'The cellar', 'tiles', '#3f3f44', 'board', '#55664f', '#d6c08a', 'ВАРЕНЬЕ', 'JAM', 'clay', 8, 0.6, 0.8, -4, 0.6, 0.3],
+  ['У печки', 'By the stove', 'tiles', '#6a3f33', 'tray', '#2a2424', '#c8762a', 'СПИЧКИ', 'MATCHES', 'copper', 12, 0.9, 0.85, 10, 0.8, 0.9],
+  ['Гладильная доска', 'The ironing board', 'stripes', '#727d86', 'cloth', '#c44a6a', '#fff4f0', 'КРАХМАЛ', 'STARCH', 'enamel', 10, 0.9, 1.05, -18, 0.7, 0.9],
+  ['За швейной машинкой', 'At the sewing machine', 'planks', '#3a2f2a', 'runner', '#1f1f22', '#c9a44c', 'ШПУЛЬКИ', 'BOBBINS', 'wood', 3, 0.85, 0.9, 0, 0.7, 1],
+  ['Письменный стол', 'The writing desk', 'plain', '#2f5546', 'paper', '#5a2f3f', '#c9a44c', 'ПЕРЬЯ', 'NIBS', 'lacquer', 7, 0.6, 0.85, -10, 0.6, 1.3],
+  ['Буфет в кинотеатре', 'The cinema buffet', 'dots', '#6a2f3a', 'plate', '#c8a23a', '#6a2f3a', 'ЛИМОНАД', 'LEMONADE', 'cup', 9, 1.1, 1, 6, 0.2, 0.2],
+  ['Буфет на вокзале', 'The station buffet', 'check', '#7a6a4a', 'tray', '#7a2e2e', '#f1e2c0', 'СУШКИ', 'RUSKS', 'glass', 5, 0.8, 0.95, 2, 0.6, 1.2],
+  ['Палуба', 'The deck', 'boards', '#7a5f45', 'towel', '#f4efe0', '#1f3a5a', 'ГАЛЕТЫ', 'HARDTACK', 'copper', 2, 0.9, 1.05, -8, 0.6, 0],
+  ['Огород', 'The vegetable patch', 'plain', '#5a4a38', 'board', '#5f8a3a', '#fff3d0', 'СЕМЕНА', 'SEEDS', 'clay', 6, 1.15, 1, 12, 0.5, 0],
+  ['Палатка у моря', 'A tent by the sea', 'stripes', '#70754f', 'cloth', '#c8762a', '#fff3d0', 'СУХАРИ', 'CRUSTS', 'tin', 12, 1, 1.05, 4, 0.7, 0],
+  ['Автобус к морю', 'The bus to the sea', 'stripes', '#4a5f7a', 'news', '#2f8f9a', '#fff4d6', 'БИЛЕТЫ', 'TICKETS', 'blue', 1, 1.1, 1.1, -6, 0.4, 0]
+].forEach(r => {
+  const [ru, en, kind, table, mat, tin, trim, lidRu, lidEn, jar, shape, sat, light, shift, rain, tick] = r;
+  const c = (h, sv, l) => hsl(h + shift, Math.min(0.95, sv * sat), Math.max(0.2, Math.min(0.92, l * light)));
+  PALETTES.push([c(4, 0.52, 0.55), c(210, 0.48, 0.56), c(115, 0.30, 0.50), c(44, 0.68, 0.60), c(42, 0.40, 0.87)]);
+  THEMES.push({ name: [ru, en], lid: [lidRu, lidEn], table: [table, shade(table, -0.22)], kind, step: 130, line: 'rgba(0,0,0,.22)',
+    tint: null, vig: 'rgba(0,0,0,.4)', mat, tin: [shade(tin, 0.18), shade(tin, -0.35), trim, tin], jar: JAR_SKINS[jar], shape, rain, tick });
+});
+const tl = pair => pair[settings.lang === 'ru' ? 0 : 1];
 const garment = () => GARMENTS[(((S && S.tin) || 1) - 1) % GARMENTS.length];
 const locOf = () => (((S && S.tin) || 1) - 1) % THEMES.length;
 const theme = () => THEMES[locOf()];
@@ -555,24 +691,29 @@ function holePts(n, R) {
   return n === 2 ? [[-o, 0], [o, 0]] : [[-o, -o], [o, -o], [o, o], [-o, o]];
 }
 
-// outline of a button: 0 round, 1 flower, 2 ridged (round), 3 square, 4 toggle, 5 hexagon
+// outline of a button: 0 round, 2 ridged (round), 3 square, 4 toggle; the rest are
+// petalled edges [petals, depth] or polygons [sides, turn]
+const PETALS = { 1: [8, 0.09], 9: [5, 0.14], 10: [12, 0.05], 11: [4, 0.16] };
+const POLYS = { 5: [6, TAU / 12], 6: [8, TAU / 16], 7: [4, 0], 8: [3, -TAU / 4], 12: [5, -TAU / 4] };
 function bodyPath(g, f, R) {
   if (f === 3) { const h = R * 0.86; rr(g, -h, -h, h * 2, h * 2, R * 0.28); return; }
   g.beginPath();
-  if (f === 1) {
-    for (let i = 0; i < 64; i++) {
-      const a = i / 64 * TAU, r = R * (0.91 + 0.09 * Math.cos(a * 8));
+  if (PETALS[f]) {
+    const [n, d] = PETALS[f];
+    for (let i = 0; i < 72; i++) {
+      const a = i / 72 * TAU, r = R * (1 - d + d * Math.cos(a * n));
       if (i) g.lineTo(Math.cos(a) * r, Math.sin(a) * r); else g.moveTo(r, 0);
     }
     g.closePath();
-  } else if (f === 4) g.ellipse(0, 0, R, R * 0.64, 0, 0, TAU);
-  else if (f === 5) {
-    for (let i = 0; i < 6; i++) {
-      const a = i / 6 * TAU + TAU / 12;
+  } else if (POLYS[f]) {
+    const [n, turn] = POLYS[f];
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU + turn;
       if (i) g.lineTo(Math.cos(a) * R, Math.sin(a) * R); else g.moveTo(Math.cos(a) * R, Math.sin(a) * R);
     }
     g.closePath();
-  } else g.arc(0, 0, R, 0, TAU);
+  } else if (f === 4) g.ellipse(0, 0, R, R * 0.64, 0, 0, TAU);
+  else g.arc(0, 0, R, 0, TAU);
 }
 
 function drawButton(g, it, R) {
@@ -773,7 +914,7 @@ const LANGS = {
       'The garment in the corner is one button short. The missing button is somewhere in the last third of the tin and looks like its two neighbours. Drag any button onto the garment to compare: only the real one stays. It cannot go into a jar.',
       'Then sew it on: ' + TAP.toLowerCase() + ' the holes one after another. Six stitches and it is done.',
       'Difficulty in the menu sets how many buttons the garment is missing: one, two or three. All of them must be found and put in place before you can sew, and the extra ones are hidden earlier in the tin. A change made in the middle of a tin applies from the next one.',
-      'When the tin is empty, a new one arrives with a new garment to mend. Each tin is sorted in a place of its own, with its own table, jars and buttons. The game never ends: no score, no countdown, no way to lose. The little clock on the table only shows how long you have been playing; it stops while the menu is open.',
+      'When the tin is empty, a new one arrives with a new garment to mend. Each tin is sorted in a place of its own, with its own table, jars and buttons; there are fifty places. The game never ends: no score, no countdown, no way to lose. The little clock on the table only shows how long you have been playing; it stops while the menu is open.',
       'Everything is saved by itself after every button. The two sliders in the menu set the volume of the sounds and of the rain and clock.'
     ]
   },
@@ -814,7 +955,7 @@ const LANGS = {
       'На одежде в углу не хватает одной пуговицы. Она лежит где-то в последней трети жестянки и выглядит как две соседние. Перетащите любую пуговицу на одежду, чтобы сравнить: останется только настоящая. В банку её положить нельзя.',
       'Потом пуговицу нужно пришить: нажимайте на дырочки по очереди. Шесть стежков, и готово.',
       'Сложность в меню задаёт, скольких пуговиц не хватает на одежде: одной, двух или трёх. Найти и приложить нужно все, только потом можно пришивать; лишние спрятаны в жестянке раньше. Если сменить сложность посреди жестянки, она начнёт действовать со следующей.',
-      'Когда жестянка опустеет, появится новая, а с ней новая вещь для починки. У каждой жестянки своё место: свой стол, свои банки и свои пуговицы. Игра не кончается: нет ни очков, ни обратного отсчёта, ни проигрыша. Часики на столе просто показывают, сколько вы уже играете; пока открыто меню, они стоят.',
+      'Когда жестянка опустеет, появится новая, а с ней новая вещь для починки. У каждой жестянки своё место: свой стол, свои банки и свои пуговицы. Всего мест пятьдесят. Игра не кончается: нет ни очков, ни обратного отсчёта, ни проигрыша. Часики на столе просто показывают, сколько вы уже играете; пока открыто меню, они стоят.',
       'Всё сохраняется само после каждой пуговицы. Два ползунка в меню задают громкость звуков и дождя с часами.'
     ]
   }
@@ -1161,7 +1302,7 @@ function checkEmpty() {
   after(1.0, () => tween(fx, { fade: 1 }, 0.6, () => {
     rollTin(); rolling = false; save();
     tween(fx, { fade: 0 }, 0.6);
-    say(L.locs[locOf()], 6); caption.sub = L.nextTin;
+    say(tl(theme().name), 6); caption.sub = L.nextTin;
   }));
 }
 
@@ -1204,6 +1345,7 @@ function refreshMenu() {
   document.title = L.title;
   if (document.documentElement) document.documentElement.lang = settings.lang;
   $('mTitle').textContent = L.title; $('mTag').textContent = L.tag;
+  $('mInfo').textContent = tl(theme().name) + (progress ? ' · ' + L.left(S.tin, remaining()) + ' · ⏱ ' + fmtTime(S.time) : '');
   bPlay.textContent = progress ? L.cont : L.play;
   show(bNew, progress);
   bNew.textContent = newArmed ? L.confirmNew : L.newGame;
@@ -1231,7 +1373,7 @@ function startNew() {
 
 bPlay.addEventListener('click', () => {
   audioInit(); hasSave = true; closeMenu();
-  if (S.next === 0 && !cur && phase === 'play') say(L.locs[locOf()], 5);   // where we are
+  if (S.next === 0 && !cur && phase === 'play') say(tl(theme().name), 5);   // where we are
 });
 bNew.addEventListener('click', () => {
   if (!newArmed) { newArmed = true; refreshMenu(); return; }
@@ -1431,6 +1573,23 @@ function drawTable(g) {
       for (let x = 0; x <= W; x += 20) { g.moveTo(x, H - 30); g.lineTo(x, H - (x % 100 === 0 ? 8 : 20)); }
       g.stroke();
     }
+  } else if (T.kind === 'stripes') {   // striped cloth
+    for (let x = -W; x < W * 2; x += 90) {
+      g.fillStyle = 'rgba(255,255,255,.08)'; g.fillRect(x, -H, 45, H * 3);
+      g.fillStyle = 'rgba(0,0,0,.10)'; g.fillRect(x + 45, -H, 4, H * 3);
+    }
+  } else if (T.kind === 'dots') {   // polka dots
+    g.fillStyle = 'rgba(255,255,255,.17)';
+    for (let y = -H, r = 0; y < H * 2; y += 80, r++)
+      for (let x = -W + (r % 2) * 46; x < W * 2; x += 92) { g.beginPath(); g.arc(x, y, 9, 0, TAU); g.fill(); }
+  } else if (T.kind === 'tiles') {
+    for (let i = -12; i < 24; i++) {
+      g.fillStyle = 'rgba(0,0,0,.26)'; g.fillRect(i * 160, -H, 4, H * 3); g.fillRect(-W, i * 160, W * 3, 4);
+      g.fillStyle = 'rgba(255,255,255,.10)'; g.fillRect(i * 160 + 4, -H, 2, H * 3); g.fillRect(-W, i * 160 + 4, W * 3, 2);
+    }
+  } else if (T.kind === 'plain') {   // a fine weave
+    g.fillStyle = 'rgba(255,255,255,.035)';
+    for (let y = -H; y < H * 2; y += 7) g.fillRect(-W, y, W * 3, 2);
   } else if (T.kind === 'check') {   // oilcloth
     g.fillStyle = 'rgba(255,255,255,.14)';
     for (let x = -W; x < W * 2; x += 120) g.fillRect(x, -H, 60, H * 3);
@@ -1446,6 +1605,38 @@ function drawTable(g) {
 function drawDoily(g) {
   const m = theme().mat;
   g.fillStyle = 'rgba(0,0,0,.18)';
+  if (m === 'tray') {   // a tin tray
+    rr(g, CX - 186, CY - 144, 380, 300, 30); g.fill();
+    g.fillStyle = '#b4b8bc'; rr(g, CX - 190, CY - 150, 380, 300, 30); g.fill();
+    g.strokeStyle = '#e4e7ea'; g.lineWidth = 8; g.stroke();
+    g.strokeStyle = 'rgba(0,0,0,.16)'; g.lineWidth = 3; rr(g, CX - 170, CY - 130, 340, 260, 18); g.stroke();
+    return;
+  }
+  if (m === 'news') {   // yesterday's newspaper
+    g.save(); g.translate(CX, CY); g.rotate(-0.06);
+    g.fillRect(-176, -164, 360, 340);
+    g.fillStyle = '#e2dccb'; g.fillRect(-180, -170, 360, 340);
+    g.fillStyle = 'rgba(50,45,40,.55)'; g.fillRect(-160, -152, 250, 16);
+    g.fillStyle = 'rgba(60,55,50,.22)';
+    for (let y = -120; y < 156; y += 13) { g.fillRect(-160, y, 150, 5); g.fillRect(10, y, 150, 5); }
+    g.restore();
+    return;
+  }
+  if (m === 'towel') {   // a linen towel with woven stripes
+    rr(g, CX - 151, CY - 194, 310, 400, 6); g.fill();
+    g.fillStyle = '#f1ede2'; g.fillRect(CX - 155, CY - 200, 310, 400);
+    g.fillStyle = 'rgba(180,60,60,.6)';
+    for (const y of [-180, -166, 160, 174]) g.fillRect(CX - 155, CY + y, 310, 6);
+    return;
+  }
+  if (m === 'board') {   // a round chopping board
+    g.beginPath(); g.arc(CX + 4, CY + 6, 188, 0, TAU); g.fill();
+    g.fillStyle = '#b98a55'; g.beginPath(); g.arc(CX, CY, 184, 0, TAU); g.fill();
+    g.strokeStyle = 'rgba(90,55,20,.22)'; g.lineWidth = 3;
+    for (let r = 40; r < 184; r += 34) { g.beginPath(); g.arc(CX - 60, CY + 30, r + 60, -0.9, 0.5); g.stroke(); }
+    g.strokeStyle = 'rgba(90,55,20,.5)'; g.lineWidth = 4; g.beginPath(); g.arc(CX, CY, 182, 0, TAU); g.stroke();
+    return;
+  }
   if (m === 'cloth') {   // striped cloth
     rr(g, CX - 171, CY - 169, 350, 350, 14); g.fill();
     g.save();
@@ -1507,7 +1698,7 @@ function drawTin(g) {
   g.beginPath(); g.arc(lx, ly, 116, 0, TAU); g.stroke();
   g.beginPath(); g.arc(lx, ly, 62, 0, TAU); g.stroke();
   g.font = 'bold 20px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-  g.fillStyle = TN[2]; g.fillText(L.lids[locOf()], lx, ly);
+  g.fillStyle = TN[2]; g.fillText(tl(theme().lid), lx, ly);
 
   // tin body
   g.fillStyle = 'rgba(0,0,0,.35)'; g.beginPath(); g.arc(TIN.x + 6, TIN.y + 9, TIN.r, 0, TAU); g.fill();
@@ -1795,7 +1986,7 @@ if (!S) S = freshState();
 setup();
 resize();
 openMenu();
-window.__tin = () => ({ S, cur, phase, pile, stitches, caption, genKeeps, keepText, settings });
+window.__tin = () => ({ THEMES, PALETTES, S, cur, phase, pile, stitches, caption, genKeeps, keepText, settings });
 requestAnimationFrame(frame);
 })();
 </script>
