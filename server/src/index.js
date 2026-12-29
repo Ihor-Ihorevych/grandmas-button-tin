@@ -1,6 +1,6 @@
 // Grandma's Button Tin: the server. One Worker, two kinds of Durable Object:
 //   Store - a single object holding every player's save and the daily leaderboard (SQLite)
-//   Room  - one object per race room, holding its WebSocket connections
+//   Room  - one object per room of friends sorting one tin together, holding its WebSocket connections
 // Players are identified by the Google sign-in token the game already has (verified here),
 // or, for the leaderboard and rooms only, by a random guest id made on the device.
 import { DurableObject } from 'cloudflare:workers';
@@ -139,12 +139,14 @@ export class Store extends DurableObject {
   }
 }
 
-// A race: everyone in the room gets the same tin and starts together; the server only passes
-// progress around and keeps the clock. Rooms forget themselves six hours after they were made.
+// Rooms forget themselves six hours after they were made.
 export class Room extends DurableObject {
+  // One tin for everyone. The server owns the pile: it hands out the next button to whoever asks,
+  // so no button is dealt twice; it passes each sorted button on to the others, and it calls the
+  // tin finished when the pile is empty, the garment is sewn and nobody holds a button.
   async init(cfg) {
     if (await this.ctx.storage.get('cfg')) return false;
-    await this.ctx.storage.put({ cfg, players: {}, startAt: 0, host: '' });
+    await this.ctx.storage.put({ cfg, players: {}, startAt: 0, host: '', next: 0, sewn: 0, done: 0 });
     await this.ctx.storage.setAlarm(Date.now() + 6 * 3600e3);
     return true;
   }
@@ -164,41 +166,76 @@ export class Room extends DurableObject {
     const pair = new WebSocketPair();
     this.ctx.acceptWebSocket(pair[1], [id]);
     pair[1].serializeAttachment({ id });
-    players[id] = Object.assign(players[id] || { next: 0, miss: 0, done: 0 }, { name });
+    players[id] = Object.assign(players[id] || { n: 0, miss: 0, hold: 0 }, { name });
     const put = { players };
     if (!st.get('host')) put.host = id;
     await this.ctx.storage.put(put);
     await this.tell();
     return new Response(null, { status: 101, webSocket: pair[0] });
   }
+  online(gone) { return new Set(this.ctx.getWebSockets().filter(w => w !== gone).map(w => (w.deserializeAttachment() || {}).id)); }
+  // true when the shared tin is finished; stamps the time once
+  async finish(st, players, gone) {
+    const startAt = st.get('startAt') || 0, total = (st.get('cfg') || {}).total || 155;
+    if (!startAt || st.get('done') || (st.get('next') || 0) < total || !st.get('sewn')) return;
+    const on = this.online(gone);
+    if (Object.entries(players).some(([id, p]) => p.hold && on.has(id))) return;
+    await this.ctx.storage.put('done', Math.max(1, Date.now() - startAt));
+  }
   async tell(gone) {
-    const st = await this.ctx.storage.get(['cfg', 'players', 'startAt', 'host']);
-    const socks = this.ctx.getWebSockets().filter(w => w !== gone), on = new Set(socks.map(w => (w.deserializeAttachment() || {}).id));
-    const players = Object.entries(st.get('players') || {}).map(([id, p]) => ({ id, name: p.name, next: p.next, miss: p.miss, done: p.done, on: on.has(id) }));
-    const msg = JSON.stringify({ t: 'state', cfg: st.get('cfg'), startAt: st.get('startAt') || 0, now: Date.now(), host: st.get('host'), players });
+    const st = await this.ctx.storage.get(['cfg', 'players', 'startAt', 'host', 'next', 'sewn', 'done']);
+    const socks = this.ctx.getWebSockets().filter(w => w !== gone), on = this.online(gone), all = st.get('players') || {};
+    const players = Object.entries(all).map(([id, p]) => ({ id, name: p.name, n: p.n || 0, miss: p.miss || 0, on: on.has(id) }));
+    const next = st.get('next') || 0, total = (st.get('cfg') || {}).total || 155;
+    // the pile is empty and nobody has the garment's button in hand: someone left with it
+    const lost = !!st.get('startAt') && next >= total && !st.get('sewn') && !Object.entries(all).some(([id, p]) => p.hold && on.has(id));
+    const msg = JSON.stringify({ t: 'state', cfg: st.get('cfg'), startAt: st.get('startAt') || 0, now: Date.now(), host: st.get('host'),
+                                 next, sewn: st.get('sewn') ? 1 : 0, done: st.get('done') || 0, lost, players });
     for (const w of socks) try { w.send(msg); } catch (e) {}
   }
   async webSocketMessage(ws, raw) {
     let m; try { m = JSON.parse(raw); } catch (e) { return; }
+    if (!m || typeof m !== 'object') return;
     const id = (ws.deserializeAttachment() || {}).id;
-    const st = await this.ctx.storage.get(['cfg', 'players', 'startAt', 'host']);
-    const players = st.get('players') || {}, me = players[id], startAt = st.get('startAt') || 0;
-    if (!me || !st.get('cfg')) return;
+    const st = await this.ctx.storage.get(['cfg', 'players', 'startAt', 'host', 'next', 'sewn', 'done']);
+    const players = st.get('players') || {}, me = players[id], startAt = st.get('startAt') || 0, cfg = st.get('cfg');
+    if (!me || !cfg) return;
+    const total = cfg.total || 155, running = startAt && Date.now() >= startAt - 250 && !st.get('done');
+    const int = (v, max) => Math.max(0, Math.min(max, Math.floor(+v) || 0));
     if (m.t === 'start' && id === st.get('host') && !startAt) {
       await this.ctx.storage.put('startAt', Date.now() + 5000);
-    } else if (m.t === 'prog' && startAt && !me.done) {
-      me.next = Math.max(me.next, Math.min(999, Math.floor(+m.next) || 0)); me.miss = Math.min(9999, Math.floor(+m.miss) || 0);
+    } else if (m.t === 'take') {
+      const next = st.get('next') || 0;
+      if (!running || me.hold || next >= total) { try { ws.send(JSON.stringify({ t: 'take', i: -1, next })); } catch (e) {} return; }
+      me.hold = 1;
+      await this.ctx.storage.put({ next: next + 1, players });
+      try { ws.send(JSON.stringify({ t: 'take', i: next, next: next + 1 })); } catch (e) {}
+    } else if (m.t === 'st' && startAt) {          // what I have in hand, and my own count
+      const hold = m.free ? 0 : 1, n = int(m.n, 999), miss = int(m.miss, 9999);
+      if (hold === (me.hold ? 1 : 0) && n === me.n && miss === me.miss) return;
+      me.hold = hold; me.n = n; me.miss = miss;
       await this.ctx.storage.put('players', players);
-    } else if (m.t === 'done' && startAt && !me.done && Date.now() > startAt) {
-      me.done = Date.now() - startAt; me.miss = Math.min(9999, Math.floor(+m.miss) || 0);
-      await this.ctx.storage.put('players', players);
-    } else if (m.t === 'again' && id === st.get('host') && startAt) {   // a rematch: a new tin for the same people
+      st.set('players', players); await this.finish(st, players);
+    } else if (m.t === 'put' && running) {          // a button went into a jar: the others see it land
+      const b = m.b || {};
+      const out = JSON.stringify({ t: 'put', by: id, jar: int(m.jar, 9), b: { c: int(b.c, 9), s: int(b.s, 9), h: int(b.h, 9), m: int(b.m, 9), p: int(b.p, 99), f: int(b.f, 99), w: int(b.w, 999) } });
+      for (const w of this.ctx.getWebSockets()) if (w !== ws) try { w.send(out); } catch (e) {}
+      return;
+    } else if (m.t === 'sewn' && startAt && !st.get('sewn')) {
+      await this.ctx.storage.put('sewn', 1);
+      st.set('sewn', 1); await this.finish(st, players);
+    } else if (m.t === 'again' && id === st.get('host') && startAt) {   // another tin for the same people
       const seed = crypto.getRandomValues(new Uint32Array(1))[0] & 0x7fffffff;
-      for (const p of Object.values(players)) { p.next = 0; p.miss = 0; p.done = 0; }
-      await this.ctx.storage.put({ cfg: { seed, tin: 6 + seed % 45 }, players, startAt: 0 });
+      for (const p of Object.values(players)) { p.n = 0; p.miss = 0; p.hold = 0; }
+      await this.ctx.storage.put({ cfg: { seed, tin: 6 + seed % 45 }, players, startAt: 0, next: 0, sewn: 0, done: 0 });
     } else if (m.t !== 'hi') return;
     await this.tell();
   }
-  async webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch (e) {} await this.tell(ws); }
-  async webSocketError(ws) { await this.tell(ws); }
+  async left(ws) {
+    const st = await this.ctx.storage.get(['cfg', 'players', 'startAt', 'next', 'sewn', 'done']);
+    if (st.get('cfg')) await this.finish(st, st.get('players') || {}, ws);
+    await this.tell(ws);
+  }
+  async webSocketClose(ws, code) { try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'bye'); } catch (e) {} await this.left(ws); }
+  async webSocketError(ws) { await this.left(ws); }
 }
