@@ -248,6 +248,20 @@
     box-shadow: 0 2px 0 #ffc9de; }
   #album .dl { text-align: left; color: #8f1a57; font-size: 15px; margin: 3px 0; }
 
+  /* ---------- grandma's cloth ---------- */
+  #clothBar { position: fixed; z-index: 4; bottom: calc(10px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+  #clothBar button { border: 0; min-height: 42px; min-width: 44px; padding: 7px 16px; border-radius: 999px; cursor: pointer;
+    background: #fff; color: #d81b72; font: 400 16px 'Yeseva One', Georgia, serif; box-shadow: 0 4px 0 #a50f57; }
+  #clothBar button:active { transform: translateY(3px); box-shadow: 0 1px 0 #a50f57; }
+  #clothBar button:disabled { opacity: .45; cursor: default; }
+  #clothBar button:focus-visible { outline: 3px solid #5a0f3a; outline-offset: 2px; }
+  #clothBar #bClBack { background: #e3207b; color: #fff; }
+  #clInfo { color: #5a0f3a; background: #fff4ea; border-radius: 999px; padding: 8px 14px; font-size: 15px; }
+  @media (max-width: 480px) { #clothBar { gap: 7px 6px; } #clothBar button { padding: 7px 10px; font-size: 15px; } }
+  #pic .card { width: min(560px, 92vw); padding: 24px; }
+  #pic img { width: 100%; border-radius: 12px; -webkit-touch-callout: default; -webkit-user-select: auto; user-select: auto; }
+  #pic p { margin: 8px 0 4px; color: #8f1a57; }
+
   /* ---------- quiet ending ---------- */
   #end { background: rgba(28, 19, 15, .86); color: #eadfc9; animation: fade 2.2s ease; }
   @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
@@ -273,9 +287,10 @@
     <button id="bPlay" class="main"></button>
     <button id="bNew" class="soft hidden"></button>
     <button id="bTrial" class="soft"></button>
+    <button id="bDaily" class="soft"></button>
     <div class="row">
-      <button id="bDaily" class="soft"></button>
       <button id="bAlbum" class="soft"></button>
+      <button id="bCloth" class="soft"></button>
     </div>
     <div class="row">
       <button id="bBoard" class="soft"></button>
@@ -284,6 +299,7 @@
     </div>
     <div class="opts">
     <button id="bDiff" class="soft"></button>
+    <button id="bQuiet" class="soft"></button>
     <div class="row">
       <button id="bBg" class="soft"></button>
       <button id="bTick" class="soft"></button>
@@ -302,6 +318,19 @@
     <p class="acc hidden" id="accInfo"></p>
     </div>
   </div></div>
+</div>
+
+<div id="clothBar" class="hidden">
+  <button id="bClPrev">‹</button><span id="clInfo"></span><button id="bClNext">›</button>
+  <button id="bClPic"></button><button id="bClUndo"></button><button id="bClBack"></button>
+</div>
+
+<div id="pic" class="overlay pink hidden">
+  <div class="card">
+    <img id="picImg" alt="">
+    <p id="picHow"></p>
+    <button id="bPicBack"></button>
+  </div>
 </div>
 
 <div id="race" class="overlay pink hidden">
@@ -1985,7 +2014,7 @@ function drawItem(g, it, x, y, R, rot, dust, detail) {
 
 // ---------------------------------------------------------------- audio
 const FIRST = (() => { try { return !localStorage.getItem(SET_KEY); } catch (e) { return false; } })();
-let settings = { sfx: 0.8, amb: 0.15, lang: 'ru', diff: 1, dv: 0, bg: 'rain', tick: true, tkv: 0.15, nick: '' };   // rain and clock start quiet
+let settings = { sfx: 0.8, amb: 0.15, lang: 'ru', diff: 1, dv: 0, bg: 'rain', tick: true, tkv: 0.15, nick: '', quiet: false };   // rain and clock start quiet
 try {
   const old = JSON.parse(localStorage.getItem(SET_KEY)) || {};
   if (old.sound === false) old.sfx = 0;      // settings from before the volume sliders
@@ -1996,6 +2025,12 @@ try {
 } catch (e) {}
 
 if (FIRST && TG && TG.lang) settings.lang = /^(ru|uk|be|kk)/.test(TG.lang) ? 'ru' : 'en';   // speak as Telegram does
+else if (FIRST && !TG && typeof navigator !== 'undefined') try {   // the very first visit: speak as the browser does, and remember it
+  if (navigator.language && !localStorage.getItem(SAVE_KEY) && !localStorage.getItem(ALB_KEY)) {
+    settings.lang = /^(ru|uk|be|kk)/i.test(navigator.language) ? 'ru' : 'en';
+    settings.dv = 1; localStorage.setItem(SET_KEY, JSON.stringify(settings));
+  }
+} catch (e) {}
 
 const LANGS = {
   en: {
@@ -2038,7 +2073,12 @@ const LANGS = {
     accIn: 'Sign in with Google to save progress', accOut: n => '☁ ' + n + ' · sign out', accWait: 'Account…',
     accOk: 'Progress is saved to your account.', accBusy: 'Saving…', accErr: 'Could not reach the account. Progress is still saved on this device.',
     accFail: 'Sign-in did not go through.', accGot: 'Progress loaded from your account.',
-    bg: 'Background', bgs: { rain: 'rain', fire: 'campfire', train: 'train', none: 'none' },
+    bg: 'Background', bgs: { rain: 'rain', fire: 'campfire', train: 'train', music: 'music box', none: 'none' },
+    quiet: 'Quiet table', purr: ['Purring.', 'It does not wake up. It purrs.'],
+    cloth: "Grandma's cloth", clNo: (n, of, k) => 'cloth ' + n + ' of ' + of + ' · ' + k + (k === 1 ? ' button' : ' buttons'), clBack: 'To the tin', clPic: 'Picture', clUndo: 'Unpick', clSure: 'Unpick all of it?',
+    clPrev: 'Previous cloth', clNext: 'Next cloth', clNew: 'A new cloth', clHold: 'Hold the picture to save it.',
+    clHint: 'Drag buttons here from the jars and lay them any way you like. ' + TAP + ' one to sew it on.', clNone: 'The jars are empty for now. Sort a few buttons, then lay them out here.',
+    clHow: TAP + ' a button to sew it on, ' + TAP.toLowerCase() + ' again to snip the thread.', clSewn: 'It is sewn on. ' + TAP + ' it to snip the thread.', clFull: 'There is no room for more on this cloth.',
     tapTin: TAP + ' the tin', left: (t, n) => `tin ${t} · ${n} left`, empty: 'the tin is empty',
     hint: 'Rub the dust off, or leave it. Then drag it to any jar.',
     theOne: ["That's the one.", 'There it is.', 'This is it. At last.', 'Yes. This one.'],
@@ -2079,7 +2119,7 @@ const LANGS = {
     hintMode: 'Rub the dust off if you like. Then drag it to the jar with the matching label.',
     whole: g => `The ${g.name} is whole again.`,
     short: (g, n) => g.en + (n > 1 ? `, ${n} buttons short` : n === 1 ? ', one button short' : ''), mended: g => `${g.en}, mended`,
-    stats: (t, n, k, time) => `Tin ${t} · ${n} buttons sorted · ${k} keepsakes found · time ${time}`,
+    stats: (t, n, k, time) => `Tin ${t} · ${n} buttons sorted · ${k} keepsakes found` + (time ? ` · time ${time}` : ''),
     endLine: 'The rain keeps on. There are always more tins.', keepSorting: 'Keep sorting', again: 'Start again',
     keep: k => storyOf(k)[1],
     rulesTitle: 'How to play',
@@ -2094,6 +2134,8 @@ const LANGS = {
       'Grandma\'s note on the table asks for a few buttons of a kind, for example "red · 4 holes — 0/3". When such a button comes up, drag it onto the note instead of a jar. You can ignore the note; nothing is lost.',
       'About one button in forty is a rare one, with a picture on it. It is sorted like any other and is kept in the album. Now and then two buttons come out stuck together (' + TAP.toLowerCase() + ' to pull them apart; the second waits its turn), one rolls off the mat, or the cat bats it away (' + TAP.toLowerCase() + ' it to bring it back).',
       'In the labelled modes, buttons put in the right jar one after another make a run: each click rings a little higher, and every tenth gets a flourish. A wrong jar ends the run.',
+      'The table is there to be touched. Draw your finger through the tin to stir the buttons, ' + TAP.toLowerCase() + ' a jar to rattle it, ' + TAP.toLowerCase() + ' a clean button on the mat to spin it. A button can be taken back out of a jar; in the labelled modes it only goes back into its own, and nothing is counted. Sometimes the cat sleeps on the lid. It likes to be stroked.',
+      '"Grandma\'s cloth" in the menu is a plain piece of cloth. Drag buttons onto it from the jars and lay them any way you like; ' + TAP.toLowerCase() + ' one to sew it on, ' + TAP.toLowerCase() + ' again to snip the thread. They really leave the jars, and can go back. There is room for six cloths of 150 buttons; a new game leaves them alone. "Picture" saves the cloth as an image.',
       'The tin of the day in the menu is the same for everyone on that date: sorted by colour, two buttons to find. When it is empty you see your time and mistakes and can copy them for a friend. Your ordinary game is kept as it was.',
       'The daily trial in the menu is two minutes with a condition of its own, a different one every day: the jars change places, the labels vanish, the third mistake ends the attempt. You have three attempts, everyone gets the same buttons in them, and the best one counts. The next button rolls out by itself; time starts with the first.',
       'The leaderboards show today’s trial, the week’s trials added up, the tin of the day and buttons sorted of all time. Only the name you typed and the result go there.',
@@ -2101,7 +2143,7 @@ const LANGS = {
       'The album in the menu holds every keepsake and rare button you have found, in all games. ' + TAP + ' one to read about it. It is not cleared by a new game.',
       'Difficulty in the menu sets how many buttons the garment is missing: one, two or three. All of them must be found and put in place before you can sew, and the extra ones are hidden earlier in the tin. A change made in the middle of a tin applies from the next one.',
       'When the tin is empty, a new one arrives with a new garment to mend. Each tin is sorted in a place of its own, with its own table, jars and buttons; there are fifty places. The game never ends: no score, no countdown, no way to lose. The little clock on the table only shows how long you have been playing; it stops while the menu is open.',
-      'Everything is saved by itself after every button. The three sliders in the menu set the volume of the sounds, of the background and of the clock. The "Background" button picks what plays behind the game: rain, a campfire, a train, or nothing. The "Clock" button next to it turns the ticking on and off.'
+      'Everything is saved by itself after every button. The three sliders in the menu set the volume of the sounds, of the background and of the clock. The "Background" button picks what plays behind the game: rain, a campfire, a train, a music box, or nothing; the light on the table goes with it. The "Clock" button next to it turns the ticking on and off. "Quiet table" puts away the time, the runs, the trial and the leaderboards.'
     ]
   },
   ru: {
@@ -2144,7 +2186,12 @@ const LANGS = {
     accIn: 'Войти через Google, чтобы сохранять прогресс', accOut: n => '☁ ' + n + ' · выйти', accWait: 'Аккаунт…',
     accOk: 'Прогресс сохраняется в аккаунте.', accBusy: 'Сохраняю…', accErr: 'Не удалось связаться с аккаунтом. На этом устройстве всё по-прежнему сохраняется.',
     accFail: 'Войти не получилось.', accGot: 'Прогресс загружен из аккаунта.',
-    bg: 'Фон', bgs: { rain: 'дождь', fire: 'костёр', train: 'поезд', none: 'без фона' },
+    bg: 'Фон', bgs: { rain: 'дождь', fire: 'костёр', train: 'поезд', music: 'шкатулка', none: 'без фона' },
+    quiet: 'Тихий стол', purr: ['Мурчит.', 'Не просыпается. Мурчит.'],
+    cloth: 'Бабушкин лоскут', clNo: (n, of, k) => 'лоскут ' + n + ' из ' + of + ' · пуговиц: ' + k, clBack: 'К жестянке', clPic: 'Картинка', clUndo: 'Распороть', clSure: 'Распороть весь?',
+    clPrev: 'Предыдущий лоскут', clNext: 'Следующий лоскут', clNew: 'Новый лоскут', clHold: 'Подержите палец на картинке, чтобы сохранить её.',
+    clHint: 'Перетаскивайте сюда пуговицы из банок и раскладывайте как хочется. Нажмите на пуговицу, чтобы пришить.', clNone: 'Банки пока пустые. Разберите несколько пуговиц, а потом разложите их здесь.',
+    clHow: 'Нажмите на пуговицу, чтобы пришить её; ещё раз — чтобы срезать нитку.', clSewn: 'Она пришита. Нажмите на неё, чтобы срезать нитку.', clFull: 'На этом лоскуте больше нет места.',
     tapTin: 'Нажмите на жестянку', left: (t, n) => `жестянка ${t} · осталось ${n}`, empty: 'жестянка пуста',
     hint: 'Сотрите пыль или оставьте как есть. Потом перетащите пуговицу в любую банку.',
     theOne: ['Вот она.', 'Нашлась.', 'Она самая. Наконец-то.', 'Да. Эта.'],
@@ -2185,7 +2232,7 @@ const LANGS = {
     hintMode: 'Сотрите пыль, если хочется. Потом перетащите пуговицу в банку с подходящей подписью.',
     whole: g => g.ru[0],
     short: (g, n) => g.ru[1] + (n > 1 ? `, не хватает ${n} пуговиц` : n === 1 ? ', не хватает пуговицы' : ''), mended: g => g.ru[1] + ', починено',
-    stats: (t, n, k, time) => `Жестянка ${t} · разобрано пуговиц: ${n} · найдено памятных вещиц: ${k} · время: ${time}`,
+    stats: (t, n, k, time) => `Жестянка ${t} · разобрано пуговиц: ${n} · найдено памятных вещиц: ${k}` + (time ? ` · время: ${time}` : ''),
     endLine: 'Дождь всё идёт. Жестянки не кончаются.', keepSorting: 'Разбирать дальше', again: 'Начать заново',
     keep: k => storyOf(k)[2],
     rulesTitle: 'Как играть',
@@ -2200,6 +2247,8 @@ const LANGS = {
       'На столе лежит бабушкина записка: в ней просят несколько пуговиц одного вида, например «красные · 4 дырочки — 0/3». Когда попадётся такая, перетащите её на записку, а не в банку. Записку можно не выполнять, ничего не потеряется.',
       'Примерно одна пуговица из сорока редкая, с рисунком. Она сортируется как обычная и остаётся в альбоме. Иногда две пуговицы выпадают слипшимися (нажмите, чтобы разнять; вторая подождёт своей очереди), иногда пуговица скатывается с салфетки или её сбивает лапой кот (нажмите на неё, чтобы вернуть).',
       'В режимах с подписями пуговицы, положенные подряд в свои банки, складываются в серию: каждый щелчок звучит чуть выше, а каждый десятый отмечается перезвоном. Чужая банка обрывает серию.',
+      'Стол можно трогать просто так. Проведите пальцем по жестянке, чтобы перемешать пуговицы, нажмите на банку, чтобы погреметь ею, нажмите на чистую пуговицу на салфетке, чтобы она закрутилась. Пуговицу можно достать обратно из банки; в режимах с подписями она вернётся только в свою, и ничего не засчитывается. Иногда на крышке спит кот. Он любит, когда его гладят.',
+      '«Бабушкин лоскут» в меню — просто кусок ткани. Перетаскивайте на него пуговицы из банок и раскладывайте как хочется; нажмите на пуговицу, чтобы пришить, ещё раз — чтобы срезать нитку. Из банок они уходят по-настоящему и могут вернуться. Лоскутов помещается шесть, по 150 пуговиц; новая игра их не трогает. «Картинка» сохраняет лоскут как изображение.',
       '«Жестянка дня» в меню в один и тот же день у всех одинаковая: по цвету, найти две пуговицы. Когда она опустеет, вы увидите своё время и число ошибок и сможете скопировать их для друга. Обычная игра при этом остаётся как была.',
       '«Испытание дня» в меню — две минуты со своим условием, каждый день другим: банки меняются местами, подписи пропадают, третья ошибка заканчивает попытку. Попыток три, пуговицы в них у всех одинаковые, в зачёт идёт лучшая. Следующая пуговица выкатывается сама, а время пошло с первой.',
       '«Таблицы лидеров» показывают испытание дня, сумму очков за неделю, жестянку дня и сколько пуговиц разобрано за всё время. Туда попадают только имя, которое вы написали, и результат.',
@@ -2207,14 +2256,14 @@ const LANGS = {
       'В альбоме в меню лежат все найденные памятные вещицы и редкие пуговицы, из всех игр. Нажмите на любую, чтобы прочитать о ней. Новая игра альбом не очищает.',
       'Сложность в меню задаёт, скольких пуговиц не хватает на одежде: одной, двух или трёх. Найти и приложить нужно все, только потом можно пришивать; лишние спрятаны в жестянке раньше. Если сменить сложность посреди жестянки, она начнёт действовать со следующей.',
       'Когда жестянка опустеет, появится новая, а с ней новая вещь для починки. У каждой жестянки своё место: свой стол, свои банки и свои пуговицы. Всего мест пятьдесят. Игра не кончается: нет ни очков, ни обратного отсчёта, ни проигрыша. Часики на столе просто показывают, сколько вы уже играете; пока открыто меню, они стоят.',
-      'Всё сохраняется само после каждой пуговицы. Три ползунка в меню задают громкость звуков, фона и часов. Кнопка «Фон» выбирает, что слышно за игрой: дождь, костёр, поезд или ничего. Кнопка «Часы» рядом включает и выключает тиканье.'
+      'Всё сохраняется само после каждой пуговицы. Три ползунка в меню задают громкость звуков, фона и часов. Кнопка «Фон» выбирает, что слышно за игрой: дождь, костёр, поезд, музыкальная шкатулка или ничего; свет на столе меняется вместе с ней. Кнопка «Часы» рядом включает и выключает тиканье. «Тихий стол» убирает время, серии, испытание и таблицы лидеров.'
     ]
   }
 };
 let L = LANGS[settings.lang] || LANGS.ru;
 if (!MISSING[settings.diff]) settings.diff = 1;
 settings.dv = 1;
-const BG_FILE = { rain: 'Rain.mp3', fire: 'Campfire.mp3', train: 'Train.mp3' }, BGS = ['rain', 'fire', 'train', 'none'];
+const BG_FILE = { rain: 'Rain.mp3', fire: 'Campfire.mp3', train: 'Train.mp3' }, BGS = ['rain', 'fire', 'train', 'music', 'none'];
 if (!BGS.includes(settings.bg)) settings.bg = 'rain';
 let AC = null, master = null, rainGain = null, noiseBuf = null;
 
@@ -2224,6 +2273,64 @@ let AC = null, master = null, rainGain = null, noiseBuf = null;
 // On a web server each file runs through its own gain node, because iPhones ignore
 // audio.volume; opened straight from disk, browsers silence that route, so volume is used.
 let amb = null, synthRain = false;
+// The music box is not a recording: it makes up a small waltz, plays it, winds down, and after a pause makes up another.
+const mus = { gain: null, list: [], at: 0 };
+const MUS_KEYS = [0, -3, 2, 5, -5], MUS_CHORDS = [[0, 9, 5, 7, 0, 5, 7, 0], [0, 5, 0, 7, 9, 5, 7, 0], [0, 7, 9, 5, 0, 9, 7, 0]], MUS_STEP = 0.34;
+function musicVerse(start, key) {
+  const out = [], rnd = n => Math.floor(Math.random() * n), chords = MUS_CHORDS[rnd(MUS_CHORDS.length)];
+  const beats = [[0, 2, 4], [0, 3, 4], [0, 4], [0, 1, 2, 4]], rhythm = [rnd(4), rnd(4)];
+  let t = start, last = 12;
+  for (let bar = 0; bar < 8; bar++) {
+    const root = chords[bar], third = root === 9 ? 3 : 4, tones = [];
+    for (let o = -12; o <= 24; o += 12) for (const s of [root, root + third, root + 7]) if (s + o >= 5 && s + o <= 24) tones.push(s + o);
+    const step = MUS_STEP * (bar < 6 ? 1 : 1 + (bar - 5) * 0.16);   // the spring runs down
+    [root - 12, root - 12 + 7, root + third].forEach((n, i) => out.push({ t: t + i * 2 * step, n: n + key, v: i ? 0.10 : 0.16 }));
+    const hits = bar === 7 ? [0] : beats[rhythm[bar % 4 < 2 ? 0 : 1]];
+    for (const h of hits) {
+      const near = tones.filter(n => Math.abs(n - last) <= 5 && (n !== last || h === 0)), pool = near.length ? near : tones;
+      last = bar === 7 ? 12 : pool[rnd(pool.length)];
+      out.push({ t: t + h * step + Math.random() * 0.012, n: last + key, v: h ? 0.24 : 0.3 });
+    }
+    t += 6 * step;
+  }
+  out.sort((a, b) => a.t - b.t);
+  return { out, end: t };
+}
+function musicStep() {   // called every frame; notes are handed to the sound card a little ahead
+  if (settings.bg !== 'music' || settings.amb <= 0 || !AC || AC.state !== 'running' || document.hidden) return;
+  const now = AC.currentTime;
+  if (!mus.gain) { mus.gain = AC.createGain(); mus.gain.connect(AC.destination); applyAmbience(); }
+  if (mus.list.length && mus.list[0].t < now - 1) { mus.list = []; mus.at = 0; }   // the page was away
+  if (!mus.list.length && now > mus.at - 1) {
+    const v = musicVerse(Math.max(now + 0.4, mus.at), MUS_KEYS[(((S && S.tin) || 1) - 1) % 5]);
+    mus.list = v.out; mus.at = v.end + 3 + Math.random() * 4;
+  }
+  while (mus.list.length && mus.list[0].t < now + 0.35) {
+    const q = mus.list.shift(), f = 523.25 * Math.pow(2, q.n / 12), t = Math.max(now, q.t);
+    for (const [k, v, d] of [[1, q.v, 1.9], [4.02, q.v * 0.16, 0.35], [2, q.v * 0.12, 0.9]]) {
+      const o = AC.createOscillator(), g = AC.createGain();
+      o.frequency.value = f * k;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+      o.connect(g); g.connect(mus.gain);
+      o.start(t); o.stop(t + d + 0.05);
+    }
+  }
+}
+let purrGain = null;
+function purrSound() {
+  if (!AC || settings.sfx <= 0) return;
+  if (!purrGain) {
+    const s = AC.createBufferSource(), f = AC.createBiquadFilter(), am = AC.createGain(), lfo = AC.createOscillator(), depth = AC.createGain();
+    s.buffer = noiseBuf; s.loop = true; f.type = 'lowpass'; f.frequency.value = 420; f.Q.value = 2;
+    am.gain.value = 0.5; lfo.type = 'triangle'; lfo.frequency.value = 24; depth.gain.value = 0.5;
+    purrGain = AC.createGain(); purrGain.gain.value = 0;
+    s.connect(f); f.connect(am); lfo.connect(depth); depth.connect(am.gain); am.connect(purrGain); purrGain.connect(master);
+    s.start(); lfo.start();
+  }
+  const t = AC.currentTime, v = purrGain.gain;
+  v.cancelScheduledValues(t); v.setTargetAtTime(0.42, t, 0.15); v.setTargetAtTime(0, t + 1.1, 0.35);
+}
+
 function ambInit() {
   if (amb) return;
   amb = {};
@@ -2273,6 +2380,7 @@ function applyAmbience() {
     if (amb.kettle && !amb.kettle.muted && (hidden || settings.sfx <= 0)) amb.kettle.pause();
   }
   if (rainGain) rainGain.gain.value = on && synthRain && settings.bg === 'rain' ? 0.08 * settings.amb * T.rain : 0;
+  if (mus.gain) mus.gain.gain.value = on && settings.bg === 'music' ? 1.3 * settings.amb : 0;
   if (master) master.gain.value = 1.25 * settings.sfx;
 }
 function kettleSound() {
@@ -2390,10 +2498,10 @@ const paw = { p: 0, fx: 0, fy: 0, tx: 0, ty: 0 };
 const li = () => settings.lang === 'ru' ? 0 : 1;
 
 // The album is kept apart from the game: everything ever found, in every game.
-let A = { keeps: [], rare: {}, notes: 0, best: 0, daily: {}, trial: {}, total: 0 };
+let A = { keeps: [], rare: {}, notes: 0, best: 0, daily: {}, trial: {}, total: 0, cloths: [] };
 try {
   const a = JSON.parse(localStorage.getItem(ALB_KEY));
-  if (a && Array.isArray(a.keeps)) { A = Object.assign(A, a); A.rare = A.rare || {}; A.daily = A.daily || {}; A.trial = A.trial || {}; }
+  if (a && Array.isArray(a.keeps)) { A = Object.assign(A, a); A.rare = A.rare || {}; A.daily = A.daily || {}; A.trial = A.trial || {}; A.cloths = Array.isArray(A.cloths) ? A.cloths : []; }
   A.total = Math.max(A.total || 0, +localStorage.getItem(TOT_KEY) || 0);
 } catch (e) {}
 // buttons sorted ever, in every kind of game; kept in a small record of its own, since the album is big to write
@@ -2564,7 +2672,7 @@ const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
 const progressOf = s => { const o = parse(s); return o ? (o.tin || 1) * 1000 + (o.next || 0) : 0; };
 function mergeAlbum(a, b) {
   if (!b || !Array.isArray(b.keeps)) return a;
-  const out = { keeps: [], rare: {}, notes: Math.max(a.notes || 0, b.notes || 0), best: Math.max(a.best || 0, b.best || 0), daily: {}, trial: {}, total: Math.max(a.total || 0, b.total || 0) };
+  const out = { keeps: [], rare: {}, notes: Math.max(a.notes || 0, b.notes || 0), best: Math.max(a.best || 0, b.best || 0), daily: {}, trial: {}, total: Math.max(a.total || 0, b.total || 0), cloths: mergeCloths(a.cloths, b.cloths) };
   const seen = {};
   for (const k of a.keeps.concat(b.keeps)) {
     if (!k || !k.id) continue;
@@ -2630,7 +2738,7 @@ async function accPull() {
     lset(SYNC_KEY, JSON.stringify({ uid: acc.user.uid }));
     const merged = mergeAlbum(A, parse(val('album')));
     const albumNew = JSON.stringify(merged) !== JSON.stringify(A);
-    A = merged;
+    A = merged; clothSync();
     const mine = lget(SAVE_KEY) || '', theirs = val('main');
     const takeCloud = !!theirs && theirs !== mine &&
       (first ? progressOf(theirs) > progressOf(mine) || (progressOf(theirs) === progressOf(mine) && cloudT > localT) : cloudT > localT);
@@ -2722,6 +2830,7 @@ function loadSave() {
 // puts every sorted button into the jar the current mode wants it in
 function regroupJars() {
   const all = [].concat(...S.jars), M = MODES[S.mode];
+  shake = null;
   jarN = M.n;
   layoutJars();
   S.jars = Array.from({ length: jarN }, () => []);
@@ -2784,7 +2893,7 @@ function setup() {
   tweens.length = 0; ripples.length = 0; xfade.a = 0;
   cur = null; fx.fade = 0; caption.t = 0; rolling = false;
   stitches = []; lastHole = -1; sewLocked = false;
-  wait = null; paw.p = 0;
+  wait = null; paw.p = 0; hand = null; gest = null; shake = null;
   applyAmbience();
   phase = (S.placed && !S.sewn) ? 'sew' : 'play';
   if (S.cur && S.next > 0 && phase === 'play') {
@@ -2794,6 +2903,7 @@ function setup() {
             stuck: e === 1 ? base.x : null, extra: e === 3 };
     if (e === 2) wait = { item: base.x, x: WAIT.x, y: WAIT.y, R: waitR(base.x), rot: 2.2, dust: 0.6 };
   }
+  clothBar();
 }
 const keptCount = () => S.trial ? 0 : KEEP_POS.filter(p => p < S.next && !(cur && cur.idx === p)).length;
 const remaining = () => TOTAL - S.next;
@@ -2874,6 +2984,7 @@ function rollAway(c, line) {
   say(line, 5);
 }
 function pawSwipe(c) {
+  cat.away = clock + 30;   // it cannot be asleep and up to this at once
   const side = Math.random() < 0.5 ? -1 : 1;
   c.state = 'anim';
   if (portrait) { paw.fx = side > 0 ? W + 130 : -130; paw.fy = c.y + 150; }
@@ -2895,6 +3006,7 @@ function keepIt() {
 }
 
 function startDrag(p) {
+  tapAt = clock; tapP = p;
   const k = dragR(cur.item) / cur.R;
   cur.state = 'drag';
   grab = { x: (p.x - cur.x) * k, y: (p.y - cur.y) * k };
@@ -2919,8 +3031,10 @@ const overJar = p => JARS.findIndex(J => dist(p, J) < JR + 25);
 const overNote = p => S.notes && S.notes.length > 0 && p.x > NOTE.x - 12 && p.x < NOTE.x + NOTE.w + 12 &&
   p.y > NOTE.y - 12 && p.y < NOTE.y + NOTE.h + 12;
 
+let tapAt = 0, tapP = null;
 function drop() {
   const c = cur, it = c.item;
+  if (toys() && clock - tapAt < 0.28 && dist(ptr, tapP) < (touching ? 14 : 8)) { spin(c); return; }   // no more than a tap
   c.state = 'anim';
   killTweens(c);
 
@@ -2984,7 +3098,7 @@ function drop() {
         if (S.streak > A.best) { A.best = S.streak; saveAlbum(); }
         streakSound(S.streak);
         if (S.streak % 10 === 0) {
-          flourish(); say(L.streak(S.streak), 3);
+          flourish(); if (!settings.quiet) say(L.streak(S.streak), 3);
           after(0.14, () => { if (JARS[j]) ripple(JARS[j].x, JARS[j].y, JR + 16); });
         }
       }
@@ -3018,8 +3132,11 @@ function checkEmpty() {
 
 // ---------------------------------------------------------------- sewing
 function startSew() {
+  if (phase === 'cloth') return;   // it waits: closing the cloth comes back to the needle
+  dropHand();
   tween(fx, { fade: 1 }, 0.5, () => {
-    phase = 'sew'; stitches = []; lastHole = -1; sewLocked = false; caption.t = 0;
+    stitches = []; lastHole = -1; sewLocked = false; caption.t = 0;
+    if (phase !== 'cloth') phase = 'sew';
     tween(fx, { fade: 0 }, 0.6);
   });
 }
@@ -3046,12 +3163,487 @@ function sewClick(p) {
   if (stitches.length >= stitchTotal()) {
     sewLocked = true;
     after(1.4, () => tween(fx, { fade: 1 }, 0.8, () => {
-      S.sewn = true; phase = 'play'; save();
+      S.sewn = true; if (phase === 'sew') phase = 'play'; save();
       if (S.race) raceSend({ t: 'sewn' });
       tween(fx, { fade: 0 }, 0.8);
       showEnding();
     }));
   }
+}
+
+// ---------------------------------------------------------------- things to touch
+// None of this is asked for and none of it counts: the pile can be stirred, a jar shaken, a button spun or taken
+// back out, the cat stroked. Only in the ordinary game; the tin of the day, trials and rooms stay as they are.
+const toys = () => !S.daily && !S.race && !S.trial;
+let gest = null;   // a press that may turn into something: { k: 'tin' | 'jar' | 'cat' | 'lay', p0, last, on }
+let hand = null;   // a button lifted out of a jar or off the cloth. It stays where it came from until it is put down
+let shake = null;  // the jar that is rattling: { j, u, was }
+const jarSpot = b => { const d = Math.hypot(b.x, b.y), k = d > JR - 32 ? (JR - 32) / d : 1; return { x: b.x * k, y: b.y * k }; };   // scattered for a bigger jar: pull it in
+const inJar = p => JARS.findIndex(J => dist(p, J) < JR + 6);
+function jarPick(j, p) {   // the button under the pointer, or the nearest one close by
+  let best = null, bd = touching ? 16 : 5;
+  for (let i = S.jars[j].length - 1; i >= 0; i--) {
+    const b = S.jars[j][i], q = jarSpot(b), d = Math.hypot(p.x - JARS[j].x - q.x, p.y - JARS[j].y - q.y) - jarR(b);
+    if (d <= 0) return b;
+    if (d < bd) { bd = d; best = b; }
+  }
+  return best;
+}
+function dropHand() {   // let go of everything without moving anything
+  if (hand) killTweens(hand);
+  hand = null; gest = null; dirty = true;
+}
+function toyDown(p) {
+  if (rolling) return false;
+  if (phase === 'play' && catHere() && dist(p, LID) < LID.r) { gest = { k: 'cat', p0: p, last: p }; strokeCat(); return true; }
+  const j = inJar(p);
+  if (j >= 0) { gest = { k: 'jar', j, b: jarPick(j, p), p0: p, last: p }; return true; }
+  if (phase === 'play' && dist(p, TIN) < TIN.r) { gest = { k: 'tin', p0: p, last: p, at: 0 }; return true; }
+  return false;
+}
+function toyMove(p) {
+  if (hand) { hand.tx = p.x - hand.gx; hand.ty = p.y - hand.gy; return; }
+  const far = dist(p, gest.p0) > (touching ? 14 : 8);
+  if (gest.k === 'cat') { if (dist(p, gest.last) > 6 && dist(p, LID) < LID.r * 1.2) { strokeCat(); gest.last = p; } return; }
+  if (gest.k === 'tin') {
+    if (!gest.on && far) { gest.on = true; dirty = true; }
+    if (gest.on) stir(gest.last, p);
+    gest.last = p;
+    return;
+  }
+  if (!far || !gest.b) { if (far) gest.on = true; return; }
+  if (gest.b.on) { if (!gest.on) say(L.clSewn, 3); gest.on = true; return; }   // sewn on: it stays put
+  lift(gest, p);
+}
+function toyUp(cancelled) {
+  const g = gest;
+  gest = null;
+  if (hand) { if (cancelled) handHome(); else putHand(); return; }
+  if (!g) return;
+  if (g.k === 'tin') { if (g.on) dirty = true; else if (!cancelled && !cur) drawNext(); return; }
+  if (cancelled || g.on) return;
+  if (g.k === 'jar') rattle(g.j);
+  else if (g.k === 'lay' && g.b) stitchDown(g.b);
+}
+// a finger through the pile: buttons near it are carried along
+function stir(a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
+  if (!len) return;
+  let moved = 0;
+  for (let k = S.next; k < TOTAL; k++) {
+    const q = pile.pos[k], ex = TIN.x + q.x - b.x, ey = TIN.y + q.y - b.y, d = Math.hypot(ex, ey);
+    if (d > 66) continue;
+    const f = 1 - d / 66, out = Math.min(8, len * 0.25) * f / (d || 1);
+    q.x += dx * f * 0.85 + ex * out; q.y += dy * f * 0.85 + ey * out; q.rot += (ex * dy - ey * dx) * f * 0.0016;
+    const r = Math.hypot(q.x, q.y);
+    if (r > 156) { q.x *= 156 / r; q.y *= 156 / r; }
+    if (pile.items[k].t === 'btn') moved = k;
+  }
+  if (moved && clock - gest.at > 0.09 && len > 3) {
+    gest.at = clock;
+    if (AC && settings.sfx > 0) noise(1100 + Math.random() * 700, 0.8, Math.min(0.09, 0.02 + len * 0.002), 0.12);
+    if (Math.random() < 0.6) clickSound(matOf(pile.items[moved]), sizeOf(pile.items[moved]), 0.16);
+  }
+}
+// a shaken jar: everything in it hops and settles somewhere else
+function rattle(j) {
+  const jar = S.jars[j], me = {};
+  if (shake) killTweens(shake);
+  if (!jar.length) { if (AC && settings.sfx > 0) { tone(1180, 'sine', 0.05, 0.35); noise(1800, 2, 0.03, 0.04); } return; }
+  shake = Object.assign(me, { j, u: 0, was: new Map(jar.map(b => [b, { x: jarSpot(b).x, y: jarSpot(b).y, r: b.r || 0 }])) });
+  for (const b of jar) {
+    const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * (JR - 32);
+    b.x = Math.round(Math.cos(a) * d); b.y = Math.round(Math.sin(a) * d); b.r = +((b.r || 0) + (Math.random() - 0.5) * 2.4).toFixed(2);
+  }
+  tween(shake, { u: 1 }, 0.5, () => { if (shake === me) { shake = null; dirty = true; } });
+  dirty = true;
+  const n = Math.min(7, 1 + Math.ceil(jar.length / 3));
+  for (let i = 0; i < n; i++) { const b = jar[rnd(jar.length)]; after(i * 0.055 + Math.random() * 0.03, () => clickSound(b.m, SIZES[b.s] || 1, 0.42 - i * 0.04)); }
+}
+// a tapped button turns on the spot and settles
+function spin(c) {
+  killTweens(c);
+  c.state = 'idle';
+  tween(c, { x: CX, y: CY, R: bigR(c.item), tilt: 0 }, 0.25);
+  tween(c, { rot: c.rot + TAU * 2 + Math.random() * 1.6 }, 1.5);
+  [0, 0.13, 0.29, 0.5, 0.78].forEach((t, i) => after(t, () => { if (cur === c && c.state === 'idle') clickSound(matOf(c.item), sizeOf(c.item), 0.3 - i * 0.05); }));
+}
+
+// ---- a button in the hand
+const layR = b => (SIZES[b.s] || 1) * CL.r * cloth.k;   // how big it is on the cloth
+const handR = b => phase === 'cloth' ? layR(b) * 1.12 : 34 * (SIZES[b.s] || 1);
+function lift(g, p) {
+  const b = g.b, from = g.k === 'jar' ? { x: JARS[g.j].x + jarSpot(b).x, y: JARS[g.j].y + jarSpot(b).y, R: jarR(b) } : { x: cloth.x + b.x * cloth.k, y: cloth.y + b.y * cloth.k, R: layR(b) };
+  hand = { b, j: g.k === 'jar' ? g.j : -1, from, x: from.x, y: from.y, R: from.R, rot: b.r || 0, tilt: 0, held: true, gx: 0, gy: touching ? handR(b) + 45 : 0 };   // above the fingertip, as on the mat
+  hand.tx = p.x - hand.gx; hand.ty = p.y - hand.gy;
+  gest = null;
+  tween(hand, { R: handR(b) }, 0.15);
+  clickSound(b.m, SIZES[b.s] || 1, 0.3);
+  if (shake) { killTweens(shake); shake = null; }
+  dirty = true;
+}
+function fly(to, done) {
+  const h = hand;
+  h.held = false;
+  killTweens(h);
+  tween(h, to, 0.3, () => { if (hand !== h) return; hand = null; dirty = true; done(); });
+}
+function handHome() {
+  const h = hand;
+  fly({ x: h.from.x, y: h.from.y, R: h.from.R, tilt: 0 }, () => {});
+}
+const overCloth = p => phase === 'cloth' && p.x > cloth.x && p.x < cloth.x + cloth.s && p.y > cloth.y && p.y < cloth.y + cloth.s;
+function putHand() {
+  const h = hand, b = h.b, at = { x: h.tx, y: h.ty }, j = overJar(at), M = MODES[S.mode];
+  if (overCloth(at)) {
+    const list = cloth.items, fresh = h.j >= 0;
+    if (fresh && list.length >= CL.max) { say(L.clFull, 4); handHome(); return; }
+    const m = CL.r * (SIZES[b.s] || 1) + 14, put = v => Math.round(Math.max(m, Math.min(CL.size - m, v)));
+    const x = put((at.x - cloth.x) / cloth.k), y = put((at.y - cloth.y) / cloth.k);
+    fly({ x: cloth.x + x * cloth.k, y: cloth.y + y * cloth.k, R: layR(b), tilt: 0 }, () => {
+      const src = fresh ? S.jars[h.j] : list, i = src ? src.indexOf(b) : -1;
+      if (i < 0 || cloth.items !== list) return;   // it is no longer there: the game was changed meanwhile
+      src.splice(i, 1);
+      list.push({ t: 'btn', c: b.c, s: b.s, h: b.h, m: b.m, p: b.p, f: b.f, w: b.w, x, y, r: h.rot, on: 0 });   // the last one laid is on top
+      clickSound(b.m, SIZES[b.s] || 1, 0.6);
+      keepCloth();
+      if (fresh) save();
+    });
+    return;
+  }
+  if (j >= 0) {
+    if (M.key && jarFor(M, b) !== j) { say(L.wrongJar, 3); handHome(); return; }   // nothing is counted: it was sorted already
+    const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * (JR - 32), x = Math.round(Math.cos(a) * d), y = Math.round(Math.sin(a) * d);
+    const list = h.j >= 0 ? S.jars[h.j] : cloth.items;
+    fly({ x: JARS[j].x + x, y: JARS[j].y + y, R: jarR(b), tilt: 0 }, () => {
+      const i = list.indexOf(b);
+      if (i < 0 || !S.jars[j] || (h.j >= 0 ? S.jars[h.j] : cloth.items) !== list) return;
+      list.splice(i, 1);
+      jarAdd(j, b, x, y, h.rot);
+      ripple(JARS[j].x, JARS[j].y, JR);
+      clickSound(b.m, SIZES[b.s] || 1);
+      save();
+      if (h.j < 0) keepCloth();
+    });
+    return;
+  }
+  handHome();
+}
+function jarAdd(j, b, x, y, r) {
+  S.jars[j].push({ t: 'btn', c: b.c, s: b.s, h: b.h, m: b.m, p: b.p, f: b.f, x, y, r: +r.toFixed(2), d: b.d || 0, w: b.w });
+  if (S.jars[j].length > JAR_KEEP) S.jars[j].shift();
+}
+
+// ---- the cat, asleep on the lid now and then
+const cat = { a: 0, away: 0, purr: 0, said: false, spr: null, px: 0 };
+const catHere = () => cat.a > 0.5;
+const catWants = () => toys() && phase === 'play' && LID.r >= 95 && S.next > 0 && clock > cat.away && hashStr(S.seed + ':' + Math.floor(S.next / 20)) % 5 < 2;
+function strokeCat() {
+  if (clock - cat.purr > 0.5) purrSound();
+  cat.purr = clock;
+  if (!cat.said && !(cur && cur.item.t === 'keep')) { cat.said = true; say(L.purr, 3); }
+}
+function drawCat(g) {
+  const R = LID.r * 0.98, px = Math.ceil(R * scale * dpr * 1.1);
+  if (!cat.spr) cat.spr = document.createElement('canvas');
+  if (cat.px !== px) {
+    cat.px = px; cat.spr.width = cat.spr.height = px * 2;
+    const c = cat.spr.getContext('2d');
+    c.setTransform(px / 1.1, 0, 0, px / 1.1, px, px);
+    paintCat(c);
+  }
+  const p = Math.max(0, 1 - (clock - cat.purr) / 1.6), still = CALM ? 0 : 1;
+  const k = R * 1.1 * (1 + still * (0.012 * Math.sin(clock * 1.7) + 0.006 * p * Math.sin(clock * 60)));
+  g.globalAlpha = cat.a;
+  g.drawImage(cat.spr, LID.x - k, LID.y - k, k * 2, k * 2);
+  g.globalAlpha = 1;
+}
+// curled up, seen from above; the unit is the lid's radius
+function paintCat(g) {
+  const fur = '#d99a5b', dark = 'rgba(150,90,40,.55)', cream = '#f4e3cf';
+  const oval = (x, y, a, b, r, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, r || 0, 0, TAU); g.fill(); };
+  oval(0.04, 0.07, 0.88, 0.82, 0, 'rgba(0,0,0,.28)');
+  const gr = g.createRadialGradient(-0.15, -0.3, 0.1, 0, 0, 0.95);
+  gr.addColorStop(0, '#e8b07a'); gr.addColorStop(0.7, fur); gr.addColorStop(1, '#b87a40');
+  oval(0, 0, 0.88, 0.82, 0, gr);
+  g.lineCap = 'round';
+  g.strokeStyle = dark; g.lineWidth = 0.075;   // stripes across the back
+  for (let i = 0; i < 7; i++) {
+    const a = -2.75 + i * 0.44, w = i % 2 ? 0.5 : 0.42;
+    g.beginPath(); g.moveTo(Math.cos(a) * 0.8, Math.sin(a) * 0.74); g.quadraticCurveTo(Math.cos(a + 0.12) * 0.64, Math.sin(a + 0.12) * 0.6, Math.cos(a) * w, Math.sin(a) * w); g.stroke();
+  }
+  g.strokeStyle = 'rgba(90,50,20,.35)'; g.lineWidth = 0.03;   // the hollow it is curled round
+  g.beginPath(); g.arc(0.02, 0.12, 0.36, -2.6, 0.5); g.stroke();
+  g.strokeStyle = 'rgba(90,50,20,.3)'; g.lineWidth = 0.27; g.beginPath(); g.arc(0, 0.02, 0.69, 0.1, 1.75); g.stroke();   // tail
+  g.strokeStyle = '#cf8d4c'; g.lineWidth = 0.23; g.beginPath(); g.arc(0, 0.01, 0.69, 0.1, 1.75); g.stroke();
+  g.strokeStyle = dark; g.lineWidth = 0.06;
+  for (const a of [0.35, 0.68, 1.01, 1.34]) { g.beginPath(); g.moveTo(Math.cos(a) * 0.6, Math.sin(a) * 0.6); g.lineTo(Math.cos(a) * 0.78, Math.sin(a) * 0.78); g.stroke(); }
+  g.strokeStyle = cream; g.lineWidth = 0.2; g.beginPath(); g.arc(0, 0.01, 0.69, 1.68, 1.82); g.stroke();
+  g.save(); g.translate(-0.3, 0.27); g.rotate(-0.3);   // head on its paws
+  oval(0.03, 0.05, 0.4, 0.36, 0, 'rgba(90,50,20,.32)');
+  for (const s of [-1, 1]) {
+    g.fillStyle = fur; g.beginPath(); g.moveTo(s * 0.1, -0.27); g.lineTo(s * 0.33, -0.5); g.lineTo(s * 0.38, -0.1); g.closePath(); g.fill();
+    g.fillStyle = '#e59a9a'; g.beginPath(); g.moveTo(s * 0.18, -0.27); g.lineTo(s * 0.3, -0.4); g.lineTo(s * 0.33, -0.17); g.closePath(); g.fill();
+  }
+  oval(0, 0, 0.39, 0.34, 0, '#e2a669');
+  oval(0, 0.14, 0.2, 0.15, 0, cream);
+  g.strokeStyle = dark; g.lineWidth = 0.05;
+  for (const x of [-0.11, 0, 0.11]) { g.beginPath(); g.moveTo(x, -0.31); g.lineTo(x * 0.8, -0.18); g.stroke(); }
+  g.strokeStyle = '#4a2c14'; g.lineWidth = 0.035;   // eyes shut
+  for (const s of [-1, 1]) { g.beginPath(); g.arc(s * 0.17, -0.03, 0.075, 0.3, Math.PI - 0.3); g.stroke(); }
+  g.fillStyle = '#d97f83'; g.beginPath(); g.moveTo(-0.045, 0.07); g.lineTo(0.045, 0.07); g.lineTo(0, 0.12); g.closePath(); g.fill();
+  g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 0.013;
+  for (const s of [-1, 1]) for (const y of [0.1, 0.15, 0.2]) { g.beginPath(); g.moveTo(s * 0.14, y); g.lineTo(s * 0.46, y + (y - 0.15) * 1.6); g.stroke(); }
+  g.restore();
+  g.lineCap = 'butt';
+}
+
+// ---- the light in the room goes with what is heard: the fire flickers, the train's windows pass, rain runs down the pane
+const CALM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+const LIGHT = {};   // small pictures, painted once and stretched
+function lightImg(k) {
+  if (LIGHT[k]) return LIGHT[k];
+  const c = LIGHT[k] = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = c.height = 64;
+  const gr = k === 'pass' ? g.createLinearGradient(0, 0, 64, 0) : g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  const rgb = k === 'fire' ? '255,140,50' : k === 'pass' ? '255,236,190' : '215,232,255';
+  if (k === 'pass') [[0, 0], [0.3, 1], [0.7, 1], [1, 0]].forEach(([t, a]) => gr.addColorStop(t, `rgba(${rgb},${a})`));
+  else { gr.addColorStop(0, `rgba(${rgb},1)`); gr.addColorStop(0.5, `rgba(${rgb},.38)`); gr.addColorStop(1, `rgba(${rgb},0)`); }
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+  return c;
+}
+function roomLight(g) {
+  if (CALM || S.trial) return;
+  const t = clock;
+  if (settings.bg === 'fire') {
+    const f = 0.5 + 0.22 * Math.sin(t * 2.3) + 0.16 * Math.sin(t * 5.9 + 1) + 0.12 * Math.sin(t * 11.3 + 2), r = Math.hypot(W, H) * (0.5 + 0.03 * f);
+    g.globalAlpha = 0.07 + 0.11 * f;
+    g.drawImage(lightImg('fire'), W * 0.5 - r + 14 * Math.sin(t * 3.1), H * 0.94 - r, r * 2, r * 2);
+  } else if (settings.bg === 'train') {
+    const u = (t % 17) / 5;   // five seconds of lit windows, then the dark again
+    if (u < 1) {
+      g.save(); g.transform(1, 0, -0.35, 1, H * 0.35, 0);
+      const w = Math.max(W, H) * 0.14, x0 = -w * 9 + u * (W + H * 0.35 + w * 10);
+      for (let i = 0; i < 5; i++) { g.globalAlpha = 0.1 * Math.sin(Math.PI * u); g.drawImage(lightImg('pass'), x0 + i * w * 1.75, 0, w, H); }
+      g.restore();
+    }
+  } else if (settings.bg === 'rain') {
+    for (let i = 0; i < 16; i++) {   // drops running down a window somewhere above
+      const v = 0.05 + (i * 7 % 5) * 0.012, q = t * v + i * 0.618, u = q % 1, n = Math.floor(q);
+      const x = ((i * 0.6180 + n * 0.379) % 1) * W + 10 * Math.sin(u * 9 + i), h = 150 + (i * 13 % 7) * 22;
+      g.globalAlpha = 0.13 * Math.sin(Math.PI * u);
+      g.drawImage(lightImg('rain'), x - 9, u * (H + h) - h, 18, h);
+    }
+  }
+  g.globalAlpha = 1;
+}
+
+// ---------------------------------------------------------------- grandma's cloth
+// A plain piece of cloth to lay buttons on, any way at all. They really leave the jars for it and can go back.
+// Cloths belong to the album record, so a new game leaves them alone. Kept as { i: id, t: last change, c: colour, b: buttons };
+// b is a string, 13 characters to a button, because every save carries it. One that was unpicked leaves { i, t, x: 1 } behind.
+const CL = { size: 1000, r: 33, max: 150, n: 6, len: 13 };
+const CLOTHS = ['#e9dfc8', '#3f5470', '#8e5560', '#5d7358', '#c9a878', '#4a4550'];
+const cloth = { id: '', items: [], x: 0, y: 0, s: 0, k: 1, armed: false };   // the open one, and where it lies
+const cloths = () => A.cloths.filter(q => !q.x);
+const clothRec = () => A.cloths.find(q => q.i === cloth.id && !q.x);
+const z36 = (v, n) => Math.max(0, Math.min(36 ** n - 1, Math.round(v) || 0)).toString(36).padStart(n, '0');
+function packCloth(items) {
+  return items.map(b => z36(b.x, 2) + z36(b.y, 2) + z36(((b.r / TAU % 1 + 1) % 1 * 36) % 36, 1) + z36(b.p === undefined ? 4 : b.p, 2) +
+    z36(((b.c * 3 + b.s) * 2 + b.h) * 3 + b.m, 2) + z36(b.f, 1) + z36(b.w, 2) + (b.on ? 1 : 0)).join('');
+}
+function unpackCloth(s) {
+  const out = [];
+  for (let i = 0; i + CL.len <= String(s || '').length; i += CL.len) {
+    const n = (a, l) => parseInt(s.substr(i + a, l), 36) || 0, q = n(7, 2), b = { t: 'btn', x: n(0, 2), y: n(2, 2), r: n(4, 1) / 36 * TAU, p: n(5, 2), m: q % 3, h: Math.floor(q / 3) % 2, s: Math.floor(q / 6) % 3, c: Math.floor(q / 18) % 5, f: n(9, 1), on: n(12, 1) };
+    if (!PALETTES[b.p]) b.p = 4;
+    if (n(10, 2) && RARES[n(10, 2) - 1]) b.w = n(10, 2);
+    out.push(b);
+  }
+  return out;
+}
+// two devices: for each cloth the later change wins, and an unpicked one stays unpicked
+function mergeCloths(a, b) {
+  const by = {};
+  for (const q of [].concat(a || [], b || [])) if (q && q.i && (!by[q.i] || (q.t || 0) > (by[q.i].t || 0))) by[q.i] = q;
+  const all = Object.values(by).sort((p, q) => p.i < q.i ? -1 : 1), gone = all.filter(q => q.x).sort((p, q) => q.t - p.t).slice(0, 40);
+  return all.filter(q => !q.x || gone.includes(q));
+}
+function keepCloth() {
+  const q = clothRec();
+  if (!q) return;
+  q.b = packCloth(cloth.items); q.t = Math.max(Date.now(), (q.t || 0) + 1);
+  cloth.armed = false; dirty = true;
+  saveAlbum(); clothBar();
+}
+function newCloth() {
+  const q = { i: Date.now().toString(36) + rnd(1296).toString(36).padStart(2, '0'), t: Date.now(), c: A.cloths.length % CLOTHS.length, b: '' };
+  A.cloths.push(q); saveAlbum();
+  return q;
+}
+function showCloth(id) {
+  dropHand();
+  cloth.id = id; cloth.armed = false;
+  const q = clothRec();
+  cloth.items = q ? unpackCloth(q.b) : [];
+  clothBar(); dirty = true;
+}
+function clothSync() {   // the account brought something newer
+  if (phase !== 'cloth') return;
+  const q = clothRec();
+  if (!q) showCloth((cloths()[0] || newCloth()).i);
+  else if (q.b !== packCloth(cloth.items)) showCloth(cloth.id);
+}
+function openCloth() {
+  useGame(false); hasSave = true;
+  dropHand();
+  phase = 'cloth'; caption.t = 0;
+  const all = cloths();
+  showCloth((all.find(q => q.i === cloth.id) || all[all.length - 1] || newCloth()).i);
+  closeMenu(); layCloth();
+  if (cloth.items.length && !cloth.told) { cloth.told = true; say(L.clHow, 7); }
+}
+function closeCloth() {
+  if (phase !== 'cloth') return;
+  dropHand();
+  phase = S.placed && !S.sewn ? 'sew' : 'play';
+  caption.t = 0; dirty = true;
+  clothBar();
+  if (phase === 'play') checkEmpty();
+}
+// the cloth takes the place of everything but the jars, so that nothing has to be learnt twice
+function layCloth() {
+  const bar = $('clothBar');
+  if (phase !== 'cloth') return;
+  const x0 = EDGE, x1 = portrait ? W - EDGE : JAREA.x0 - 20;
+  bar.style.left = x0 * scale + 'px'; bar.style.width = (x1 - x0) * scale + 'px';
+  const bh = (bar.offsetHeight || 60) / scale, y1 = H - bh - 30;
+  let y0 = portrait ? JAREA.y1 + 20 : EDGE, s = Math.min(x1 - x0, y1 - y0);
+  if (!portrait && (x0 + x1 - s) / 2 < MB.r + 14) { y0 = MB.b + 14; s = Math.min(x1 - x0, y1 - y0); }
+  cloth.s = Math.max(200, Math.floor(s)); cloth.k = cloth.s / CL.size;
+  cloth.x = Math.round((x0 + x1 - cloth.s) / 2); cloth.y = Math.round((y0 + y1 - cloth.s) / 2);
+  dirty = true;
+}
+function clothBar() {
+  const on = phase === 'cloth', all = cloths(), at = all.findIndex(q => q.i === cloth.id), last = at === all.length - 1, h = $('clothBar').offsetHeight;
+  show($('clothBar'), on);
+  if (!on) return;
+  $('clInfo').textContent = L.clNo(at + 1, all.length, cloth.items.length);
+  $('bClPrev').disabled = at <= 0;
+  $('bClNext').textContent = last ? '+' : '›';
+  $('bClNext').disabled = last && (!cloth.items.length || all.length >= CL.n);
+  $('bClPrev').setAttribute('aria-label', L.clPrev); $('bClNext').setAttribute('aria-label', last ? L.clNew : L.clNext);
+  $('bClPic').textContent = L.clPic; $('bClPic').disabled = !cloth.items.length;
+  $('bClUndo').textContent = cloth.armed ? L.clSure : L.clUndo; $('bClUndo').disabled = !cloth.items.length && all.length < 2;
+  $('bClBack').textContent = L.clBack;
+  if ($('clothBar').offsetHeight !== h) layCloth();
+}
+function clothDown(p) {
+  if (inJar(p) >= 0) { toyDown(p); return; }
+  if (!overCloth(p)) return;
+  let b = null, bd = touching ? 14 : 2;
+  for (let i = cloth.items.length - 1; i >= 0; i--) {
+    const q = cloth.items[i], d = Math.hypot(p.x - cloth.x - q.x * cloth.k, p.y - cloth.y - q.y * cloth.k) - layR(q);
+    if (d <= 0) { b = q; break; }
+    if (d < bd) { bd = d; b = q; }
+  }
+  if (b) gest = { k: 'lay', b, p0: p, last: p };
+}
+function stitchDown(b) {   // a tap sews it on, another snips the thread
+  b.on = b.on ? 0 : 1;
+  stitchSound();
+  if (b.on) after(0.12, stitchSound);
+  ripple(cloth.x + b.x * cloth.k, cloth.y + b.y * cloth.k, layR(b));
+  keepCloth();
+}
+function unpick() {   // everything goes back to the jars
+  const M = MODES[S.mode];
+  for (const b of cloth.items) {
+    const j = M.key ? jarFor(M, b) : rnd(S.jars.length), a = Math.random() * TAU, d = Math.sqrt(Math.random()) * (JR - 32);
+    if (S.jars[j]) jarAdd(j, b, Math.round(Math.cos(a) * d), Math.round(Math.sin(a) * d), b.r);
+  }
+  save();
+  const q = clothRec(), i = cloths().indexOf(q);
+  if (q) { delete q.b; delete q.c; q.x = 1; q.t = Math.max(Date.now(), (q.t || 0) + 1); }
+  A.cloths = mergeCloths(A.cloths);
+  saveAlbum(); shuffleSound();
+  const all = cloths();
+  showCloth((all[Math.min(i, all.length - 1)] || newCloth()).i);
+}
+function paintCloth(g, x, y, s, colour, items, skip) {
+  const k = s / CL.size, light = colour === 0;
+  g.save();
+  g.translate(x, y); g.scale(k, k);
+  g.fillStyle = 'rgba(0,0,0,.3)'; rr(g, 6, 10, 1000, 1000, 12); g.fill();
+  g.save();
+  rr(g, 0, 0, 1000, 1000, 12); g.clip();
+  g.fillStyle = CLOTHS[colour] || CLOTHS[0]; g.fillRect(0, 0, 1000, 1000);
+  g.fillStyle = light ? 'rgba(120,95,50,.07)' : 'rgba(255,255,255,.05)';   // the weave
+  for (let i = 0; i < 1000; i += 10) { g.fillRect(i, 0, 4, 1000); g.fillRect(0, i, 1000, 4); }
+  g.restore();
+  g.strokeStyle = light ? 'rgba(200,50,110,.55)' : 'rgba(250,235,215,.55)'; g.lineWidth = 3.5; g.setLineDash([16, 11]);
+  rr(g, 20, 20, 960, 960, 6); g.stroke(); g.setLineDash([]);
+  for (const b of items) {
+    if (b === skip) continue;
+    const R = CL.r * (SIZES[b.s] || 1);
+    drawItem(g, b, b.x, b.y, R, b.r, 0, false);
+    if (!b.on) continue;
+    g.save(); g.translate(b.x, b.y); g.rotate(b.r);
+    const q = holePts(HOLES[b.h], R);
+    for (const [c, w] of [['rgba(60,40,20,.5)', 0.17], ['#efe6d0', 0.12]]) {
+      g.strokeStyle = c; g.lineWidth = R * w; g.lineCap = 'round'; g.beginPath();
+      for (let i = 0; i < q.length / 2; i++) { const e = q[i + q.length / 2]; g.moveTo(q[i][0], q[i][1]); g.lineTo(e[0], e[1]); }
+      g.stroke();
+    }
+    g.restore();
+  }
+  g.restore();
+}
+const clothColour = () => { const q = clothRec(); return (q && q.c) || 0; };
+function drawClothStatic(g) {
+  for (const k of Object.keys(TAGS)) delete TAGS[k];
+  drawTable(g);
+  drawJars(g);
+  drawModeBtn(g);
+  drawCoat(g);
+  paintCloth(g, cloth.x, cloth.y, cloth.s, clothColour(), cloth.items, hand && hand.b);
+}
+function drawClothDynamic(g) {
+  roomLight(g);
+  if (shake) drawJar(g, JARS[shake.j], shake.j);
+  drawRipples(g);
+  const cx = cloth.x + cloth.s / 2;
+  if (!cloth.items.length && !hand) tag(g, S.jars.some(j => j.length) ? L.clHint : L.clNone, cx, cloth.y + cloth.s * 0.42, 23, { maxW: cloth.s * 0.86, id: 'caption' });
+  drawHand(g);
+  if (caption.t > 0) {
+    g.globalAlpha = Math.max(0, Math.min(1, caption.t / 0.6));
+    tag(g, caption.text, cx, 0, 21, { maxW: cloth.s * 0.9, sub: caption.sub || '', top: cloth.y + cloth.s, bottom: cloth.y + cloth.s - 16, id: 'say' });
+    g.globalAlpha = 1;
+  }
+}
+function drawHand(g) {
+  if (!hand) return;
+  const j = hand.held ? overJar({ x: hand.tx, y: hand.ty }) : -1;
+  if (j >= 0) { g.strokeStyle = 'rgba(255,240,200,.8)'; g.lineWidth = 5; g.beginPath(); g.arc(JARS[j].x, JARS[j].y, JR + 9, 0, TAU); g.stroke(); }
+  drawItem(g, hand.b, hand.x, hand.y, hand.R, hand.rot + hand.tilt, hand.j >= 0 ? (hand.b.d || 0) * 0.7 : 0, false);
+}
+// the picture: shared from a phone, saved from a computer; inside Telegram, where neither works, shown to be held and saved
+function clothPicture() {
+  const c = document.createElement('canvas'), g = c.getContext('2d');
+  c.width = c.height = 1200;
+  g.fillStyle = '#f7dbe6'; g.fillRect(0, 0, 1200, 1200);
+  paintCloth(g, 50, 46, 1100, clothColour(), cloth.items, null);
+  const name = 'button-cloth.png', look = () => { $('picImg').src = c.toDataURL('image/png'); $('picImg').alt = L.cloth; $('picHow').textContent = L.clHold; $('bPicBack').textContent = L.back; show($('pic'), true); };
+  if (TG || !c.toBlob) { look(); return; }
+  c.toBlob(blob => {
+    if (!blob) { look(); return; }
+    let file = null;
+    try { file = new File([blob], name, { type: 'image/png' }); } catch (e) {}
+    if (TOUCH && file && navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file] }).catch(e => { if (!e || e.name !== 'AbortError') look(); }); return; }
+    const a = document.createElement('a'), url = URL.createObjectURL(blob);
+    a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  }, 'image/png');
 }
 
 // ---------------------------------------------------------------- overlays
@@ -3199,11 +3791,12 @@ function showDailyResult(d) {
   const r = A.daily[d];
   if (!r) return;
   endDaily = true; endRace = endTrial = false; elEnd.style.animationDuration = '';
-  endExtras(ONLINE, ONLINE && d === today());
-  if (ONLINE) loadTop(d, d === today());
+  const table = ONLINE && !settings.quiet;
+  endExtras(table, table && d === today());
+  if (table) loadTop(d, d === today());
   shareText = L.dailyShare(d, fmtTime(r.t), r.m, r.n, r.of);
   $('endTitle').textContent = L.dailyTitle;
-  $('endStats').textContent = L.dailyStats(fmtTime(r.t), r.m, r.n, r.of);
+  $('endStats').textContent = settings.quiet ? '' : L.dailyStats(fmtTime(r.t), r.m, r.n, r.of);
   $('endLine').textContent = L.dailyLine;
   $('bKeep').textContent = L.toMenu; $('bCopy').textContent = L.copy;
   show($('bAgain'), false); show($('bCopy'), true);
@@ -3213,11 +3806,12 @@ function showDailyResult(d) {
 function refreshMenu() {
   const progress = !S.daily && !S.race && !S.trial && hasSave && (S.next > 0 || S.sewn || S.tin > 1);
   const pct = v => v > 0 ? Math.round(v * 100) + '%' : L.off;
+  const took = settings.quiet ? '' : ' · ⏱ ' + fmtTime(S.time);
   document.title = L.title;
   if (document.documentElement) document.documentElement.lang = settings.lang;
   $('mTitle').textContent = L.title; $('mTag').textContent = L.tag;
-  $('mInfo').textContent = tl(theme().name) + (S.trial ? ' · ' + L.trLeft(S.attempt, TR_TRIES) + ' · ' + L.trPts(S.pts) : S.daily ? ' · ' + L.dailyLeft(remaining()) + ' · ⏱ ' + fmtTime(S.time)
-    : progress ? ' · ' + L.left(S.tin, remaining()) + ' · ⏱ ' + fmtTime(S.time) : '');
+  $('mInfo').textContent = tl(theme().name) + (S.trial ? ' · ' + L.trLeft(S.attempt, TR_TRIES) + ' · ' + L.trPts(S.pts) : S.daily ? ' · ' + L.dailyLeft(remaining()) + took
+    : progress ? ' · ' + L.left(S.tin, remaining()) + took : '');
   bPlay.textContent = S.race ? L.raceBack : S.daily || S.trial ? L.backMain : progress ? L.cont : L.play;
   $('bRace').textContent = L.race; show($('bRace'), ONLINE);
   if (!$('race').classList.contains('hidden')) renderRace();
@@ -3225,7 +3819,11 @@ function refreshMenu() {
   $('bDaily').textContent = L.daily + (rec ? ' ✓' : dsv && dsv.next > 0 ? ' ▸' : '');
   const tr = trialRec(today());
   $('bTrial').textContent = L.trial + (trialOn() ? ' ▸' : tr.n ? (tr.n >= TR_TRIES ? ' ✓ ' : ' · ') + tr.p : ': ' + L.trKinds[trialOf(today()).kind][0]);
-  $('bBoard').textContent = L.boShort; show($('bBoard'), ONLINE);
+  $('bBoard').textContent = L.boShort; show($('bBoard'), ONLINE && !settings.quiet);
+  show($('bTrial'), !settings.quiet || trialOn());   // one already begun can still be gone back to
+  $('bCloth').textContent = L.cloth; show($('bCloth'), !S.race && !trialOn());
+  $('bQuiet').textContent = L.quiet + ': ' + (settings.quiet ? L.on : L.off);
+  clothBar();
   if (!$('trial').classList.contains('hidden')) renderTrial();
   if (!$('board').classList.contains('hidden')) renderBoard();
   $('bAlbum').textContent = L.album + ' · ' + (A.keeps.length + Object.keys(A.rare).length);
@@ -3261,7 +3859,7 @@ function startNew() {
 }
 
 bPlay.addEventListener('click', () => {
-  audioInit(); useGame(false); hasSave = true; closeMenu();
+  audioInit(); closeCloth(); useGame(false); hasSave = true; closeMenu();
   if (S.next === 0 && !cur && phase === 'play') say(tl(theme().name), 5);   // where we are
 });
 $('bDaily').addEventListener('click', () => {
@@ -3309,6 +3907,14 @@ vTk.addEventListener('input', () => { audioInit(); settings.tkv = (+vTk.value ||
 $('bRules').addEventListener('click', () => show(elRules, true));
 $('bBack').addEventListener('click', () => show(elRules, false));
 $('bAcc').addEventListener('click', accClick);
+$('bQuiet').addEventListener('click', () => { settings.quiet = !settings.quiet; audioInit(); saveSettings(); });
+$('bCloth').addEventListener('click', () => { audioInit(); openCloth(); });
+$('bClBack').addEventListener('click', closeCloth);
+$('bClPrev').addEventListener('click', () => { const all = cloths(), i = all.findIndex(q => q.i === cloth.id); if (i > 0) showCloth(all[i - 1].i); });
+$('bClNext').addEventListener('click', () => { const all = cloths(), i = all.findIndex(q => q.i === cloth.id); if (i < all.length - 1) showCloth(all[i + 1].i); else if (cloth.items.length && all.length < CL.n) showCloth(newCloth().i); });
+$('bClPic').addEventListener('click', () => { dropHand(); clothPicture(); });
+$('bClUndo').addEventListener('click', () => { dropHand(); if (!cloth.armed && cloth.items.length) { cloth.armed = true; clothBar(); return; } unpick(); });
+$('bPicBack').addEventListener('click', () => show($('pic'), false));
 $('bTick').addEventListener('click', () => { settings.tick = !(settings.tick && settings.tkv > 0); if (settings.tick && settings.tkv <= 0) settings.tkv = 0.15; audioInit(); saveSettings(); });
 $('bBg').addEventListener('click', () => {
   settings.bg = BGS[(BGS.indexOf(settings.bg) + 1) % BGS.length];
@@ -3347,6 +3953,7 @@ $('bLang').addEventListener('click', () => {
 elMenuBtn.addEventListener('click', openMenu);
 window.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !elEnd.classList.contains('hidden')) return;
+  if (!$('pic').classList.contains('hidden')) { show($('pic'), false); return; }
   if (!elRules.classList.contains('hidden')) { show(elRules, false); return; }
   for (const id of ['board', 'trial']) if (!$(id).classList.contains('hidden')) { show($(id), false); return; }
   if (!$('race').classList.contains('hidden')) { show($('race'), false); return; }
@@ -3542,7 +4149,7 @@ function showEnding() {
   if (S.race) { kettleSound(); checkEmpty(); return; }   // no pause in a race: the tin still has to be emptied
   endDaily = endRace = endTrial = false; elEnd.style.animationDuration = ''; endExtras(false, false);
   $('endTitle').textContent = L.whole(garment());
-  $('endStats').textContent = L.stats(S.tin, S.sorted, S.keptTotal, fmtTime(S.time));
+  $('endStats').textContent = L.stats(S.tin, S.sorted, S.keptTotal, settings.quiet ? '' : fmtTime(S.time));
   $('endLine').textContent = L.endLine; $('bKeep').textContent = L.keepSorting;
   show($('bAgain'), !S.daily); show($('bCopy'), false);
   show(elEnd, true);
@@ -3587,11 +4194,13 @@ function resize() {
     }
     if (wait) { killTweens(wait); wait.x = WAIT.x; wait.y = WAIT.y; wait.R = waitR(wait.item); }
     killTweens(paw); paw.p = 0;
+    dropHand();
   }
   if (cw * ch * dpr * dpr > PIXEL_BUDGET) dpr = Math.max(1, Math.sqrt(PIXEL_BUDGET / (cw * ch)));
   cv.width = layer.width = prev.width = Math.round(cw * dpr); cv.height = layer.height = prev.height = Math.round(ch * dpr);
   xfade.a = 0;
   dirty = true;
+  layCloth();
 }
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 250));
@@ -3611,12 +4220,14 @@ cv.addEventListener('pointerdown', e => {
   const p = toLogical(e);
   ptr.x = p.x; ptr.y = p.y;
   if (fx.fade > 0.5) return;
+  if (hand) return;   // still on its way to where it was put
   if (phase === 'sew') { sewClick(p); return; }
-  if ((!cur || cur.state === 'idle') &&
+  if ((phase === 'cloth' || !cur || cur.state === 'idle') &&
       Math.abs(p.x - MODEBTN.cx) < MODEBTN.w / 2 + 8 && Math.abs(p.y - MODEBTN.y) < MODEBTN.h / 2 + 8) {
     cycleMode();
     return;
   }
+  if (phase === 'cloth') { clothDown(p); return; }
   if (!cur || (cur.state === 'idle' && cur.item.t !== 'keep')) {
     const kn = shelfHit(p);
     if (kn >= 0) { showKept(kn); return; }
@@ -3628,10 +4239,11 @@ cv.addEventListener('pointerdown', e => {
     }
     if (cur.state !== 'idle') return;
     if (cur.item.t === 'keep') { keepIt(); return; }
-    if (cur.stuck) { if (dist(p, cur) <= cur.R * 1.5) splitPair(); return; }
+    if (cur.stuck && dist(p, cur) <= cur.R * 1.5) { splitPair(); return; }
     // a fingertip hides the button: on touch a swipe may start well outside it and just pass over,
     // every tap wipes a little, and holding still picks the button up dusty
     const d = dist(p, cur);
+    if (cur.stuck) { if (toys()) toyDown(p); return; }
     if (cur.dust > 0.02 && d <= cur.R * (touching ? 3 : 1)) {
       cur.state = 'rub'; rubLast = rubStart = p;
       if (touching && d <= cur.R * 1.5) {
@@ -3641,14 +4253,17 @@ cv.addEventListener('pointerdown', e => {
         holdTimer = setTimeout(() => { if (cur === c && c.state === 'rub' && activePtr !== null && rubLast) startDrag(rubLast); }, 450);
       }
     } else if (d <= cur.R * (touching ? 1.45 : 1)) startDrag(p);
-  } else if (dist(p, TIN) < TIN.r) drawNext();
+    else if (toys()) toyDown(p);
+  } else if (toys()) toyDown(p);   // here the tin gives a button on release: until then it may be a stir
+  else if (dist(p, TIN) < TIN.r) drawNext();
 });
 
 cv.addEventListener('pointermove', e => {
   if (activePtr !== null && e.pointerId !== activePtr) return;
   const p = toLogical(e);
   ptr.x = p.x; ptr.y = p.y;
-  if (!cur || activePtr === null) return;
+  if (activePtr !== null && (gest || hand)) { if (gest || hand.held) toyMove(p); return; }
+  if (!cur || activePtr === null || phase !== 'play') return;
   if (cur.state === 'rub') {
     if (touching) {   // a finger never turns a wipe into a drag; strokes count while they are near the button
       if (dist(p, rubStart || rubLast) > 30) clearTimeout(holdTimer);
@@ -3668,7 +4283,8 @@ cv.addEventListener('pointermove', e => {
 function release(e) {
   if (e.pointerId !== activePtr) return;
   activePtr = null;
-  if (!cur) return;
+  if (gest || hand) { if (gest || hand.held) toyUp(e.type === 'pointercancel'); return; }
+  if (!cur || phase !== 'play') return;
   clearTimeout(holdTimer);
   if (cur.state === 'rub') { cur.state = 'idle'; if (cur.dust <= 0.02) { cur.dust = 0; chime(); } rubLast = null; save(); }
   else if (cur.state === 'drag') drop();
@@ -3929,6 +4545,14 @@ function drawTin(g) {
   ig.addColorStop(0, '#c9c3b6'); ig.addColorStop(1, '#8f897d');
   g.fillStyle = ig; g.beginPath(); g.arc(TIN.x, TIN.y, 192, 0, TAU); g.fill();
 
+  if (!(gest && gest.k === 'tin' && gest.on)) drawPile(g);
+
+  if (!cur && S.next === 0) tag(g, L.tapTin, TIN.x, 0, 25, { disp: true, color: '#d81b72', top: LAB.top, fit: LAB.fit, id: 'label' });
+  if (S.next > 0 && !S.trial) tag(g, remaining() > 0 ? (S.race ? L.raceLeft(remaining()) : S.daily ? L.dailyLeft(remaining()) : L.left(S.tin, remaining())) : L.empty,
+                      TIN.x, 0, 21, { disp: true, prog: S.next / TOTAL, top: LAB.top, fit: LAB.fit, id: 'label' });
+}
+// on its own, because while it is being stirred it is painted every frame
+function drawPile(g) {
   // the pile: next to be drawn lies on top
   for (let k = TOTAL - 1; k >= S.next; k--) {
     const it = pile.items[k];
@@ -3938,14 +4562,10 @@ function drawTin(g) {
   }
   g.strokeStyle = 'rgba(0,0,0,.22)'; g.lineWidth = 14;
   g.beginPath(); g.arc(TIN.x, TIN.y, 185, 0, TAU); g.stroke();
-
-  if (!cur && S.next === 0) tag(g, L.tapTin, TIN.x, 0, 25, { disp: true, color: '#d81b72', top: LAB.top, fit: LAB.fit, id: 'label' });
-  if (S.next > 0 && !S.trial) tag(g, remaining() > 0 ? (S.race ? L.raceLeft(remaining()) : S.daily ? L.dailyLeft(remaining()) : L.left(S.tin, remaining())) : L.empty,
-                      TIN.x, 0, 21, { disp: true, prog: S.next / TOTAL, top: LAB.top, fit: LAB.fit, id: 'label' });
 }
 
-function drawJars(g) {
-  JARS.forEach((J, j) => {
+function drawJars(g) { JARS.forEach((J, j) => { if (!shake || shake.j !== j) drawJar(g, J, j); }); }   // a rattling jar is painted every frame instead
+function drawJar(g, J, j) {
     const K = theme().jar;   // bowls, glass, boxes or cups, by place
     g.fillStyle = 'rgba(0,0,0,.3)'; g.beginPath(); g.arc(J.x + 5, J.y + 7, JR + 6, 0, TAU); g.fill();
     if (K.handle) {   // teacup handle, tucked under the rim
@@ -3961,10 +4581,14 @@ function drawJars(g) {
       g.strokeStyle = 'rgba(216,27,114,.55)'; g.lineWidth = 3; g.setLineDash([10, 8]);
       g.beginPath(); g.arc(J.x, J.y, JR - 18, 0, TAU); g.stroke(); g.setLineDash([]);
       g.font = `${JR * 0.7}px ${DISP}`; g.fillStyle = '#d81b72'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', J.x, J.y);
-    } else for (const b of S.jars[j]) {
-      const d = Math.hypot(b.x, b.y), k = d > JR - 32 ? (JR - 32) / d : 1;   // scattered for a bigger jar: pull it in
-      drawItem(g, b, J.x + b.x * k, J.y + b.y * k, jarR(b), b.r, b.d * 0.7, false);
-    }
+    } else S.jars[j].forEach((b, i) => {
+      if (hand && hand.b === b) return;   // it is in the hand
+      const q = jarSpot(b), was = shake && shake.j === j && shake.was.get(b);
+      if (!was) { drawItem(g, b, J.x + q.x, J.y + q.y, jarR(b), b.r, b.d * 0.7, false); return; }
+      const u = shake.u, hop = (1 - u) * 9;
+      drawItem(g, b, J.x + was.x + (q.x - was.x) * u + hop * Math.sin(u * 19 + i * 2.1), J.y + was.y + (q.y - was.y) * u - hop * Math.abs(Math.sin(u * 14 + i)),
+               jarR(b) * (1 + (1 - u) * 0.12), was.r + (b.r - was.r) * u, b.d * 0.7, false);
+    });
     g.strokeStyle = K.rim; g.lineWidth = K.rimW || 10;
     g.beginPath(); g.arc(J.x, J.y, JR, 0, TAU); g.stroke();
     if (K.line) {
@@ -3990,7 +4614,6 @@ function drawJars(g) {
       g.fillStyle = '#2a1d14'; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.fillText(lab, J.x, y + 1);
     }
-  });
 }
 
 function drawModeBtn(g) {
@@ -4147,11 +4770,18 @@ function drawPlayStatic(g) {
   for (let n = 0; n < kept; n++) drawItem(g, pile.items[KEEP_POS[n]], SHELF.x + n * SHELF.dx, SHELF.y + n * SHELF.dy, 24, 0, 0, false);
 }
 
-function drawPlayDynamic(g) {
+function drawRipples(g) {
   for (const r of ripples) {
     g.strokeStyle = `rgba(255,245,220,${r.a})`; g.lineWidth = 4;
     g.beginPath(); g.arc(r.x, r.y, r.r, 0, TAU); g.stroke();
   }
+}
+function drawPlayDynamic(g) {
+  if (gest && gest.k === 'tin' && gest.on) drawPile(g);
+  if (shake) drawJar(g, JARS[shake.j], shake.j);
+  if (cat.a > 0.01) drawCat(g);
+  roomLight(g);
+  drawRipples(g);
   if (S.race && race.st) {   // the others, next to the clock, and the countdown
     const me = roomId();
     race.st.players.filter(p => p.id !== me).slice(0, FR.n).forEach((p, i) => {
@@ -4170,7 +4800,8 @@ function drawPlayDynamic(g) {
   if (S.trial && S.next > 0) tag(g, fmtTime(Math.ceil(S.left)) + ' · ' + L.trPts(S.pts), TIN.x, 0, 21,
     { disp: true, prog: Math.min(1, S.left / TR_SEC), top: LAB.top, fit: LAB.fit, color: hurry ? '#d81b72' : undefined, id: 'label' });
   const row = MODES[S.mode].key && S.streak >= 3 ? L.row(S.streak) : '';
-  tag(g, S.trial ? row || L.trTry(S.attempt, TR_TRIES) : '⏱ ' + fmtTime(S.time) + (row && ' · ' + row),
+  if (settings.quiet && !S.trial) delete TAGS.clock;
+  else tag(g, S.trial ? row || L.trTry(S.attempt, TR_TRIES) : '⏱ ' + fmtTime(S.time) + (row && ' · ' + row),
       CLOCK.x, CLOCK.y, 19, { plain: true, fit: CLOCK.fit, minX: CLOCK.minX, maxX: CLOCK.maxX, id: 'clock' });
   if (!cur && remaining() > 0 && !(S.trial && S.next > 0)) {   // the tin invites a tap
     g.strokeStyle = `rgba(255,240,200,${0.35 + 0.3 * Math.sin(clock * 3)})`; g.lineWidth = 5;
@@ -4197,6 +4828,7 @@ function drawPlayDynamic(g) {
       tag(g, keepText(it), CAP.x, 0, 23, { maxW: CAP.w, sub: L.keepIt, top: CAP.top, bottom: CAP.bottom, minTop: CAP.minTop, id: 'caption' });
     }
   }
+  drawHand(g);
   if (paw.p > 0.01) drawPaw(g);
   if (caption.t > 0 && !(cur && cur.item.t === 'keep' && cur.state === 'idle')) {
     g.globalAlpha = Math.max(0, Math.min(1, caption.t / 0.6, ((caption.t0 || 0) - caption.t) / 0.3 + 0.05));
@@ -4274,7 +4906,7 @@ function drawSewDynamic(g) {
 
 const setView = g => g.setTransform(dpr * scale, 0, 0, dpr * scale, offX * dpr, offY * dpr);
 function render() {
-  const g = ctx, sew = phase === 'sew';
+  const g = ctx, sew = phase === 'sew', onCloth = phase === 'cloth';
   // anything the still layer depends on; a change means repaint it
   const sig = [phase, S.seed, S.tin, S.next, S.sorted, S.placed, S.found, S.diff, S.sewn, settings.lang, S.mode, cur ? cur.idx : -1,
                S.daily || '', S.race || '', S.trial ? S.trial.day + S.attempt + trialCovered() : '', S.notes ? S.notes.map(q => q.got).join('') : ''].join('|');
@@ -4286,13 +4918,13 @@ function render() {
       killTweens(xfade); xfade.a = 1; tween(xfade, { a: 0 }, 0.45);
     }
     setView(lctx);
-    (sew ? drawSewStatic : drawPlayStatic)(lctx);
+    (sew ? drawSewStatic : onCloth ? drawClothStatic : drawPlayStatic)(lctx);
   }
   g.setTransform(1, 0, 0, 1, 0, 0);
   g.drawImage(layer, 0, 0);
   if (xfade.a > 0.01) { g.globalAlpha = xfade.a; g.drawImage(prev, 0, 0); g.globalAlpha = 1; }
   setView(g);
-  (sew ? drawSewDynamic : drawPlayDynamic)(g);
+  (sew ? drawSewDynamic : onCloth ? drawClothDynamic : drawPlayDynamic)(g);
   if (fx.fade > 0) { g.fillStyle = `rgba(20,14,10,${fx.fade})`; g.fillRect(-W, -H, W * 3, H * 3); }
 }
 
@@ -4325,6 +4957,13 @@ function frame(now) {
     cur.x += dx * k; cur.y += (cur.ty - cur.y) * k;
     cur.tilt += (Math.max(-0.4, Math.min(0.4, dx * 0.012)) - cur.tilt) * Math.min(1, dt * 10);
   }
+  if (hand && hand.held) {
+    const k = 1 - Math.exp(-dt * 24), dx = hand.tx - hand.x;
+    hand.x += dx * k; hand.y += (hand.ty - hand.y) * k;
+    hand.tilt += (Math.max(-0.4, Math.min(0.4, dx * 0.012)) - hand.tilt) * Math.min(1, dt * 10);
+  }
+  cat.a += ((catWants() ? 1 : 0) - cat.a) * Math.min(1, dt * 1.6);   // it comes and goes when nobody is looking
+  musicStep();
   if (caption.t > 0) caption.t -= dt;
   // nothing to paint behind the menu; when nothing moves, a few frames a second
   // are enough for the slow glow on the tin
@@ -4339,16 +4978,17 @@ hasSave = !!S;
 if (!S) S = freshState();
 A.total = Math.max(A.total || 0, S.sorted || 0);   // games from before the count was kept
 setup();
+elMenuBtn.textContent = L.menu;   // the layout keeps clear of this button, so it has to have its words before it is measured
 resize();
 openMenu();
-window.__tin = () => ({ TG, nick, trialOf, trialJar, trialPile, trialCovered, trialDays, trialRule, TR_KINDS, bo, openBoard, today, roomId, startTrialAs: (T, n) => { S = trialState(T, n); sprites.clear(); setup(); dirty = true; }, jarPerm: () => jarPerm, THEMES, PALETTES, S, cur, phase, pile, stitches, caption, genKeeps, keepText, settings,
+window.__tin = () => ({ TG, nick, trialOf, trialJar, trialPile, trialCovered, trialDays, trialRule, TR_KINDS, bo, openBoard, today, roomId, startTrialAs: (T, n) => { S = trialState(T, n); sprites.clear(); setup(); dirty = true; }, jarPerm: () => jarPerm, THEMES, PALETTES, S, cur, phase, pile, stitches, caption, genKeeps, keepText, settings, hand, gest, shake, cat, cloth, cloths, mus, packCloth, unpackCloth, mergeCloths, musicVerse, openCloth, jarSpot,
                         wait, A, NOTE, acc, race, raceSend, rareImg, RARES, storyOf, storyK, STORY, buildPile, roll: () => rollTin(), setup: () => setup(), renderAlbum: () => renderAlbum(), check: () => checkEmpty(), lay: () => ({ scale, W, H, TS, JR, portrait, TIN, LID, SEW, CX, CY, JARS, MODEBTN, COAT, NOTE, SHELF, WAIT, CAP, MB, boxes: layBoxes() }), say: (t, n) => say(t, n), mergeAlbum, pattern, noteFits, albumText, today });
 requestAnimationFrame(frame);
 if (ONLINE) {   // came by a friend's link: straight into the room
   const m = /[?&]room=([A-Za-z0-9]{5})\b/.exec(location.search || '');
   if (m) { openRace(); $('raCode').value = m[1].toUpperCase(); raceTry(m[1], false); }
 }
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { dirty = true; });   // labels redraw in the display face
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!elMenu.classList.contains('hidden')) { layKey = ''; resize(); } dirty = true; });   // labels redraw in the display face
 accInit();
 })();
 </script>
