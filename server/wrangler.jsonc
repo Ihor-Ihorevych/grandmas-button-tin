@@ -12,6 +12,9 @@
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Store", "Room"] }],
   "vars": {
     "FIREBASE_PROJECT": "babkabas-b2dbc",
-    "ORIGINS": "https://ihor-ihorevych.github.io"
+    "ORIGINS": "https://ihor-ihorevych.github.io",
+    // Telegram: where the game lives and its short name from BotFather's /newgame. The token is a secret, not here.
+    "SITE": "https://ihor-ihorevych.github.io/grandmas-button-tin/",
+    "GAME_SHORT": "buttontin"
   }
 }

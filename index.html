@@ -405,6 +405,18 @@ const T_KEY = 'buttonTin.t.v1', SYNC_KEY = 'buttonTin.sync.v1', DEV_KEY = 'butto
 // The game's own server: cloud saves, the daily table, rooms where friends sort one tin together. Never called from a page opened as a file.
 const API = 'https://button-tin.milkydad25.workers.dev';
 const ONLINE = typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '') && typeof fetch === 'function';
+// Opened inside Telegram: as a Mini App (its signed launch data is in the address) or as a game from a chat
+// (the bot put a one-off key there). Either way the player is known, and there is no Google button.
+const TG = (() => {
+  const h = (typeof location !== 'undefined' && location.hash) || '', g = /[#&?]g=([a-z0-9]{24})/.exec(h);
+  if (/[#&?]tgWebAppData=/.test(h)) {
+    const init = new URLSearchParams(h.replace(/^#/, '')).get('tgWebAppData') || '';
+    let user = null;
+    try { user = JSON.parse(new URLSearchParams(init).get('user')); } catch (e) {}
+    if (user && user.id) return { app: true, auth: 'tma ' + init, uid: 'tg:' + user.id, name: [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || '', lang: user.language_code || '' };
+  }
+  return g ? { app: false, auth: 'tgg ' + g[1], uid: '', name: '', lang: '' } : null;
+})();
 const ALB_KEY = 'buttonTin.album.v1', DAILY_KEY = 'buttonTin.daily.v1', TOT_KEY = 'buttonTin.total.v1', ROOM_KEY = 'buttonTin.room.v1';
 
 // Every tin is sorted in its own place. Each place has a table, a mat under the button,
@@ -1972,6 +1984,7 @@ function drawItem(g, it, x, y, R, rot, dust, detail) {
 }
 
 // ---------------------------------------------------------------- audio
+const FIRST = (() => { try { return !localStorage.getItem(SET_KEY); } catch (e) { return false; } })();
 let settings = { sfx: 0.8, amb: 0.15, lang: 'ru', diff: 1, dv: 0, bg: 'rain', tick: true, tkv: 0.15, nick: '' };   // rain and clock start quiet
 try {
   const old = JSON.parse(localStorage.getItem(SET_KEY)) || {};
@@ -1981,6 +1994,8 @@ try {
   if (!settings.dv && settings.amb === 0.8) settings.amb = 0.15;   // the old default, never touched: use the new one
   if (typeof old.tkv !== 'number') settings.tkv = settings.amb;      // the clock used to share the background slider
 } catch (e) {}
+
+if (FIRST && TG && TG.lang) settings.lang = /^(ru|uk|be|kk)/.test(TG.lang) ? 'ru' : 'en';   // speak as Telegram does
 
 const LANGS = {
   en: {
@@ -2019,6 +2034,7 @@ const LANGS = {
     boNone: { trial: 'Nobody has played today’s trial yet.', week: 'No trials this week yet.', daily: 'Nobody has finished today’s tin yet.', total: 'Nobody is here yet.' },
     boVal: { trial: v => String(v), week: (v, x) => v + ' · ' + x + (x === 1 ? ' day' : ' days'), daily: (v, x) => v + (x ? ' · ' + x + ' ✗' : ''), total: v => v + ' buttons' },
     boMe: (me, n, v) => `your place: ${me} of ${n} · ${v}`, boNot: { trial: 'You have not played today’s trial.', week: 'You have no trials this week.', daily: 'You have not finished today’s tin.', total: 'Sort a button to get in.' },
+    tgOld: 'This link has expired. Press Play in the chat again so that your result counts.',
     accIn: 'Sign in with Google to save progress', accOut: n => '☁ ' + n + ' · sign out', accWait: 'Account…',
     accOk: 'Progress is saved to your account.', accBusy: 'Saving…', accErr: 'Could not reach the account. Progress is still saved on this device.',
     accFail: 'Sign-in did not go through.', accGot: 'Progress loaded from your account.',
@@ -2124,6 +2140,7 @@ const LANGS = {
     boNone: { trial: 'Сегодняшнее испытание ещё никто не прошёл.', week: 'На этой неделе испытаний ещё не было.', daily: 'Сегодняшнюю жестянку ещё никто не разобрал.', total: 'Здесь пока никого нет.' },
     boVal: { trial: v => String(v), week: (v, x) => v + ' · дней: ' + x, daily: (v, x) => v + (x ? ' · ' + x + ' ✗' : ''), total: v => 'пуговиц: ' + v },
     boMe: (me, n, v) => `ваше место: ${me} из ${n} · ${v}`, boNot: { trial: 'Вы ещё не проходили сегодняшнее испытание.', week: 'На этой неделе у вас нет испытаний.', daily: 'Вы ещё не разобрали сегодняшнюю жестянку.', total: 'Разберите хоть одну пуговицу, чтобы попасть сюда.' },
+    tgOld: 'Эта ссылка устарела. Нажмите «Играть» в чате ещё раз, чтобы результат засчитался.',
     accIn: 'Войти через Google, чтобы сохранять прогресс', accOut: n => '☁ ' + n + ' · выйти', accWait: 'Аккаунт…',
     accOk: 'Прогресс сохраняется в аккаунте.', accBusy: 'Сохраняю…', accErr: 'Не удалось связаться с аккаунтом. На этом устройстве всё по-прежнему сохраняется.',
     accFail: 'Войти не получилось.', accGot: 'Прогресс загружен из аккаунта.',
@@ -2541,7 +2558,7 @@ function touched() {
   if (!acc.user) return;
   acc.dirty = true;
   // sparing with the free daily writes: at most one every half minute, counted from the first unsaved change
-  if (!acc.timer) acc.timer = setTimeout(() => accPush(), FIREBASE.wait || 30000);
+  if (!acc.timer) acc.timer = setTimeout(() => accPush(), (FIREBASE && FIREBASE.wait) || 30000);
 }
 const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
 const progressOf = s => { const o = parse(s); return o ? (o.tin || 1) * 1000 + (o.next || 0) : 0; };
@@ -2561,13 +2578,14 @@ function mergeAlbum(a, b) {
 }
 const accUrl = () => (FIREBASE.api || 'https://firestore.googleapis.com/v1') + '/projects/' + FIREBASE.projectId +
   '/databases/(default)/documents/saves/' + acc.user.uid;
+const accAuth = async () => TG ? TG.auth : 'Bearer ' + await acc.user.getIdToken();
 async function accFetch(method, body, keepalive, url) {
-  const tok = await acc.user.getIdToken();
-  const o = { method, headers: { Authorization: 'Bearer ' + tok } };
+  const o = { method, headers: { Authorization: await accAuth() } };
   if (body) { o.body = body; o.headers['Content-Type'] = 'application/json'; if (keepalive && body.length < 60000) o.keepalive = true; }
   return fetch(url || API + '/save', o);
 }
 async function oldCloud() {   // where saves lived before the game had its own server
+  if (TG) return null;
   try {
     const r = await accFetch('GET', null, false, accUrl());
     if (!r.ok) return null;
@@ -2627,7 +2645,37 @@ async function accPull() {
   } catch (e) { accSay(L.accErr); }
   finally { acc.busy = false; }
 }
+async function tgInit() {
+  if (TG.app) {
+    const el = document.createElement('script');
+    el.src = 'https://telegram.org/js/telegram-web-app.js';
+    el.onload = () => {
+      const w = window.Telegram && window.Telegram.WebApp;
+      if (!w) return;
+      const call = (m, ...a) => { try { if (w[m]) w[m](...a); } catch (e) {} };   // older Telegrams lack some of these
+      call('ready'); call('expand');
+      call('disableVerticalSwipes');   // dragging a button down must not close the game
+      call('setHeaderColor', '#e3207b'); call('setBackgroundColor', '#2a1d14');
+      call('onEvent', 'deactivated', () => { if (acc.dirty) accPush(true); });
+    };
+    document.head.appendChild(el);
+  }
+  try {
+    if (!TG.app) {
+      const r = await fetch(API + '/me', { headers: { Authorization: TG.auth } });
+      if (!r.ok) throw new Error('me ' + r.status);
+      const me = await r.json();
+      TG.uid = me.uid; TG.name = me.name;
+    }
+    try { if (sessionStorage.getItem('buttonTin.got')) { sessionStorage.removeItem('buttonTin.got'); acc.msg = L.accGot; acc.gotUntil = Date.now() + 20000; } } catch (e) {}
+    acc.ready = true; acc.user = { uid: TG.uid, displayName: TG.name };
+    refreshMenu();
+    accPull();
+    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (acc.dirty) accPush(true); } else accPull(); });
+  } catch (e) { accSay(L.tgOld); }   // the key is two days old: the game still plays, only without the account
+}
 async function accInit() {
+  if (TG && ONLINE) { tgInit(); return; }
   if (!FIREBASE || typeof document === 'undefined' || !document.addEventListener) return;
   try {
     const base = FIREBASE.sdk || 'https://www.gstatic.com/firebasejs/10.14.1/';
@@ -3107,7 +3155,7 @@ async function loadTrialTop() {
 // asks for a table; with v above zero, posts the player's own result first
 async function boardCall(kind, day, v) {
   const h = {};
-  if (acc.user) h.Authorization = 'Bearer ' + await acc.user.getIdToken();
+  if (acc.user) h.Authorization = await accAuth();
   const q = { kind, day, guest: devId() };
   let r;
   if (v > 0) { h['Content-Type'] = 'application/json'; r = await fetch(API + '/board', { method: 'POST', headers: h, body: JSON.stringify(Object.assign(q, { name: nick(), v })) }); }
@@ -3177,9 +3225,9 @@ function refreshMenu() {
   $('bDiff').textContent = L.diff + ': ' + L.diffs[settings.diff - 1] + (!S.daily && !S.trial && S.diff !== settings.diff ? L.fromNext : '');
   if (!$('album').classList.contains('hidden')) renderAlbum();
   $('bBg').textContent = L.bg + ': ' + L.bgs[settings.bg];
-  show($('bAcc'), !!FIREBASE);
+  show($('bAcc'), !!FIREBASE && !TG);
   $('bAcc').textContent = !acc.ready ? L.accWait : acc.user ? L.accOut(acc.user.displayName || acc.user.email || 'Google') : L.accIn;
-  show($('accInfo'), !!FIREBASE && !!acc.msg); $('accInfo').textContent = acc.msg;
+  show($('accInfo'), !!(FIREBASE || TG) && !!acc.msg); $('accInfo').textContent = acc.msg;
   $('bTick').textContent = L.clock + ': ' + (settings.tick && settings.tkv > 0 ? L.on : L.off);
   $('lSfx').textContent = L.sfx; $('nSfx').textContent = pct(settings.sfx);
   $('lAmb').textContent = L.amb; $('nAmb').textContent = pct(settings.amb);
@@ -3313,7 +3361,7 @@ function roomId() {
   return d;
 }
 const cleanNick = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16);
-const nick = () => cleanNick(settings.nick) || L.player + ' ' + (100 + hashStr(devId()) % 900);
+const nick = () => cleanNick(settings.nick) || cleanNick(TG && TG.name) || L.player + ' ' + (100 + hashStr(devId()) % 900);
 function setNick(v) { v = cleanNick(v); if (v && v !== nick()) { settings.nick = v; saveSettings(); return true; } return false; }
 function endExtras(top, name) {
   show($('endTop'), top); show($('nickRow'), name);
@@ -3327,7 +3375,7 @@ async function loadTop(d, post) {
     let res;
     if (post && r && r.t >= 30) {
       const h = { 'Content-Type': 'application/json' };
-      if (acc.user) h.Authorization = 'Bearer ' + await acc.user.getIdToken();
+      if (acc.user) h.Authorization = await accAuth();
       res = await fetch(API + '/score', { method: 'POST', headers: h, body: JSON.stringify({ day: d, guest: devId(), name: nick(), time: r.t, miss: r.m }) });
     } else res = await fetch(API + '/scores?day=' + d + '&me=' + devId());
     if (!res.ok) throw new Error('table ' + res.status);
@@ -4282,7 +4330,7 @@ A.total = Math.max(A.total || 0, S.sorted || 0);   // games from before the coun
 setup();
 resize();
 openMenu();
-window.__tin = () => ({ trialOf, trialJar, trialPile, trialCovered, trialDays, trialRule, TR_KINDS, bo, openBoard, today, roomId, startTrialAs: (T, n) => { S = trialState(T, n); sprites.clear(); setup(); dirty = true; }, jarPerm: () => jarPerm, THEMES, PALETTES, S, cur, phase, pile, stitches, caption, genKeeps, keepText, settings,
+window.__tin = () => ({ TG, nick, trialOf, trialJar, trialPile, trialCovered, trialDays, trialRule, TR_KINDS, bo, openBoard, today, roomId, startTrialAs: (T, n) => { S = trialState(T, n); sprites.clear(); setup(); dirty = true; }, jarPerm: () => jarPerm, THEMES, PALETTES, S, cur, phase, pile, stitches, caption, genKeeps, keepText, settings,
                         wait, A, NOTE, acc, race, raceSend, rareImg, RARES, storyOf, storyK, STORY, buildPile, roll: () => rollTin(), setup: () => setup(), renderAlbum: () => renderAlbum(), check: () => checkEmpty(), lay: () => ({ scale, W, H, TS, JR, portrait, TIN, LID, SEW, CX, CY, JARS, MODEBTN, COAT, NOTE, SHELF, WAIT, CAP, MB, boxes: layBoxes() }), say: (t, n) => say(t, n), mergeAlbum, pattern, noteFits, albumText, today });
 requestAnimationFrame(frame);
 if (ONLINE) {   // came by a friend's link: straight into the room

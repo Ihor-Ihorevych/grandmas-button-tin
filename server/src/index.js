@@ -1,8 +1,8 @@
 // Grandma's Button Tin: the server. One Worker, two kinds of Durable Object:
 //   Store - a single object holding every player's save and the leaderboards (SQLite)
 //   Room  - one object per room of friends sorting one tin together, holding its WebSocket connections
-// Players are identified by the Google sign-in token the game already has (verified here),
-// or, for the leaderboard and rooms only, by a random guest id made on the device.
+// Players are identified by the Google sign-in token the game already has (verified here), by Telegram
+// (a Mini App's signed launch data, or a one-off key handed out when a game is opened from a chat), or, for the leaderboard and rooms only, by a random guest id made on the device.
 import { DurableObject } from 'cloudflare:workers';
 
 const json = (o, status = 200, h = {}) =>
@@ -19,6 +19,9 @@ function cors(req, env) {
 let keys = null, keysAt = 0;
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 async function uidOf(req, env) {
+  const h0 = req.headers.get('Authorization') || '';
+  if (h0.startsWith('tma ')) { const u = await tgLaunch(h0.slice(4), env); return u ? 'tg:' + u.id : null; }
+  if (h0.startsWith('tgg ')) { const g = await tgSession(req, env); return g ? 'tg:' + g.user : null; }
   const m = /^Bearer (.+)$/.exec(req.headers.get('Authorization') || '');
   if (!m) return null;
   if (env.TEST_AUTH === '1' && m[1].startsWith('test:')) return m[1].slice(5);   // local tests only (.dev.vars)
@@ -41,6 +44,67 @@ async function uidOf(req, env) {
   return ok ? body.sub : null;
 }
 
+// ---- Telegram. The bot's token is the secret BOT_TOKEN (wrangler secret put BOT_TOKEN), never in this file.
+const enc = new TextEncoder(), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+async function hmac(key, msg) {
+  const k = await crypto.subtle.importKey('raw', typeof key === 'string' ? enc.encode(key) : key, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return crypto.subtle.sign('HMAC', k, enc.encode(msg));
+}
+function same(a, b) { let d = a.length ^ b.length; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i % (b.length || 1)); return d === 0; }
+// a Mini App's launch data, signed by Telegram with the bot's token; good for two days
+async function tgLaunch(raw, env) {
+  if (!env.BOT_TOKEN || raw.length > 8000) return null;
+  const q = new URLSearchParams(raw), hash = q.get('hash') || '';
+  q.delete('hash');
+  const check = [...q].map(([k, v]) => k + '=' + v).sort().join('\n');
+  if (!same(hex(await hmac(await hmac('WebAppData', env.BOT_TOKEN), check)), hash)) return null;
+  if (!(Math.abs(Date.now() / 1000 - +q.get('auth_date')) < 2 * 86400)) return null;
+  try { const u = JSON.parse(q.get('user')); return Number.isSafeInteger(u.id) ? u : null; } catch (e) { return null; }
+}
+async function tgSession(req, env) {
+  const m = /^tgg ([a-z0-9]{24})$/.exec(req.headers.get('Authorization') || '');
+  return m ? env.STORE.get(env.STORE.idFromName('main')).getGame(m[1]) : null;
+}
+async function tg(env, method, body) {
+  try {
+    const r = await fetch((env.TG_API || 'https://api.telegram.org') + '/bot' + env.BOT_TOKEN + '/' + method,
+      { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+    return await r.json();
+  } catch (e) { return { ok: false, description: 'no answer' }; }   // never the error itself: the address holds the token
+}
+const hookKey = async env => hex(await hmac(env.BOT_TOKEN, 'button tin webhook'));
+const T = {
+  ru: { hi: 'Бабушкина жестянка с пуговицами. Высыпайте, сортируйте, ищите ту самую. Каждый день новое испытание на две минуты.', play: 'Играть', chat: 'Сыграть с друзьями в чате', title: 'Бабушкина жестянка' },
+  en: { hi: "Grandma's button tin. Tip it out, sort it, look for the one that is missing. A new two-minute trial every day.", play: 'Play', chat: 'Play with friends in a chat', title: "Grandma's Button Tin" }
+};
+const words = u => /^(ru|uk|be|kk)/.test((u && u.language_code) || '') ? T.ru : T.en;
+const personName = u => cleanName([u.first_name, u.last_name].filter(Boolean).join(' ')) || cleanName(u.username) || 'Player';
+async function tgUpdate(up, env, store) {
+  const game = env.GAME_SHORT;
+  if (up.message && up.message.text && up.message.from) {
+    const m = up.message, cmd = (/^\/(start|play|game)(?:@\w+)?\b/.exec(m.text) || [])[1], w = words(m.from);
+    if (!cmd) return;
+    if (m.chat.type !== 'private' || cmd === 'game') { await tg(env, 'sendGame', { chat_id: m.chat.id, message_thread_id: m.is_topic_message ? m.message_thread_id : undefined, game_short_name: game }); return; }
+    const bot = await store.meta('bot'), rows = [[{ text: w.play, web_app: { url: env.SITE } }]];
+    if (bot) rows.push([{ text: w.chat, url: 'https://t.me/' + bot + '?game=' + game }]);
+    await tg(env, 'sendMessage', { chat_id: m.chat.id, text: w.hi, reply_markup: { inline_keyboard: rows } });
+  } else if (up.callback_query) {
+    const c = up.callback_query;
+    if (c.game_short_name !== game) { await tg(env, 'answerCallbackQuery', { callback_query_id: c.id }); return; }
+    let sid = '';
+    for (const n of crypto.getRandomValues(new Uint8Array(24))) sid += 'abcdefghijklmnopqrstuvwxyz012345'[n % 32];
+    await store.addGame(sid, { user: c.from.id, name: personName(c.from), chat: c.message ? c.message.chat.id : 0, msg: c.message ? c.message.message_id : 0, inline: c.inline_message_id || '' });
+    await tg(env, 'answerCallbackQuery', { callback_query_id: c.id, url: env.SITE + '#g=' + sid });
+  } else if (up.inline_query) {
+    await tg(env, 'answerInlineQuery', { inline_query_id: up.inline_query.id, results: [{ type: 'game', id: 'game', game_short_name: game }] });
+  }
+}
+// Telegram's own table under the game in a chat: one number per player there, the best trial ever
+async function tgScore(env, g, best) {
+  const at = g.inline ? { inline_message_id: g.inline } : { chat_id: g.chat, message_id: g.msg };
+  await tg(env, 'setGameScore', { user_id: g.user, score: best, ...at });   // refused when it is no better than before, which is fine
+}
+
 const GUEST = /^[a-z0-9]{12,32}$/, DAY = /^\d{4}-\d{2}-\d{2}$/, CODE = /^[A-Z2-9]{5}$/;
 const cleanName = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16);
 // the day must be today, give or take a time zone
@@ -49,11 +113,34 @@ const KINDS = ['trial', 'week', 'daily', 'total'];
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const C = cors(req, env), url = new URL(req.url), path = url.pathname;
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: C });
     try {
       const store = env.STORE.get(env.STORE.idFromName('main'));
+
+      if (path === '/tg' && req.method === 'POST') {   // what the bot is told; only Telegram knows the key
+        if (!env.BOT_TOKEN || !same(await hookKey(env), req.headers.get('X-Telegram-Bot-Api-Secret-Token') || '')) return json({ error: 'no' }, 403);
+        const up = await req.json();
+        ctx.waitUntil(tgUpdate(up, env, store).catch(() => {}));
+        return json({ ok: true });
+      }
+      if (path === '/tg/setup' && req.method === 'GET') {   // points the bot at this server; safe to repeat, once a minute at most
+        if (!env.BOT_TOKEN) return json({ error: 'BOT_TOKEN is not set' }, 503);
+        if (!(await store.once('setup', 60000))) return json({ error: 'just done, wait a minute' }, 429);
+        const me = await tg(env, 'getMe');
+        if (!me.ok) return json({ error: 'Telegram does not accept the token' }, 502);
+        await store.setMeta('bot', me.result.username);
+        const said = r => r.ok ? 'ok' : String(r.description || 'failed');
+        return json({ bot: '@' + me.result.username, inline: !!me.result.supports_inline_queries,
+          webhook: said(await tg(env, 'setWebhook', { url: url.origin + '/tg', secret_token: await hookKey(env), allowed_updates: ['message', 'callback_query', 'inline_query'] })),
+          button: said(await tg(env, 'setChatMenuButton', { menu_button: { type: 'web_app', text: 'Играть', web_app: { url: env.SITE } } })),
+          commands: said(await tg(env, 'setMyCommands', { commands: [{ command: 'play', description: 'Играть' }, { command: 'game', description: 'Игра для чата с таблицей' }] })) });
+      }
+      if (path === '/me' && req.method === 'GET') {   // a game opened from a chat asks whose it is
+        const g = await tgSession(req, env);
+        return g ? json({ uid: 'tg:' + g.user, name: g.name }, 200, C) : json({ error: 'sign in' }, 401, C);
+      }
 
       if (path === '/save') {
         const uid = await uidOf(req, env);
@@ -94,7 +181,10 @@ export default {
         if (post) {
           const name = cleanName(b.name), v = Math.floor(+b.v);
           if (!who || !name || !nearDay(b.day)) return json({ error: 'bad score' }, 400, C);
-          if (b.kind === 'trial' && v >= 1 && v <= 3100) await store.addTrial(b.day, who, name, v, uid ? guest : '');
+          if (b.kind === 'trial' && v >= 1 && v <= 3100) {
+            const best = await store.addTrial(b.day, who, name, v, uid ? guest : ''), g = await tgSession(req, env);
+            if (g && env.BOT_TOKEN) ctx.waitUntil(tgScore(env, g, best));
+          }
           else if (b.kind === 'total' && v >= 1 && v <= 1e7) await store.addTotal(who, name, v, uid ? guest : '');
           else return json({ error: 'bad score' }, 400, C);
         }
@@ -133,8 +223,22 @@ export class Store extends DurableObject {
     this.sql.exec('DROP TABLE IF EXISTS scores');   // the first table, which only ever held test rows
     this.sql.exec('CREATE TABLE IF NOT EXISTS daily_scores (day TEXT NOT NULL, who TEXT NOT NULL, name TEXT NOT NULL, time INTEGER NOT NULL, miss INTEGER NOT NULL, PRIMARY KEY (day, who))');
     this.sql.exec('CREATE TABLE IF NOT EXISTS trial_scores (day TEXT NOT NULL, who TEXT NOT NULL, name TEXT NOT NULL, pts INTEGER NOT NULL, PRIMARY KEY (day, who))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS bests (who TEXT PRIMARY KEY, pts INTEGER NOT NULL)');   // the best trial ever
+    this.sql.exec('CREATE TABLE IF NOT EXISTS games (sid TEXT PRIMARY KEY, data TEXT NOT NULL, t INTEGER NOT NULL)');   // opened from a chat
+    this.sql.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS totals (who TEXT PRIMARY KEY, name TEXT NOT NULL, n INTEGER NOT NULL, t INTEGER NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS totals_n ON totals (n)');
+  }
+  meta(k) { const r = this.sql.exec('SELECT v FROM meta WHERE k = ?', k).toArray()[0]; return r ? r.v : ''; }
+  setMeta(k, v) { this.sql.exec('INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v', k, String(v)); }
+  once(k, ms) { if (Date.now() - +this.meta('at ' + k) < ms) return false; this.setMeta('at ' + k, Date.now()); return true; }
+  addGame(sid, g) {
+    this.sql.exec('DELETE FROM games WHERE t < ?', Date.now() - 2 * 864e5);
+    this.sql.exec('INSERT INTO games (sid, data, t) VALUES (?, ?, ?)', sid, JSON.stringify(g), Date.now());
+  }
+  getGame(sid) {
+    const r = this.sql.exec('SELECT data FROM games WHERE sid = ? AND t > ?', sid, Date.now() - 2 * 864e5).toArray()[0];
+    return r ? JSON.parse(r.data) : null;
   }
   getSave(uid) {
     const r = this.sql.exec('SELECT data, t FROM saves WHERE uid = ?', uid).toArray()[0];
@@ -164,6 +268,11 @@ export class Store extends DurableObject {
     this.sql.exec(`INSERT INTO trial_scores (day, who, name, pts) VALUES (?, ?, ?, ?)
       ON CONFLICT (day, who) DO UPDATE SET name = excluded.name, pts = MAX(trial_scores.pts, excluded.pts)`, day, who, name, pts);
     this.sql.exec("DELETE FROM trial_scores WHERE day < date('now', '-40 days')");
+    let best = pts;
+    for (const w of guest ? [who, guest] : [who]) { const r = this.sql.exec('SELECT pts FROM bests WHERE who = ?', w).toArray()[0]; if (r) best = Math.max(best, r.pts); }
+    if (guest) this.sql.exec('DELETE FROM bests WHERE who = ?', guest);
+    this.sql.exec('INSERT INTO bests (who, pts) VALUES (?, ?) ON CONFLICT (who) DO UPDATE SET pts = excluded.pts WHERE excluded.pts > bests.pts', who, best);
+    return best;
   }
   // buttons sorted ever. The count comes from the player's device, so it may only grow as fast as hands can sort
   addTotal(who, name, n, guest) {
