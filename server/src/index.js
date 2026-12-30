@@ -1,5 +1,5 @@
 // Grandma's Button Tin: the server. One Worker, two kinds of Durable Object:
-//   Store - a single object holding every player's save and the daily leaderboard (SQLite)
+//   Store - a single object holding every player's save and the leaderboards (SQLite)
 //   Room  - one object per room of friends sorting one tin together, holding its WebSocket connections
 // Players are identified by the Google sign-in token the game already has (verified here),
 // or, for the leaderboard and rooms only, by a random guest id made on the device.
@@ -43,6 +43,9 @@ async function uidOf(req, env) {
 
 const GUEST = /^[a-z0-9]{12,32}$/, DAY = /^\d{4}-\d{2}-\d{2}$/, CODE = /^[A-Z2-9]{5}$/;
 const cleanName = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16);
+// the day must be today, give or take a time zone
+const nearDay = d => DAY.test(d || '') && Math.abs(Date.parse(d + 'T12:00:00Z') - Date.now()) < 40 * 3600e3;
+const KINDS = ['trial', 'week', 'daily', 'total'];
 const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 export default {
@@ -78,11 +81,24 @@ export default {
         const b = await req.json(), uid = await uidOf(req, env);
         const who = uid ? 'u:' + uid : GUEST.test(b.guest || '') ? 'g:' + b.guest : null;
         const time = Math.floor(+b.time), miss = Math.floor(+b.miss), name = cleanName(b.name);
-        // the day must be today, give or take a time zone
-        const near = DAY.test(b.day || '') && Math.abs(Date.parse(b.day + 'T12:00:00Z') - Date.now()) < 40 * 3600e3;
-        if (!who || !near || !(time >= 30 && time <= 36000) || !(miss >= 0 && miss <= 9999) || !name) return json({ error: 'bad score' }, 400, C);
-        await store.addScore(b.day, who, name, time, miss);
+        if (!who || !nearDay(b.day) || !(time >= 30 && time <= 36000) || !(miss >= 0 && miss <= 9999) || !name) return json({ error: 'bad score' }, 400, C);
+        await store.addScore(b.day, who, name, time, miss, uid && GUEST.test(b.guest || '') ? 'g:' + b.guest : '');
         return json(await store.scores(b.day, who), 200, C);
+      }
+
+      // the leaderboards: today's trial, the week's trials added up, the tin of the day, buttons sorted ever
+      if (path === '/board' && (req.method === 'GET' || req.method === 'POST')) {
+        const post = req.method === 'POST', b = post ? await req.json() : Object.fromEntries(url.searchParams);
+        const uid = await uidOf(req, env), guest = GUEST.test(b.guest || '') ? 'g:' + b.guest : '', who = uid ? 'u:' + uid : guest;
+        if (!KINDS.includes(b.kind) || !DAY.test(b.day || '')) return json({ error: 'bad board' }, 400, C);
+        if (post) {
+          const name = cleanName(b.name), v = Math.floor(+b.v);
+          if (!who || !name || !nearDay(b.day)) return json({ error: 'bad score' }, 400, C);
+          if (b.kind === 'trial' && v >= 1 && v <= 3100) await store.addTrial(b.day, who, name, v, uid ? guest : '');
+          else if (b.kind === 'total' && v >= 1 && v <= 1e7) await store.addTotal(who, name, v, uid ? guest : '');
+          else return json({ error: 'bad score' }, 400, C);
+        }
+        return json(await store.board(b.kind, b.day, who), 200, C);
       }
 
       if (path === '/room' && req.method === 'POST') {
@@ -116,6 +132,9 @@ export class Store extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS saves (uid TEXT PRIMARY KEY, data TEXT NOT NULL, t INTEGER NOT NULL)');
     this.sql.exec('DROP TABLE IF EXISTS scores');   // the first table, which only ever held test rows
     this.sql.exec('CREATE TABLE IF NOT EXISTS daily_scores (day TEXT NOT NULL, who TEXT NOT NULL, name TEXT NOT NULL, time INTEGER NOT NULL, miss INTEGER NOT NULL, PRIMARY KEY (day, who))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS trial_scores (day TEXT NOT NULL, who TEXT NOT NULL, name TEXT NOT NULL, pts INTEGER NOT NULL, PRIMARY KEY (day, who))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS totals (who TEXT PRIMARY KEY, name TEXT NOT NULL, n INTEGER NOT NULL, t INTEGER NOT NULL)');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS totals_n ON totals (n)');
   }
   getSave(uid) {
     const r = this.sql.exec('SELECT data, t FROM saves WHERE uid = ?', uid).toArray()[0];
@@ -125,12 +144,54 @@ export class Store extends DurableObject {
     this.sql.exec('INSERT INTO saves (uid, data, t) VALUES (?, ?, ?) ON CONFLICT (uid) DO UPDATE SET data = excluded.data, t = excluded.t', uid, data, t);
   }
   // a player keeps their best time of the day; the name follows the latest post
-  addScore(day, who, name, time, miss) {
+  // `guest` is the same player's row from before they signed in: it is folded into the account's
+  addScore(day, who, name, time, miss, guest) {
+    if (guest) {
+      const g = this.sql.exec('SELECT time, miss FROM daily_scores WHERE day = ? AND who = ?', day, guest).toArray()[0];
+      if (g) { this.sql.exec('DELETE FROM daily_scores WHERE day = ? AND who = ?', day, guest); if (g.time < time) { time = g.time; miss = g.miss; } }
+    }
     this.sql.exec(`INSERT INTO daily_scores (day, who, name, time, miss) VALUES (?, ?, ?, ?, ?)
       ON CONFLICT (day, who) DO UPDATE SET name = excluded.name,
         miss = CASE WHEN excluded.time < daily_scores.time THEN excluded.miss ELSE daily_scores.miss END,
         time = MIN(daily_scores.time, excluded.time)`, day, who, name, time, miss);
     this.sql.exec("DELETE FROM daily_scores WHERE day < date('now', '-40 days')");
+  }
+  addTrial(day, who, name, pts, guest) {
+    if (guest) {
+      const g = this.sql.exec('SELECT pts FROM trial_scores WHERE day = ? AND who = ?', day, guest).toArray()[0];
+      if (g) { this.sql.exec('DELETE FROM trial_scores WHERE day = ? AND who = ?', day, guest); pts = Math.max(pts, g.pts); }
+    }
+    this.sql.exec(`INSERT INTO trial_scores (day, who, name, pts) VALUES (?, ?, ?, ?)
+      ON CONFLICT (day, who) DO UPDATE SET name = excluded.name, pts = MAX(trial_scores.pts, excluded.pts)`, day, who, name, pts);
+    this.sql.exec("DELETE FROM trial_scores WHERE day < date('now', '-40 days')");
+  }
+  // buttons sorted ever. The count comes from the player's device, so it may only grow as fast as hands can sort
+  addTotal(who, name, n, guest) {
+    const now = Date.now(), old = this.sql.exec('SELECT n, t FROM totals WHERE who = ?', who).toArray()[0];
+    n = Math.max(old ? old.n : 0, Math.min(n, old ? old.n + 200 + Math.floor((now - old.t) / 1000) : 60000));
+    if (guest) this.sql.exec('DELETE FROM totals WHERE who = ?', guest);
+    this.sql.exec('INSERT INTO totals (who, name, n, t) VALUES (?, ?, ?, ?) ON CONFLICT (who) DO UPDATE SET name = excluded.name, n = excluded.n, t = excluded.t', who, name, n, now);
+  }
+  // the first twenty, how many there are, and where the asker stands: v is what is ranked, x a detail beside it
+  board(kind, day, who) {
+    let from, args = [];
+    if (kind === 'trial') { from = 'SELECT who, name, pts AS v, 0 AS x, -pts AS o FROM trial_scores WHERE day = ?'; args = [day]; }
+    else if (kind === 'daily') { from = 'SELECT who, name, time AS v, miss AS x, time * 10000 + miss AS o FROM daily_scores WHERE day = ?'; args = [day]; }
+    else if (kind === 'week') {   // Monday to Sunday; the name is the one used last
+      const d = Date.parse(day + 'T00:00:00Z'), mon = d - ((new Date(d).getUTCDay() + 6) % 7) * 864e5, iso = t => new Date(t).toISOString().slice(0, 10);
+      from = 'SELECT who, name, SUM(pts) AS v, COUNT(*) AS x, -SUM(pts) AS o, MAX(day) AS last FROM trial_scores WHERE day BETWEEN ? AND ? GROUP BY who';
+      args = [iso(mon), iso(mon + 6 * 864e5)];
+    } else from = 'SELECT who, name, n AS v, 0 AS x, -n AS o FROM totals';
+    const one = q => this.sql.exec(q[0], ...q[1]).toArray();
+    const top = one(['SELECT who, name, v, x FROM (' + from + ') ORDER BY o, who LIMIT 20', args]);
+    const total = one(['SELECT COUNT(*) AS c FROM (' + from + ')', args])[0].c;
+    const mine = who ? one(['SELECT v, x, o FROM (' + from + ') WHERE who = ?', [...args, who]])[0] : null;
+    let me = 0;
+    if (mine) {
+      me = top.findIndex(r => r.who === who) + 1;
+      if (!me) me = one(['SELECT COUNT(*) AS c FROM (' + from + ') WHERE o < ? OR (o = ? AND who < ?)', [...args, mine.o, mine.o, who]])[0].c + 1;
+    }
+    return { kind, total, me, mine: mine ? { v: mine.v, x: mine.x } : null, top: top.map(r => ({ name: r.name, v: r.v, x: r.x, me: r.who === who })) };
   }
   scores(day, who) {
     const rows = this.sql.exec('SELECT who, name, time, miss FROM daily_scores WHERE day = ? ORDER BY time, miss LIMIT 200', day).toArray();

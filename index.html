@@ -211,6 +211,29 @@
   #end li.me { color: #ff9cc4; font-weight: bold; }
   #end input[type=text] { padding: 9px 14px; border-radius: 999px; border: 0; font: 16px Georgia, serif; width: 170px; text-align: center; }
 
+  /* ---------- daily trial, leaderboards ---------- */
+  #trial .card, #board .card { width: min(460px, 92vw); padding: 30px 32px 20px; }
+  #trial .acc { margin: 0 0 10px; font-size: 16px; line-height: 1.4; }
+  #trial h3 { font: 400 25px/1.15 'Yeseva One', Georgia, serif; color: #d81b72; margin: 0 0 8px; }
+  #trial .rule { margin: 0 0 14px; padding: 13px 16px; border-radius: 16px; background: #fff; border: 2px dashed #ffb3d1; color: #5a0f3a; font-size: 17px; line-height: 1.4; }
+  #trTries { display: flex; justify-content: center; gap: 12px; margin: 0 0 10px; }
+  #trTries i { width: 34px; height: 34px; border-radius: 50%; box-sizing: border-box; border: 2px dashed #ff9cc4; }
+  #trTries i.left { border: 0; box-shadow: inset 0 0 0 3px rgba(255,255,255,.45), 0 3px 0 #c92d70;
+    background: radial-gradient(circle at 38% 38%, #8f1a57 0 2.5px, transparent 3px), radial-gradient(circle at 62% 38%, #8f1a57 0 2.5px, transparent 3px),
+      radial-gradient(circle at 38% 62%, #8f1a57 0 2.5px, transparent 3px), radial-gradient(circle at 62% 62%, #8f1a57 0 2.5px, transparent 3px), #ff77ae; }
+  #boTabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 0 12px; }
+  #boTabs button { margin: 0; font-size: 15px; padding: 10px 6px; }
+  #boTabs button.on { background: #e3207b; border-color: #e3207b; color: #fff; }
+  #board .acc { margin: 0 0 8px; font-size: 15px; min-height: 19px; }
+  #boList { list-style: none; margin: 0 0 10px; padding: 0; max-height: 40vh; overflow: auto; }
+  #boList li { display: flex; align-items: baseline; gap: 10px; margin: 0; padding: 7px 10px; border-bottom: 2px dashed #ffd0e3; font-size: 16px; color: #5a0f3a; }
+  #boList li b { flex: 0 0 auto; min-width: 26px; text-align: right; font-weight: 400; color: #d9649b; }
+  #boList li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
+  #boList li em { font-style: normal; white-space: nowrap; }
+  #boList li.me { background: #ffd9e8; border-radius: 12px; font-weight: bold; }
+  #boName { align-items: center; }
+  #boName input { flex: 1.3; margin: 0; } #boName button { margin: 0; }
+
   /* ---------- album ---------- */
   #album .card { width: min(620px, 94vw); padding: 26px 26px 18px; }
   #album h3 { color: #c2247a; font-size: 17px; margin: 16px 0 7px; text-align: left; }
@@ -249,11 +272,15 @@
     <p class="info" id="mInfo"></p>
     <button id="bPlay" class="main"></button>
     <button id="bNew" class="soft hidden"></button>
+    <button id="bTrial" class="soft"></button>
     <div class="row">
       <button id="bDaily" class="soft"></button>
       <button id="bAlbum" class="soft"></button>
     </div>
-    <button id="bRace" class="soft"></button>
+    <div class="row">
+      <button id="bBoard" class="soft"></button>
+      <button id="bRace" class="soft"></button>
+    </div>
     </div>
     <div class="opts">
     <button id="bDiff" class="soft"></button>
@@ -297,6 +324,33 @@
       <button id="bRaGo"></button>
     </div>
     <button id="bRaBack" class="soft"></button>
+  </div>
+</div>
+
+<div id="trial" class="overlay pink hidden">
+  <div class="card">
+    <h2 id="trTitle"></h2>
+    <h3 id="trName"></h3>
+    <p class="rule" id="trRule"></p>
+    <div id="trTries"></div>
+    <p class="acc" id="trInfo"></p>
+    <button id="bTrGo" class="main"></button>
+    <button id="bTrBoard" class="soft"></button>
+    <button id="bTrBack" class="soft"></button>
+  </div>
+</div>
+
+<div id="board" class="overlay pink hidden">
+  <div class="card">
+    <h2 id="boTitle"></h2>
+    <div id="boTabs"></div>
+    <p class="acc" id="boInfo"></p>
+    <ol id="boList"></ol>
+    <div class="row" id="boName">
+      <input id="boNick" type="text" maxlength="16" autocomplete="off">
+      <button id="bBoNick" class="soft"></button>
+    </div>
+    <button id="bBoBack"></button>
   </div>
 </div>
 
@@ -351,7 +405,7 @@ const T_KEY = 'buttonTin.t.v1', SYNC_KEY = 'buttonTin.sync.v1', DEV_KEY = 'butto
 // The game's own server: cloud saves, the daily table, rooms where friends sort one tin together. Never called from a page opened as a file.
 const API = 'https://button-tin.milkydad25.workers.dev';
 const ONLINE = typeof location !== 'undefined' && /^https?:$/.test(location.protocol || '') && typeof fetch === 'function';
-const ALB_KEY = 'buttonTin.album.v1', DAILY_KEY = 'buttonTin.daily.v1';
+const ALB_KEY = 'buttonTin.album.v1', DAILY_KEY = 'buttonTin.daily.v1', TOT_KEY = 'buttonTin.total.v1', ROOM_KEY = 'buttonTin.room.v1';
 
 // Every tin is sorted in its own place. Each place has a table, a mat under the button,
 // a tin, a kind of jar, a button palette and one button shape of its own.
@@ -924,7 +978,7 @@ function storyRounds() {
   if (!Array.isArray(S.sr) || S.sr.length !== 5) S.sr = [0, 1, 2, 3, 4].map(c => (S.tin || 1) - 1 > c ? 1 : 0);
   return S.sr;
 }
-const storyTin = () => !S.daily && !S.race && storyRounds()[(S.tin - 1) % 5] < STORY_ROUNDS;
+const storyTin = () => !S.daily && !S.race && !S.trial && storyRounds()[(S.tin - 1) % 5] < STORY_ROUNDS;
 const keepsArg = () => Array.isArray(S.keeps) ? S.keeps : storyRounds()[(S.tin - 1) % 5];
 const storyK = (c, j) => (c + 5 * Math.floor(j / 5)) * 5 + j % 5;
 // After the five written chapters the tins go on, and their keepsakes are assembled
@@ -1328,6 +1382,7 @@ function makeNotes(from) {
 let JR = 100, jarN = 4, JX = 1365, JY = 530;   // the middle of the jars
 const TIN = { x: 0, y: 0, r: 215 }, LID = { x: 0, y: 0 }, SHELF = { x: 0, y: 0, dx: 0, dy: 0 };
 const JARS = [];
+let jarPerm = null;      // a trial may put the jars in another order: jar i stands in place jarPerm[i]
 // Everything on the table has a slot of its own, with a margin round it; nothing is placed by eye.
 const EDGE = 24, MAT = { hw: 198, hh: 206 };            // table margin; half the largest mat, with its shadow
 const MB = { r: 122, b: 54, t: 10, k: 1 };                    // the Menu button, in table units
@@ -1359,6 +1414,7 @@ function layoutJars() {
   JX = Math.round((A.x0 + A.x1) / 2); JY = Math.round((A.y0 + A.y1) / 2);
   JARS.length = 0;
   pts.forEach(([x, y]) => JARS.push({ x: Math.round(JX + x - 13), y: Math.round(JY + y - 6) }));   // -13, -6: the reach is lopsided
+  if (jarPerm && jarPerm.length === n) { const at = JARS.slice(); jarPerm.forEach((to, i) => { JARS[i] = at[to]; }); }
 }
 // height the note needs at width w: a title and three lines of asking, some of them wrapped
 function noteNeed(w) {
@@ -1534,7 +1590,7 @@ function buildPile(seed, tin, diff, keeps) {
         if (u < 0.026) b.w = 1 + fl(RARES.length);
         else if (u < 0.046) { b.e = 1; b.x = { t: 'btn', c: fl(5), s: fl(3), h: fl(2), m: fl(3), p: loc, f: rng3() < 0.4 ? THEMES[loc].shape : 0 }; }
         else if (u < 0.074) b.e = 2;
-        else if (u < 0.073) b.e = 3;
+        else if (u < 0.087) b.e = 3;
       }
       items.push(b);
     }
@@ -1939,7 +1995,30 @@ const LANGS = {
     raceHost: 'Send the link to a friend, then press Start.', raceWait: 'Waiting for the host to start.', raceCopy: 'Copy the link', raceGo: 'Start',
     raceLeave: 'Leave the room', raceOff: 'away', raceTitle: 'Sorted together', raceDone: (t, m) => 'The tin is empty and the button is sewn on. ' + t + ' together' + (m ? ', ' + m + ' in the wrong jar.' : ', not one in the wrong jar.'),
     raceAt: n => n + ' sorted', raceAgain: 'Another tin', raceMode: 'A shared tin is always sorted by colour.', raceBack: 'Leave the shared tin',
-    player: 'Player', nickSave: 'Save name', topWait: 'Loading today\'s table…', topErr: 'Today\'s table could not be loaded.',
+    player: 'Player', nickSave: 'Save name', topWait: 'Loading the table…', topErr: 'The table could not be loaded.',
+    trTry: (n, of) => 'attempt ' + n + '/' + of, boShort: 'Leaders', boSave: 'Save',
+    trial: 'Daily trial', trLeft: (n, of) => `trial · attempt ${n} of ${of}`, trPts: n => n + (n === 1 ? ' point' : ' points'),
+    trKinds: {
+      clock: ['Beat the clock', () => 'Every tenth right button in a row adds five seconds.'],
+      steady: ['A steady hand', () => 'The third mistake ends the attempt.'],
+      shift: ['She changes her mind', () => 'After every eight buttons the jars ask for something else. Watch the labels.'],
+      swap: ['Musical jars', () => 'After every eight buttons the jars change places.'],
+      blind: ['By heart', () => 'After six buttons the jars are covered. Remember which is which. A mistake uncovers them for one button.'],
+      dusty: ['Spring cleaning', () => 'Every button is dusty, and a dusty one is not taken. Rub it clean first.'],
+      except: ['With one exception', (what, jar) => `${what} go into the jar “${jar}”, whatever their colour.`]
+    },
+    trExc: { f: 'Fancy-shaped buttons', s: 'Large buttons', h: 'Buttons with four holes' },
+    trHow: (sec, mode) => `${sec} seconds, sorting ${mode}.`, trHowShift: sec => sec + ' seconds.', trWorth: 'A right jar is 10 points, up to 20 in a run. A wrong one takes away 5.',
+    trTries: n => n ? 'Attempts left: ' + n : 'No attempts left today', trBest: (p, m) => 'best today: ' + p + (m ? ', ' + m : ''), trDays: n => n + ' days in a row',
+    trGo: 'Start', trBack: 'Continue', trDone: 'See the result', trMode: 'The trial sets its own sorting.', trDusty: 'Rub the dust off first.', trCoat: 'The garment is whole today.',
+    trMore: '+5 seconds', trSwap: 'The jars have changed places.',
+    trTimeUp: 'Time is up.', trOut: 'That was the third mistake.', trAll: 'The whole tin!', trStats: (p, n, m) => `points: ${p} · sorted: ${n} · mistakes: ${m}`,
+    trNew: 'Your best today.', trOld: p => 'Your best today is ' + p + '.', trMedal: ['', 'bronze button', 'silver button', 'gold button'], trTo: (n, m) => `${n} more for a ${m}.`,
+    trAgain: n => 'Try again · ' + n + ' left', trShare: (d, name, p, m) => `Grandma's Button Tin, trial of ${d} “${name}”: ${p} points` + (m ? ', ' + m : ''),
+    board: 'Leaderboards', boTabs: { trial: 'Today’s trial', week: 'Trials this week', daily: 'Tin of the day', total: 'All time' },
+    boNone: { trial: 'Nobody has played today’s trial yet.', week: 'No trials this week yet.', daily: 'Nobody has finished today’s tin yet.', total: 'Nobody is here yet.' },
+    boVal: { trial: v => String(v), week: (v, x) => v + ' · ' + x + (x === 1 ? ' day' : ' days'), daily: (v, x) => v + (x ? ' · ' + x + ' ✗' : ''), total: v => v + ' buttons' },
+    boMe: (me, n, v) => `your place: ${me} of ${n} · ${v}`, boNot: { trial: 'You have not played today’s trial.', week: 'You have no trials this week.', daily: 'You have not finished today’s tin.', total: 'Sort a button to get in.' },
     accIn: 'Sign in with Google to save progress', accOut: n => '☁ ' + n + ' · sign out', accWait: 'Account…',
     accOk: 'Progress is saved to your account.', accBusy: 'Saving…', accErr: 'Could not reach the account. Progress is still saved on this device.',
     accFail: 'Sign-in did not go through.', accGot: 'Progress loaded from your account.',
@@ -2000,6 +2079,8 @@ const LANGS = {
       'About one button in forty is a rare one, with a picture on it. It is sorted like any other and is kept in the album. Now and then two buttons come out stuck together (' + TAP.toLowerCase() + ' to pull them apart; the second waits its turn), one rolls off the mat, or the cat bats it away (' + TAP.toLowerCase() + ' it to bring it back).',
       'In the labelled modes, buttons put in the right jar one after another make a run: each click rings a little higher, and every tenth gets a flourish. A wrong jar ends the run.',
       'The tin of the day in the menu is the same for everyone on that date: sorted by colour, two buttons to find. When it is empty you see your time and mistakes and can copy them for a friend. Your ordinary game is kept as it was.',
+      'The daily trial in the menu is two minutes with a condition of its own, a different one every day: the jars change places, the labels vanish, the third mistake ends the attempt. You have three attempts, everyone gets the same buttons in them, and the best one counts. The next button rolls out by itself; time starts with the first.',
+      'The leaderboards show today’s trial, the week’s trials added up, the tin of the day and buttons sorted of all time. Only the name you typed and the result go there.',
       '"Play with a friend" in the menu makes a room: send the link, and when the host presses Start everyone sorts one shared tin by colour: each button goes to whoever takes it, the jars are shared, and one of you finds and sews on the missing button. Next to your clock you see how many each friend has sorted. After the tin of the day you also see today\'s table of times; the name shown there is yours to choose.',
       'The album in the menu holds every keepsake and rare button you have found, in all games. ' + TAP + ' one to read about it. It is not cleared by a new game.',
       'Difficulty in the menu sets how many buttons the garment is missing: one, two or three. All of them must be found and put in place before you can sew, and the extra ones are hidden earlier in the tin. A change made in the middle of a tin applies from the next one.',
@@ -2019,7 +2100,30 @@ const LANGS = {
     raceHost: 'Отправьте ссылку другу и нажмите «Старт».', raceWait: 'Ждём, когда хозяин комнаты нажмёт «Старт».', raceCopy: 'Скопировать ссылку', raceGo: 'Старт',
     raceLeave: 'Выйти из комнаты', raceOff: 'отошёл', raceTitle: 'Разобрали вместе', raceDone: (t, m) => 'Жестянка пуста, пуговица пришита. Вместе за ' + t + (m ? ', мимо банки: ' + m + '.' : ', ни одной мимо банки.'),
     raceAt: n => 'разобрано: ' + n, raceAgain: 'Ещё жестянку', raceMode: 'Общую жестянку разбирают только по цвету.', raceBack: 'Выйти из общей жестянки',
-    player: 'Игрок', nickSave: 'Сохранить имя', topWait: 'Загружаю таблицу дня…', topErr: 'Таблицу дня загрузить не удалось.',
+    player: 'Игрок', nickSave: 'Сохранить имя', topWait: 'Загружаю таблицу…', topErr: 'Таблицу загрузить не удалось.',
+    trTry: (n, of) => 'попытка ' + n + '/' + of, boShort: 'Лидеры', boSave: 'Сохранить',
+    trial: 'Испытание дня', trLeft: (n, of) => `испытание · попытка ${n} из ${of}`, trPts: n => 'очки: ' + n,
+    trKinds: {
+      clock: ['Наперегонки с часами', () => 'Каждая десятая пуговица подряд добавляет пять секунд.'],
+      steady: ['Твёрдая рука', () => 'Третья ошибка заканчивает попытку.'],
+      shift: ['Бабушка передумала', () => 'После каждых восьми пуговиц банки просят другое. Следите за подписями.'],
+      swap: ['Банки пошли гулять', () => 'После каждых восьми пуговиц банки меняются местами.'],
+      blind: ['По памяти', () => 'После шести пуговиц банки накроют. Запомните, где какая. Ошибка открывает их на одну пуговицу.'],
+      dusty: ['Генеральная уборка', () => 'Все пуговицы в пыли, а пыльную банка не примет. Сначала сотрите пыль.'],
+      except: ['С одним исключением', (what, jar) => `${what} кладите в банку «${jar}», какого бы цвета они ни были.`]
+    },
+    trExc: { f: 'Фигурные пуговицы', s: 'Большие пуговицы', h: 'Пуговицы с четырьмя дырочками' },
+    trHow: (sec, mode) => `${sec} секунд, сортируем ${mode}.`, trHowShift: sec => sec + ' секунд.', trWorth: 'Верная банка — 10 очков, в серии до 20. Чужая отнимает 5.',
+    trTries: n => n ? 'Осталось попыток: ' + n : 'На сегодня попыток больше нет', trBest: (p, m) => 'лучший результат: ' + p + (m ? ', ' + m : ''), trDays: n => 'дней подряд: ' + n,
+    trGo: 'Начать', trBack: 'Продолжить', trDone: 'Посмотреть результат', trMode: 'В испытании режим задан заранее.', trDusty: 'Сначала сотрите пыль.', trCoat: 'Одежда сегодня целая.',
+    trMore: '+5 секунд', trSwap: 'Банки поменялись местами.',
+    trTimeUp: 'Время вышло.', trOut: 'Это была третья ошибка.', trAll: 'Вся жестянка!', trStats: (p, n, m) => `очки: ${p} · разобрано: ${n} · ошибок: ${m}`,
+    trNew: 'Лучший результат за сегодня.', trOld: p => 'Лучший за сегодня: ' + p + '.', trMedal: ['', 'бронзовая пуговица', 'серебряная пуговица', 'золотая пуговица'], trTo: (n, m) => `До следующей награды (${m}) не хватило: ${n}.`,
+    trAgain: n => 'Ещё попытка · осталось ' + n, trShare: (d, name, p, m) => `Бабушкина жестянка, испытание ${d} «${name}»: очки ${p}` + (m ? ', ' + m : ''),
+    board: 'Таблицы лидеров', boTabs: { trial: 'Испытание дня', week: 'Испытания недели', daily: 'Жестянка дня', total: 'За всё время' },
+    boNone: { trial: 'Сегодняшнее испытание ещё никто не прошёл.', week: 'На этой неделе испытаний ещё не было.', daily: 'Сегодняшнюю жестянку ещё никто не разобрал.', total: 'Здесь пока никого нет.' },
+    boVal: { trial: v => String(v), week: (v, x) => v + ' · дней: ' + x, daily: (v, x) => v + (x ? ' · ' + x + ' ✗' : ''), total: v => 'пуговиц: ' + v },
+    boMe: (me, n, v) => `ваше место: ${me} из ${n} · ${v}`, boNot: { trial: 'Вы ещё не проходили сегодняшнее испытание.', week: 'На этой неделе у вас нет испытаний.', daily: 'Вы ещё не разобрали сегодняшнюю жестянку.', total: 'Разберите хоть одну пуговицу, чтобы попасть сюда.' },
     accIn: 'Войти через Google, чтобы сохранять прогресс', accOut: n => '☁ ' + n + ' · выйти', accWait: 'Аккаунт…',
     accOk: 'Прогресс сохраняется в аккаунте.', accBusy: 'Сохраняю…', accErr: 'Не удалось связаться с аккаунтом. На этом устройстве всё по-прежнему сохраняется.',
     accFail: 'Войти не получилось.', accGot: 'Прогресс загружен из аккаунта.',
@@ -2080,6 +2184,8 @@ const LANGS = {
       'Примерно одна пуговица из сорока редкая, с рисунком. Она сортируется как обычная и остаётся в альбоме. Иногда две пуговицы выпадают слипшимися (нажмите, чтобы разнять; вторая подождёт своей очереди), иногда пуговица скатывается с салфетки или её сбивает лапой кот (нажмите на неё, чтобы вернуть).',
       'В режимах с подписями пуговицы, положенные подряд в свои банки, складываются в серию: каждый щелчок звучит чуть выше, а каждый десятый отмечается перезвоном. Чужая банка обрывает серию.',
       '«Жестянка дня» в меню в один и тот же день у всех одинаковая: по цвету, найти две пуговицы. Когда она опустеет, вы увидите своё время и число ошибок и сможете скопировать их для друга. Обычная игра при этом остаётся как была.',
+      '«Испытание дня» в меню — две минуты со своим условием, каждый день другим: банки меняются местами, подписи пропадают, третья ошибка заканчивает попытку. Попыток три, пуговицы в них у всех одинаковые, в зачёт идёт лучшая. Следующая пуговица выкатывается сама, а время пошло с первой.',
+      '«Таблицы лидеров» показывают испытание дня, сумму очков за неделю, жестянку дня и сколько пуговиц разобрано за всё время. Туда попадают только имя, которое вы написали, и результат.',
       '«Играть с другом» в меню создаёт комнату: отправьте ссылку, и когда хозяин нажмёт «Старт», все разбирают одну общую жестянку по цвету: каждая пуговица достаётся тому, кто её взял, банки общие, а потерянную пуговицу находит и пришивает кто-то один. Рядом с часами видно, сколько разобрал каждый. После жестянки дня показывается таблица времени за сегодня; имя в ней вы выбираете сами.',
       'В альбоме в меню лежат все найденные памятные вещицы и редкие пуговицы, из всех игр. Нажмите на любую, чтобы прочитать о ней. Новая игра альбом не очищает.',
       'Сложность в меню задаёт, скольких пуговиц не хватает на одежде: одной, двух или трёх. Найти и приложить нужно все, только потом можно пришивать; лишние спрятаны в жестянке раньше. Если сменить сложность посреди жестянки, она начнёт действовать со следующей.',
@@ -2268,11 +2374,14 @@ const paw = { p: 0, fx: 0, fy: 0, tx: 0, ty: 0 };
 const li = () => settings.lang === 'ru' ? 0 : 1;
 
 // The album is kept apart from the game: everything ever found, in every game.
-let A = { keeps: [], rare: {}, notes: 0, best: 0, daily: {} };
+let A = { keeps: [], rare: {}, notes: 0, best: 0, daily: {}, trial: {}, total: 0 };
 try {
   const a = JSON.parse(localStorage.getItem(ALB_KEY));
-  if (a && Array.isArray(a.keeps)) { A = Object.assign(A, a); A.rare = A.rare || {}; A.daily = A.daily || {}; }
+  if (a && Array.isArray(a.keeps)) { A = Object.assign(A, a); A.rare = A.rare || {}; A.daily = A.daily || {}; A.trial = A.trial || {}; }
+  A.total = Math.max(A.total || 0, +localStorage.getItem(TOT_KEY) || 0);
 } catch (e) {}
+// buttons sorted ever, in every kind of game; kept in a small record of its own, since the album is big to write
+function sortedOne() { S.sorted++; A.total++; try { localStorage.setItem(TOT_KEY, String(A.total)); } catch (e) {} }
 function saveAlbum() { try { localStorage.setItem(ALB_KEY, JSON.stringify(A)); } catch (e) {} touched(); }
 const keepId = it => it.g ? 'g' + it.g.join('.') : 'k' + it.k;
 function albumAdd(it, tin, quiet) {
@@ -2312,12 +2421,106 @@ function dailyState() {
   return { v: 1, seed: h & 0x7fffffff, next: 0, cur: null, jars: [[], [], [], [], []], mode: 'color', placed: false, sewn: false,
            tin: 6 + h % 45, sorted: 0, keptTotal: 0, time: 0, diff: 2, found: 0, streak: 0, miss: 0, daily: d };
 }
+// The daily trial: two minutes with a condition of its own. Its kind, sorting and buttons follow from the
+// date, so everyone gets the same; each of the three attempts has its own buttons. The best attempt counts.
+const TR_KINDS = ['clock', 'steady', 'shift', 'swap', 'blind', 'dusty', 'except'], TR_SEC = 120, TR_TRIES = 3, TR_STEP = 8;
+const TR_MEDAL = [300, 550, 800];
+const trMedal = p => TR_MEDAL.filter(x => p >= x).length;
+function shuffled(n, rng) {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function trialOf(day) {
+  const n = Math.round(Date.parse(day + 'T00:00:00Z') / 864e5) + 3, week = Math.floor(n / 7);   // + 3: weeks begin on Monday
+  const kind = TR_KINDS[shuffled(7, mulberry32(hashStr('week ' + week)))[n - week * 7]];       // all seven kinds, once a week each
+  const rng = mulberry32(hashStr('trial of ' + day)), pick = a => a[Math.floor(rng() * a.length)];
+  const mode = kind === 'shift' || kind === 'except' || kind === 'blind' ? 'color' : pick(['color', 'color', 'size', 'material']);
+  const T = { day, kind, mode, tin: 6 + Math.floor(rng() * 45) };
+  if (kind === 'except') T.exc = { k: pick(['f', 's', 'h']), jar: Math.floor(rng() * 5) };
+  return T;
+}
+const trialRule = T => L.trKinds[T.kind][1](T.exc && L.trExc[T.exc.k], T.exc && L.labels.color[T.exc.jar]);
+const trialHow = T => T.kind === 'shift' ? L.trHowShift(TR_SEC) : L.trHow(TR_SEC, L.modes[T.mode]);
+const trialRec = d => A.trial[d] || { p: 0, n: 0 };
+function trialState(T, attempt) {
+  return { v: 1, seed: hashStr('trial of ' + T.day + ' #' + attempt) & 0x7fffffff, next: 0, cur: null, jars: Array.from({ length: MODES[T.mode].n }, () => []),
+           mode: T.mode, placed: true, sewn: true, tin: T.tin, sorted: 0, keptTotal: 0, time: 0, diff: 1, found: 1, streak: 0, miss: 0,
+           keeps: [], notes: [], trial: T, attempt, left: TR_SEC, pts: 0, peek: false, over: false };
+}
+// only plain buttons: no keepsakes, no garment button, nothing rare or stuck, so that luck plays no part
+function trialPile(p) {
+  const rng = mulberry32(S.seed ^ 0x6a09e667), n = k => Math.floor(rng() * k), loc = locOf(), shape = THEMES[loc].shape;
+  let last = -1;
+  p.items = p.items.map(() => {
+    let c = n(5); if (c === last) c = n(5);
+    last = c;
+    return { t: 'btn', c, s: n(3), h: n(2), m: n(3), p: loc, f: rng() < 0.4 ? shape : 0 };
+  });
+}
+const trialCovered = () => !!S.trial && S.trial.kind === 'blind' && S.sorted >= 6 && !S.peek && !S.over;
+function trialJar(it) {
+  const e = S.trial.exc;
+  if (e && (e.k === 'f' ? it.f : e.k === 's' ? it.s === 2 : it.h === 1)) return e.jar;
+  return jarFor(MODES[S.mode], it);
+}
+function trialRight() {
+  const T = S.trial;
+  S.pts += 10 + Math.min(10, S.streak - 1);
+  S.peek = false;
+  if (T.kind === 'clock' && S.streak % 10 === 0) { S.left += 5; say(L.trMore, 2); }
+  if (S.next >= TOTAL) { trialOver(L.trAll); return; }
+  if (S.sorted % TR_STEP === 0) {
+    const step = S.sorted / TR_STEP;
+    if (T.kind === 'shift') {
+      const keyed = ['color', 'holes', 'size', 'material', 'shape'], order = shuffled(5, mulberry32(hashStr('shift ' + T.day))).map(i => keyed[i]);
+      if (order[0] !== 'color') order.splice(0, 0, order.splice(order.indexOf('color'), 1)[0]);   // the first one is always by colour
+      S.mode = order[step % 5]; wantXfade = true; regroupJars();
+      say(L.modes[S.mode] + '!', 3); chime();
+    } else if (T.kind === 'swap') {
+      const was = jarPerm || JARS.map((_, i) => i), rng = mulberry32(S.seed ^ (step * 0x9e3779b1));
+      let p = shuffled(jarN, rng);
+      while (p.every((v, i) => v === was[i])) p = shuffled(jarN, rng);
+      jarPerm = p; wantXfade = true; layoutJars(); dirty = true;
+      say(L.trSwap, 2.5); thump();
+    }
+  }
+  drawNext();   // the next one comes by itself
+}
+function trialWrong() {
+  S.streak = 0; S.miss++; S.pts = Math.max(0, S.pts - 5); S.peek = true;
+  if (S.trial.kind === 'steady' && S.miss >= 3) trialOver(L.trOut);
+}
+function trialOver(why) {
+  if (S.over) return;
+  S.over = true; S.why = why; S.left = Math.max(0, S.left);
+  if (cur) killTweens(cur);
+  cur = null; activePtr = null; clearTimeout(holdTimer);
+  dirty = true; caption.t = 0;
+  trialKeep();
+  kettleSound();
+  const mine = S;
+  after(0.8, () => { if (S === mine) showTrialResult(); });
+}
+function trialKeep() {   // an attempt that was left halfway counts with what it had
+  const d = S.trial.day, r = trialRec(d);
+  S.isBest = S.pts > r.p;
+  A.trial[d] = { p: Math.max(r.p, S.pts), n: Math.max(r.n, S.attempt) };
+  saveAlbum();
+}
+function trialDays() {   // days in a row up to today; today itself may still be ahead
+  const prevDay = d => new Date(Date.parse(d + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
+  let d = today(), n = 0;
+  if (!A.trial[d]) d = prevDay(d);
+  while (A.trial[d]) { n++; d = prevDay(d); }
+  return n;
+}
 const live = () => hasSave || !!S.daily;   // is there a game worth saving
 
 function save() {
   S.cur = cur ? { dust: +cur.dust.toFixed(2), e: cur.stuck ? 1 : wait ? 2 : cur.extra ? 3 : 0 } : null;
   if (acc.adopting) return;
-  if (S.race) return;   // a shared tin is not kept here; the room knows where it stands
+  if (S.race || S.trial) return;   // a shared tin is not kept here; the room knows where it stands. A trial is played in one go
   const key = S.daily ? DAILY_KEY : SAVE_KEY, str = JSON.stringify(S);
   try {
     const same = localStorage.getItem(key) === str;
@@ -2344,7 +2547,7 @@ const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
 const progressOf = s => { const o = parse(s); return o ? (o.tin || 1) * 1000 + (o.next || 0) : 0; };
 function mergeAlbum(a, b) {
   if (!b || !Array.isArray(b.keeps)) return a;
-  const out = { keeps: [], rare: {}, notes: Math.max(a.notes || 0, b.notes || 0), best: Math.max(a.best || 0, b.best || 0), daily: {} };
+  const out = { keeps: [], rare: {}, notes: Math.max(a.notes || 0, b.notes || 0), best: Math.max(a.best || 0, b.best || 0), daily: {}, trial: {}, total: Math.max(a.total || 0, b.total || 0) };
   const seen = {};
   for (const k of a.keeps.concat(b.keeps)) {
     if (!k || !k.id) continue;
@@ -2353,6 +2556,7 @@ function mergeAlbum(a, b) {
   }
   for (const r of [a.rare || {}, b.rare || {}]) for (const k in r) out.rare[k] = Math.max(out.rare[k] || 0, r[k]);
   Object.assign(out.daily, b.daily || {}, a.daily || {});
+  for (const t of [b.trial || {}, a.trial || {}]) for (const d in t) { const o = out.trial[d] || { p: 0, n: 0 }; out.trial[d] = { p: Math.max(o.p, t[d].p || 0), n: Math.max(o.n, t[d].n || 0) }; }
   return out;
 }
 const accUrl = () => (FIREBASE.api || 'https://firestore.googleapis.com/v1') + '/projects/' + FIREBASE.projectId +
@@ -2502,10 +2706,12 @@ function setup() {
   if (typeof S.found !== 'number') S.found = S.placed ? S.diff : 0;
   if (!storyTin() && !Array.isArray(S.keeps)) S.keeps = genKeeps(S.tin, S.daily || S.race ? mulberry32(S.seed ^ 0x51ed270b) : null);
   pile = buildPile(S.seed, S.tin, S.diff, keepsArg());
+  if (S.trial) trialPile(pile);
+  jarPerm = S.trial && S.trial.kind === 'blind' ? shuffled(5, mulberry32(S.seed ^ 0x1f83d9ab)) : null;   // by heart, but not by habit
   S.streak = S.streak || 0; S.miss = S.miss || 0;
   if (!Array.isArray(S.notes)) S.notes = makeNotes(Math.max(0, S.next - (S.cur ? 1 : 0)));
   // whatever this game has already found belongs in the album
-  if (!S.daily && !S.race) storyRounds().forEach((n, c) => { for (let j = 0; j < n * 5 && j < STORY_ROUNDS * 5; j++) albumAdd({ k: storyK(c, j) }, c + 1 + 5 * Math.floor(j / 5), true); });
+  if (!S.daily && !S.race && !S.trial) storyRounds().forEach((n, c) => { for (let j = 0; j < n * 5 && j < STORY_ROUNDS * 5; j++) albumAdd({ k: storyK(c, j) }, c + 1 + 5 * Math.floor(j / 5), true); });
   KEEP_POS.forEach(p => { if (p < S.next - (S.cur ? 1 : 0)) albumAdd(pile.items[p], S.tin, true); });
   saveAlbum();
   // older saves stored jar buttons as pile indexes; give each its own design
@@ -2518,7 +2724,7 @@ function setup() {
   if (typeof S.time !== 'number') S.time = 0;
   if (S.sorted === undefined) S.sorted = S.jars.reduce((n, j) => n + j.length, 0);
   if (S.keptTotal === undefined) S.keptTotal = KEEP_POS.filter(p => p < S.next - (S.cur ? 1 : 0)).length;
-  if (S.next >= TOTAL && !S.cur && S.sewn && !S.daily && !S.race) rollTin();   // closed on an empty tin
+  if (S.next >= TOTAL && !S.cur && S.sewn && !S.daily && !S.race && !S.trial) rollTin();   // closed on an empty tin
   if (S.jars.length !== MODES[S.mode].n) regroupJars();
   else { jarN = S.jars.length; layoutJars(); }
   tweens.length = 0; ripples.length = 0; xfade.a = 0;
@@ -2535,7 +2741,7 @@ function setup() {
     if (e === 2) wait = { item: base.x, x: WAIT.x, y: WAIT.y, R: waitR(base.x), rot: 2.2, dust: 0.6 };
   }
 }
-const keptCount = () => KEEP_POS.filter(p => p < S.next && !(cur && cur.idx === p)).length;
+const keptCount = () => S.trial ? 0 : KEEP_POS.filter(p => p < S.next && !(cur && cur.idx === p)).length;
 const remaining = () => TOTAL - S.next;
 function say(text, sec) { caption.text = Array.isArray(text) ? text[rnd(text.length)] : text; caption.sub = ''; caption.sel = -1; caption.t = caption.t0 = sec || 4; }
 // kept keepsakes on the shelf can be tapped to read them again
@@ -2554,7 +2760,7 @@ function showKept(n) {
 
 // ---------------------------------------------------------------- play actions
 function drawNext() {
-  if (cur || S.next >= TOTAL) return;
+  if (cur || S.next >= TOTAL || S.over) return;
   if (S.race) {   // a shared tin: the room hands out the next button
     if (Date.now() < race.startLocal || race.finished) return;
     if (Date.now() - race.taking > 2500) { race.taking = Date.now(); raceSend({ t: 'take' }); }
@@ -2565,7 +2771,8 @@ function drawNext() {
 function takeItem() {
   const idx = S.next++, it = pile.items[idx], p = pile.pos[idx];
   let dust = 0;
-  if (it.t === 'coat') dust = 1;
+  if (S.trial) dust = S.trial.kind === 'dusty' ? 0.8 : 0;
+  else if (it.t === 'coat') dust = 1;
   else if (it.t === 'btn' && Math.random() < 0.75) dust = 0.5 + Math.random() * 0.5;
   const c = cur = { idx, item: it, x: TIN.x + p.x, y: TIN.y + p.y, R: pileR(it), rot: p.rot, dust, state: 'anim', tilt: 0,
                     stuck: it.e === 1 ? it.x : null, extra: false };
@@ -2573,6 +2780,7 @@ function takeItem() {
   tween(c, { x: CX, y: CY, rot: (Math.random() - 0.5) * 0.6 }, 0.55, () => {
     c.state = 'idle';
     if (it.t === 'keep') chime();
+    else if (S.trial) return;
     else if (idx === 0) say(MODES[S.mode].key ? L.hintMode : L.hint, 8);
     else if (it.w) rareFound(it);
     if (c.stuck) say(L.stuck, 6);
@@ -2595,6 +2803,7 @@ function splitPair() {
 }
 // once a button is put away: the waiting one comes to the mat, or the tin is checked
 function nextUp() {
+  if (S.trial) { trialRight(); return; }
   if (!wait) { checkEmpty(); return; }
   const w = wait;
   wait = null;
@@ -2663,6 +2872,7 @@ function drop() {
 
   const at = { x: c.tx, y: c.ty };   // where the pointer holds it, not where it has glided to
   if (overCoat(at)) {
+    if (S.trial) { say(L.trCoat, 2); goHome(); return; }
     tween(c, { x: COAT.bx, y: coatSlots()[MISSING[S.diff][Math.min(S.found, S.diff - 1)]], R: COAT.br * sizeOf(it), rot: 0, tilt: 0 }, 0.34, () => {
       if (it.t === 'coat') {
         S.found++; cur = null;
@@ -2683,7 +2893,7 @@ function drop() {
     const q = S.notes.find(z => z.got < z.n && noteFits(z, it));
     if (!q) { S.miss++; say(L.noteNo, 3); goHome(); return; }
     tween(c, { x: NOTE.x + NOTE.w / 2, y: NOTE.y + NOTE.h / 2, R: 8, rot: c.rot + 2, tilt: 0 }, 0.36, () => {
-      q.got++; S.sorted++;
+      q.got++; sortedOne();
       cur = null;
       clickSound(matOf(it), sizeOf(it));
       const pur = tl(PURPOSES[q.w]);
@@ -2702,13 +2912,15 @@ function drop() {
   if (j >= 0) {
     if (it.t === 'coat') { say(L.noJar, 4); goHome(); return; }
     const key = MODES[S.mode].key;
-    if (key && jarFor(MODES[S.mode], it) !== j) { S.streak = 0; S.miss++; say(L.wrongJar, 3); goHome(); return; }
+    if (S.trial && S.trial.kind === 'dusty' && c.dust > 0.02) { say(L.trDusty, 2.5); goHome(); return; }
+    if (S.trial && trialJar(it) !== j) { say(L.wrongJar, 2); goHome(); trialWrong(); return; }
+    if (key && !S.trial && jarFor(MODES[S.mode], it) !== j) { S.streak = 0; S.miss++; say(L.wrongJar, 3); goHome(); return; }
     const a = Math.random() * TAU, d = Math.sqrt(Math.random()) * (JR - 32);
     const tx = Math.round(Math.cos(a) * d), ty = Math.round(Math.sin(a) * d);
     tween(c, { x: JARS[j].x + tx, y: JARS[j].y + ty, R: jarR(it), rot: c.rot + (Math.random() - 0.5) * 3, tilt: 0 }, 0.34, () => {
       S.jars[j].push({ t: 'btn', c: it.c, s: it.s, h: it.h, m: it.m, p: it.p, f: it.f, x: tx, y: ty, r: +c.rot.toFixed(2), d: +c.dust.toFixed(2), w: it.w });
       if (S.jars[j].length > JAR_KEEP) S.jars[j].shift();
-      S.sorted++;
+      sortedOne();
       if (S.race) raceSend({ t: 'put', jar: j, b: { c: it.c, s: it.s, h: it.h, m: it.m, p: it.p, f: it.f, w: it.w || 0 } });
       ripple(JARS[j].x, JARS[j].y, JR);
       cur = null;
@@ -2733,7 +2945,7 @@ function drop() {
 // the tins never run out: an empty one is swapped for the next
 function checkEmpty() {
   if (rolling || S.next < TOTAL || cur || !S.sewn) return;
-  if (S.race) return;   // the room says when a shared tin is finished
+  if (S.race || S.trial) return;   // the room says when a shared tin is finished, the clock when a trial is
   if (S.daily) {   // the tin of the day ends here, with a result to compare
     const d = S.daily;
     if (A.daily[d]) return;
@@ -2793,7 +3005,7 @@ const elMenu = $('menu'), elEnd = $('end'), elMenuBtn = $('menuBtn');
 const elRules = $('rules'), bPlay = $('bPlay'), bNew = $('bNew'), vSfx = $('vSfx'), vAmb = $('vAmb'), vTk = $('vTk');
 let newArmed = false, hasSave = false;
 
-let albSel = '', endDaily = false, endRace = false, shareText = '';
+let albSel = '', endDaily = false, endRace = false, endTrial = false, shareText = '';
 const rareImgs = {};
 function rareImg(n) {
   if (!rareImgs[n]) {
@@ -2841,7 +3053,8 @@ function renderAlbum() {
 }
 // two games are kept side by side: the ordinary one and the tin of the day
 function useGame(daily) {
-  if (!S.race && !!S.daily === daily) return;
+  if (!S.race && !S.trial && !!S.daily === daily) return;
+  if (S.trial && !S.over && S.next > 0) trialKeep();
   if (S.race) raceLeave(); else if (live()) save();
   if (daily) S = loadDaily() || dailyState();
   else { S = loadSave(); hasSave = !!S; if (!S) S = freshState(); }
@@ -2850,10 +3063,84 @@ function useGame(daily) {
   if (S.daily) save();
   dirty = true;
 }
+function startTrial() {
+  const T = trialOf(today()), r = trialRec(T.day);
+  if (r.n >= TR_TRIES) return;
+  if (S.race) raceLeave(); else if (S.trial && !S.over && S.next > 0) trialKeep(); else if (live()) save();
+  A.trial[T.day] = { p: r.p, n: r.n + 1 }; saveAlbum();   // the attempt is spent when it starts
+  S = trialState(T, r.n + 1);
+  sprites.clear(); setup(); dirty = true;
+  endTrial = false; show(elEnd, false); show($('trial'), false); closeMenu();
+}
+const trialOn = () => !!S.trial && !S.over && S.trial.day === today();
+function openTrial() { show($('trial'), true); renderTrial(); }
+function renderTrial() {
+  const T = trialOf(today()), r = trialRec(T.day), left = Math.max(0, TR_TRIES - r.n), on = trialOn(), days = trialDays();
+  $('trTitle').textContent = L.trial; $('trName').textContent = L.trKinds[T.kind][0];
+  $('trRule').textContent = trialHow(T) + ' ' + trialRule(T);
+  $('trTries').innerHTML = Array.from({ length: TR_TRIES }, (_, i) => '<i' + (i < left ? ' class="left"' : '') + '></i>').join('');
+  $('trInfo').textContent = [L.trTries(left), r.p ? L.trBest(r.p, L.trMedal[trMedal(r.p)]) : '', days > 1 ? L.trDays(days) : ''].filter(Boolean).join(' · ') + '. ' + L.trWorth;
+  $('bTrGo').textContent = on ? L.trBack : L.trGo; show($('bTrGo'), on || left > 0);
+  $('bTrBoard').textContent = L.board; show($('bTrBoard'), ONLINE); $('bTrBack').textContent = L.back;
+}
+function showTrialResult() {
+  const T = S.trial, r = trialRec(T.day), left = TR_TRIES - r.n, m = trMedal(r.p);
+  endTrial = true; endDaily = endRace = false;
+  elEnd.style.animationDuration = '.6s';   // no long fade between attempts
+  endExtras(ONLINE, ONLINE);
+  if (ONLINE) loadTrialTop();
+  shareText = L.trShare(T.day, L.trKinds[T.kind][0], r.p, L.trMedal[m]);
+  $('endTitle').textContent = S.why;
+  $('endStats').textContent = L.trStats(S.pts, S.sorted, S.miss);
+  $('endLine').textContent = (S.isBest ? L.trNew : L.trOld(r.p)) + ' ' + (m < 3 ? L.trTo(TR_MEDAL[m] - r.p, L.trMedal[m + 1]) : L.trMedal[3][0].toUpperCase() + L.trMedal[3].slice(1) + '!');
+  $('bKeep').textContent = L.toMenu; $('bAgain').textContent = L.trAgain(left); $('bCopy').textContent = L.copy;
+  show($('bAgain'), left > 0 && T.day === today()); show($('bCopy'), true);
+  show(elEnd, true); show(elMenuBtn, false);
+}
+async function loadTrialTop() {
+  const mine = S;
+  try {
+    const p = trialRec(S.trial.day).p, t = await boardCall('trial', S.trial.day, p);
+    if (endTrial && S === mine) $('endTop').innerHTML = t.top.map(q => `<li class="${q.me ? 'me' : ''}">${esc(q.name)} — ${q.v}</li>`).join('') + (t.me > t.top.length ? `<li class="me" value="${t.me}">${esc(nick())} — ${t.mine.v}</li>` : '') || '<li>' + esc(L.boNone.trial) + '</li>';
+  } catch (e) { if (endTrial && S === mine) $('endTop').innerHTML = '<li>' + esc(L.topErr) + '</li>'; }
+}
+// asks for a table; with v above zero, posts the player's own result first
+async function boardCall(kind, day, v) {
+  const h = {};
+  if (acc.user) h.Authorization = 'Bearer ' + await acc.user.getIdToken();
+  const q = { kind, day, guest: devId() };
+  let r;
+  if (v > 0) { h['Content-Type'] = 'application/json'; r = await fetch(API + '/board', { method: 'POST', headers: h, body: JSON.stringify(Object.assign(q, { name: nick(), v })) }); }
+  else r = await fetch(API + '/board?' + new URLSearchParams(q), { headers: h });
+  if (!r.ok) throw new Error('board ' + r.status);
+  return r.json();
+}
+const BOARDS = ['trial', 'week', 'daily', 'total'];
+const bo = { kind: 'trial', data: null, err: false, no: 0 };
+function openBoard(kind) { bo.kind = kind || bo.kind; show($('board'), true); $('boNick').value = nick(); loadBoard(); }
+async function loadBoard() {
+  const no = ++bo.no, kind = bo.kind, d = today();
+  bo.data = null; bo.err = false; renderBoard();
+  try {
+    const p = trialRec(d).p;
+    if (kind === 'week' && p > 0) await boardCall('trial', d, p);   // a result that did not get through earlier goes now
+    const t = await boardCall(kind, d, kind === 'trial' ? p : kind === 'total' ? A.total : 0);
+    if (no === bo.no) { bo.data = t; renderBoard(); }
+  } catch (e) { if (no === bo.no) { bo.err = true; renderBoard(); } }
+}
+function renderBoard() {
+  const k = bo.kind, t = bo.data, val = (v, x) => L.boVal[k](k === 'daily' ? fmtTime(v) : Number(v).toLocaleString(settings.lang), x);
+  $('boTitle').textContent = L.board; $('bBoBack').textContent = L.back; $('bBoNick').textContent = L.boSave;
+  $('boTabs').innerHTML = BOARDS.map(b => `<button class="soft${b === k ? ' on' : ''}" data-k="${b}">${esc(L.boTabs[b])}</button>`).join('');
+  $('boInfo').textContent = bo.err ? L.topErr : !t ? L.topWait : t.me ? L.boMe(t.me, t.total, val(t.mine.v, t.mine.x)) : L.boNot[k];
+  $('boList').innerHTML = !t ? '' : t.top.map((p, i) => `<li class="${p.me ? 'me' : ''}"><b>${i + 1}</b><span>${esc(p.name)}</span><em>${esc(val(p.v, p.x))}</em></li>`).join('') +
+    (t.me > t.top.length ? `<li class="me"><b>${t.me}</b><span>${esc(nick())}</span><em>${esc(val(t.mine.v, t.mine.x))}</em></li>` : '') ||
+    '<li><span>' + esc(L.boNone[k]) + '</span></li>';
+}
 function showDailyResult(d) {
   const r = A.daily[d];
   if (!r) return;
-  endDaily = true; endRace = false;
+  endDaily = true; endRace = endTrial = false; elEnd.style.animationDuration = '';
   endExtras(ONLINE, ONLINE && d === today());
   if (ONLINE) loadTop(d, d === today());
   shareText = L.dailyShare(d, fmtTime(r.t), r.m, r.n, r.of);
@@ -2866,23 +3153,28 @@ function showDailyResult(d) {
 }
 
 function refreshMenu() {
-  const progress = !S.daily && !S.race && hasSave && (S.next > 0 || S.sewn || S.tin > 1);
+  const progress = !S.daily && !S.race && !S.trial && hasSave && (S.next > 0 || S.sewn || S.tin > 1);
   const pct = v => v > 0 ? Math.round(v * 100) + '%' : L.off;
   document.title = L.title;
   if (document.documentElement) document.documentElement.lang = settings.lang;
   $('mTitle').textContent = L.title; $('mTag').textContent = L.tag;
-  $('mInfo').textContent = tl(theme().name) + (S.daily ? ' · ' + L.dailyLeft(remaining()) + ' · ⏱ ' + fmtTime(S.time)
+  $('mInfo').textContent = tl(theme().name) + (S.trial ? ' · ' + L.trLeft(S.attempt, TR_TRIES) + ' · ' + L.trPts(S.pts) : S.daily ? ' · ' + L.dailyLeft(remaining()) + ' · ⏱ ' + fmtTime(S.time)
     : progress ? ' · ' + L.left(S.tin, remaining()) + ' · ⏱ ' + fmtTime(S.time) : '');
-  bPlay.textContent = S.race ? L.raceBack : S.daily ? L.backMain : progress ? L.cont : L.play;
+  bPlay.textContent = S.race ? L.raceBack : S.daily || S.trial ? L.backMain : progress ? L.cont : L.play;
   $('bRace').textContent = L.race; show($('bRace'), ONLINE);
   if (!$('race').classList.contains('hidden')) renderRace();
   const rec = A.daily[today()], dsv = S.daily ? S : loadDaily();
   $('bDaily').textContent = L.daily + (rec ? ' ✓' : dsv && dsv.next > 0 ? ' ▸' : '');
+  const tr = trialRec(today());
+  $('bTrial').textContent = L.trial + (trialOn() ? ' ▸' : tr.n ? (tr.n >= TR_TRIES ? ' ✓ ' : ' · ') + tr.p : ': ' + L.trKinds[trialOf(today()).kind][0]);
+  $('bBoard').textContent = L.boShort; show($('bBoard'), ONLINE);
+  if (!$('trial').classList.contains('hidden')) renderTrial();
+  if (!$('board').classList.contains('hidden')) renderBoard();
   $('bAlbum').textContent = L.album + ' · ' + (A.keeps.length + Object.keys(A.rare).length);
   show(bNew, progress);
   bNew.textContent = newArmed ? L.confirmNew : L.newGame;
   $('bRules').textContent = L.rules; $('bLang').textContent = L.other;
-  $('bDiff').textContent = L.diff + ': ' + L.diffs[settings.diff - 1] + (!S.daily && S.diff !== settings.diff ? L.fromNext : '');
+  $('bDiff').textContent = L.diff + ': ' + L.diffs[settings.diff - 1] + (!S.daily && !S.trial && S.diff !== settings.diff ? L.fromNext : '');
   if (!$('album').classList.contains('hidden')) renderAlbum();
   $('bBg').textContent = L.bg + ': ' + L.bgs[settings.bg];
   show($('bAcc'), !!FIREBASE);
@@ -2920,6 +3212,21 @@ $('bDaily').addEventListener('click', () => {
   useGame(true); closeMenu();
   if (S.next === 0 && !cur && phase === 'play') { say(tl(theme().name), 7); caption.sub = L.dailyHint; }
 });
+$('bTrial').addEventListener('click', () => { audioInit(); openTrial(); });
+$('bTrBack').addEventListener('click', () => show($('trial'), false));
+$('bTrBoard').addEventListener('click', () => openBoard('trial'));
+$('bTrGo').addEventListener('click', () => {
+  audioInit();
+  if (trialOn()) { show($('trial'), false); closeMenu(); return; }
+  startTrial();
+});
+$('bBoard').addEventListener('click', () => openBoard());
+$('bBoBack').addEventListener('click', () => show($('board'), false));
+$('boTabs').addEventListener('click', e => {
+  const t = e && e.target && e.target.closest ? e.target.closest('button') : null;
+  if (t) { bo.kind = t.getAttribute('data-k'); loadBoard(); }
+});
+$('bBoNick').addEventListener('click', () => { if (setNick($('boNick').value)) loadBoard(); $('boNick').value = nick(); });
 $('bAlbum').addEventListener('click', () => { albSel = ''; show($('album'), true); renderAlbum(); });
 $('bABack').addEventListener('click', () => show($('album'), false));
 $('aBody').addEventListener('click', e => {
@@ -2952,7 +3259,7 @@ $('bBg').addEventListener('click', () => {
 });
 $('bDiff').addEventListener('click', () => {
   settings.diff = settings.diff % 3 + 1;
-  if (!S.daily && !S.race && S.next === 0 && S.found === 0 && !cur) {   // tin not started yet: applies at once
+  if (!S.daily && !S.race && !S.trial && S.next === 0 && S.found === 0 && !cur) {   // tin not started yet: applies at once
     S.diff = settings.diff;
     pile = buildPile(S.seed, S.tin, S.diff, keepsArg());
     S.notes = makeNotes(0);
@@ -2963,7 +3270,7 @@ $('bDiff').addEventListener('click', () => {
 });
 // the mode button lives on the table, next to the jars
 function cycleMode() {
-  if (S.daily || S.race) { say(S.race ? L.raceMode : L.dailyMode, 3); return; }
+  if (S.daily || S.race || S.trial) { say(S.trial ? L.trMode : S.race ? L.raceMode : L.dailyMode, 3); return; }
   S.streak = 0;
   S.mode = MODE_ORDER[(MODE_ORDER.indexOf(S.mode) + 1) % MODE_ORDER.length];
   wantXfade = true;
@@ -2983,9 +3290,10 @@ elMenuBtn.addEventListener('click', openMenu);
 window.addEventListener('keydown', e => {
   if (e.key !== 'Escape' || !elEnd.classList.contains('hidden')) return;
   if (!elRules.classList.contains('hidden')) { show(elRules, false); return; }
+  for (const id of ['board', 'trial']) if (!$(id).classList.contains('hidden')) { show($(id), false); return; }
   if (!$('race').classList.contains('hidden')) { show($('race'), false); return; }
   if (!$('album').classList.contains('hidden')) { show($('album'), false); return; }
-  if (elMenu.classList.contains('hidden')) openMenu(); else if (live()) closeMenu();
+  if (elMenu.classList.contains('hidden')) openMenu(); else if (live() || S.trial) closeMenu();
 });
 
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -2996,6 +3304,12 @@ function devId() {   // who this device is, for the table and for rooms; nothing
     for (let i = 0; i < 18; i++) d += 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)];
     lset(DEV_KEY, d);
   }
+  return d;
+}
+// rooms show their players' ids to each other, so they get one that opens nothing else
+function roomId() {
+  let d = lget(ROOM_KEY) || '';
+  if (!/^[a-z0-9]{12,32}$/.test(d)) { d = ''; for (let i = 0; i < 18; i++) d += 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(Math.random() * 36)]; lset(ROOM_KEY, d); }
   return d;
 }
 const cleanNick = s => String(s || '').replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, 16);
@@ -3035,7 +3349,7 @@ function raceLeave() {
   if (ws) try { ws.close(); } catch (e) {}
 }
 function raceConnect() {
-  const ws = race.ws = new WebSocket(API.replace(/^http/, 'ws') + '/room/' + race.code + '?id=' + devId() + '&name=' + encodeURIComponent(nick()));
+  const ws = race.ws = new WebSocket(API.replace(/^http/, 'ws') + '/room/' + race.code + '?id=' + roomId() + '&name=' + encodeURIComponent(nick()));
   ws.onmessage = e => { if (race.ws !== ws) return; const m = parse(e.data); if (!m) return; if (m.t === 'state') { race.fails = 0; raceOn(m); } else if (m.t === 'take') raceTake(m); else if (m.t === 'put') racePut(m); };
   ws.onclose = () => {
     if (race.ws !== ws) return;
@@ -3055,7 +3369,7 @@ function raceOn(m) {
     race.startLocal = Date.now() + (m.startAt - m.now);
     if (!S.race && live()) save();
     S = raceState(m.cfg); sprites.clear(); setup(); dirty = true;
-    show($('race'), false); show(elEnd, false); endRace = endDaily = false; closeMenu();
+    show($('race'), false); show(elEnd, false); endRace = endDaily = endTrial = false; closeMenu();
   } else if (!m.startAt && race.began) {     // another tin was called: back to the room
     race.began = false; race.finished = false; endRace = false;
     show(elEnd, false); useGameKeepRoom(); openMenu(); openRace();
@@ -3064,7 +3378,7 @@ function raceOn(m) {
     if (m.next > S.next) { S.next = Math.min(TOTAL, m.next); dirty = true; }   // the others have been at the pile
     if (m.sewn && !S.sewn && phase !== 'sew') { S.found = S.diff; S.placed = S.sewn = true; dirty = true; }   // someone else mended it
     // whoever had the garment's button left with it: the host finds it at the bottom of the tin
-    if (m.lost && m.host === devId() && !S.placed && !cur && phase === 'play') { S.found = S.diff; S.placed = true; say(L.theOne, 3); after(0.8, startSew); }
+    if (m.lost && m.host === roomId() && !S.placed && !cur && phase === 'play') { S.found = S.diff; S.placed = true; say(L.theOne, 3); after(0.8, startSew); }
     if (m.done && !race.finished) { race.finished = true; after(0.9, showRaceResult); }
   }
   if (endRace) showRaceResult(); else renderRace();
@@ -3105,8 +3419,8 @@ function useGameKeepRoom() {
 function showRaceResult() {
   const st = race.st;
   if (!st || !S.race) return;
-  endRace = true; endDaily = false;
-  const me = devId(), rows = st.players.slice().sort((a, b) => b.n - a.n);
+  endRace = true; endDaily = endTrial = false;
+  const me = roomId(), rows = st.players.slice().sort((a, b) => b.n - a.n);
   $('endTitle').textContent = L.raceTitle;
   $('endStats').textContent = L.raceDone(fmtTime((st.done || 0) / 1000), rows.reduce((n, p) => n + p.miss, 0));
   $('endLine').textContent = '';
@@ -3118,7 +3432,7 @@ function showRaceResult() {
 }
 function openRace() { show($('race'), true); renderRace(); }
 function renderRace() {
-  const st = race.st, inRoom = !!race.code, me = devId();
+  const st = race.st, inRoom = !!race.code, me = roomId();
   $('raTitle').textContent = L.race;
   show($('raStart'), !inRoom); show($('raLobby'), inRoom);
   $('raInfo').textContent = race.msg || (inRoom ? (st ? (st.host === me ? L.raceHost : L.raceWait) : L.raceConn) : L.raceIntro);
@@ -3163,11 +3477,11 @@ $('bRaBack').addEventListener('click', () => {
   if (S.race) useGame(false);
   renderRace(); refreshMenu();
 });
-$('bNick').addEventListener('click', () => { if (setNick($('nick').value) && endDaily) loadTop(today(), true); });
+$('bNick').addEventListener('click', () => { if (setNick($('nick').value)) { if (endDaily) loadTop(today(), true); else if (endTrial) loadTrialTop(); } });
 
 function showEnding() {
   if (S.race) { kettleSound(); checkEmpty(); return; }   // no pause in a race: the tin still has to be emptied
-  endDaily = false; endRace = false; endExtras(false, false);
+  endDaily = endRace = endTrial = false; elEnd.style.animationDuration = ''; endExtras(false, false);
   $('endTitle').textContent = L.whole(garment());
   $('endStats').textContent = L.stats(S.tin, S.sorted, S.keptTotal, fmtTime(S.time));
   $('endLine').textContent = L.endLine; $('bKeep').textContent = L.keepSorting;
@@ -3179,10 +3493,11 @@ function showEnding() {
 $('bKeep').addEventListener('click', () => {
   show(elEnd, false);
   if (endRace) { endRace = false; useGame(false); openMenu(); return; }   // out of the race
+  if (endTrial) { endTrial = false; useGame(false); openMenu(); return; }
   if (endDaily) { endDaily = false; useGame(false); openMenu(); return; }   // back from the tin of the day
   show(elMenuBtn, true); checkEmpty();
 });
-$('bAgain').addEventListener('click', () => { if (endRace) { raceSend({ t: 'again' }); return; } startNew(); show(elMenuBtn, true); });
+$('bAgain').addEventListener('click', () => { if (endRace) { raceSend({ t: 'again' }); return; } if (endTrial) { startTrial(); return; } startNew(); show(elMenuBtn, true); });
 
 // ---------------------------------------------------------------- input
 const cv = $('game'), ctx = cv.getContext('2d', { alpha: false });
@@ -3566,7 +3881,7 @@ function drawTin(g) {
   g.beginPath(); g.arc(TIN.x, TIN.y, 185, 0, TAU); g.stroke();
 
   if (!cur && S.next === 0) tag(g, L.tapTin, TIN.x, 0, 25, { disp: true, color: '#d81b72', top: LAB.top, fit: LAB.fit, id: 'label' });
-  if (S.next > 0) tag(g, remaining() > 0 ? (S.race ? L.raceLeft(remaining()) : S.daily ? L.dailyLeft(remaining()) : L.left(S.tin, remaining())) : L.empty,
+  if (S.next > 0 && !S.trial) tag(g, remaining() > 0 ? (S.race ? L.raceLeft(remaining()) : S.daily ? L.dailyLeft(remaining()) : L.left(S.tin, remaining())) : L.empty,
                       TIN.x, 0, 21, { disp: true, prog: S.next / TOTAL, top: LAB.top, fit: LAB.fit, id: 'label' });
 }
 
@@ -3581,7 +3896,13 @@ function drawJars(g) {
     }
     g.fillStyle = K.fill;
     g.beginPath(); g.arc(J.x, J.y, JR, 0, TAU); g.fill();
-    for (const b of S.jars[j]) {
+    const covered = trialCovered();
+    if (covered) {   // a cloth over the jar
+      g.fillStyle = '#f7c9da'; g.beginPath(); g.arc(J.x, J.y, JR - 3, 0, TAU); g.fill();
+      g.strokeStyle = 'rgba(216,27,114,.55)'; g.lineWidth = 3; g.setLineDash([10, 8]);
+      g.beginPath(); g.arc(J.x, J.y, JR - 18, 0, TAU); g.stroke(); g.setLineDash([]);
+      g.font = `${JR * 0.7}px ${DISP}`; g.fillStyle = '#d81b72'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', J.x, J.y);
+    } else for (const b of S.jars[j]) {
       const d = Math.hypot(b.x, b.y), k = d > JR - 32 ? (JR - 32) / d : 1;   // scattered for a bigger jar: pull it in
       drawItem(g, b, J.x + b.x * k, J.y + b.y * k, jarR(b), b.r, b.d * 0.7, false);
     }
@@ -3595,7 +3916,7 @@ function drawJars(g) {
       g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 4;
       g.beginPath(); g.arc(J.x, J.y, JR - 9, -2.6, -1.7); g.stroke();
     }
-    if (MODES[S.mode].key) {   // label pill on the lower rim
+    if (MODES[S.mode].key && !covered) {   // label pill on the lower rim
       const lab = L.labels[S.mode][j], hgt = 18 * Math.min(TS, 1.3) * 1.7, y = J.y + JR - 2;
       let px = 18 * Math.min(TS, 1.3);
       g.font = `bold ${px}px Georgia, 'Times New Roman', serif`;
@@ -3676,7 +3997,7 @@ function drawCoat(g) {
 
 // grandma's note: a slip of ruled paper with what she needed
 function drawNote(g) {
-  if (!S.notes || !S.notes.length) return;
+  if (!S.trial && (!S.notes || !S.notes.length)) return;
   const N = NOTE, cx = N.x + N.w / 2;
   g.save();
   g.translate(cx, N.y + N.h / 2); g.rotate(portrait ? 0.012 : -0.012); g.translate(-cx, -(N.y + N.h / 2));
@@ -3692,7 +4013,7 @@ function drawNote(g) {
   for (let pass = 0; pass < 3; pass++) {
     lh = px * 1.3;
     g.font = `italic ${px}px Georgia, 'Times New Roman', serif`;
-    rows = S.notes.map(q => { const fin = q.got >= q.n; return { fin, lines: wrapLines(g, fin ? '✓ ' + noteLabel(q) : noteLabel(q) + ' — ' + q.got + '/' + q.n, N.w - 48) }; });
+    rows = S.trial ? [{ fin: false, lines: wrapLines(g, trialRule(S.trial), N.w - 48) }] : S.notes.map(q => { const fin = q.got >= q.n; return { fin, lines: wrapLines(g, fin ? '✓ ' + noteLabel(q) : noteLabel(q) + ' — ' + q.got + '/' + q.n, N.w - 48) }; });
     const need = lh * (2.6 + rows.reduce((n, r) => n + r.lines.length + 0.12, 0));
     if (need <= N.h || pass === 2) break;
     px *= Math.max(0.6, 0.97 * N.h / need);
@@ -3700,7 +4021,7 @@ function drawNote(g) {
   let y = N.y + lh * 0.95;
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.font = `bold ${px}px Georgia, 'Times New Roman', serif`;
-  g.fillStyle = '#8a3a5e'; g.fillText(L.noteTitle, cx + 8, y, N.w - 44);
+  g.fillStyle = '#8a3a5e'; g.fillText(S.trial ? L.trKinds[S.trial.kind][0] : L.noteTitle, cx + 8, y, N.w - 44);
   y += lh * 1.2;
   g.font = `italic ${px}px Georgia, 'Times New Roman', serif`;
   for (const r of rows) {
@@ -3740,7 +4061,7 @@ function layBoxes() {
   add('lid', LID.x - LID.r, LID.y - LID.r, LID.x + LID.r + 5, LID.y + LID.r + 7);
   add('mat', CX - MAT.hw, CY - MAT.hh, CX + MAT.hw, CY + MAT.hh);
   add('garment', COAT.x, COAT.y, COAT.x + COAT.w + 5, COAT.y + COAT.h + 7);
-  if (S.notes && S.notes.length) add('note', NOTE.x - 3, NOTE.y - 3, NOTE.x + NOTE.w + 7, NOTE.y + NOTE.h + 9);
+  if (S.trial || (S.notes && S.notes.length)) add('note', NOTE.x - 3, NOTE.y - 3, NOTE.x + NOTE.w + 7, NOTE.y + NOTE.h + 9);
   JARS.forEach((J, i) => {
     add('jar' + i, J.x - JR - 8, J.y - JR - 8, J.x + JR + 8, J.y + JR + 8); b[b.length - 1].push('round');
     add('jar' + i + ':handle', J.x + JR - 14, J.y - 26, J.x + JR + 34, J.y + 35);
@@ -3773,7 +4094,7 @@ function drawPlayDynamic(g) {
     g.beginPath(); g.arc(r.x, r.y, r.r, 0, TAU); g.stroke();
   }
   if (S.race && race.st) {   // the others, next to the clock, and the countdown
-    const me = devId();
+    const me = roomId();
     race.st.players.filter(p => p.id !== me).slice(0, FR.n).forEach((p, i) => {
       const px = 16 * TS, tail = ' · ' + p.n + (p.on ? '' : ' · ' + L.raceOff), full = String(p.name || '');
       let name = full;
@@ -3786,9 +4107,13 @@ function drawPlayDynamic(g) {
     const left = (race.startLocal - Date.now()) / 1000;
     if (left > 0) tag(g, String(Math.ceil(left)), CX, CY, 64, { disp: true, color: '#d81b72' });
   }
-  tag(g, '⏱ ' + fmtTime(S.time) + (MODES[S.mode].key && S.streak >= 3 ? ' · ' + L.row(S.streak) : ''),
+  const hurry = !!S.trial && S.left <= 10 && S.next > 0;
+  if (S.trial && S.next > 0) tag(g, fmtTime(Math.ceil(S.left)) + ' · ' + L.trPts(S.pts), TIN.x, 0, 21,
+    { disp: true, prog: Math.min(1, S.left / TR_SEC), top: LAB.top, fit: LAB.fit, color: hurry ? '#d81b72' : undefined, id: 'label' });
+  const row = MODES[S.mode].key && S.streak >= 3 ? L.row(S.streak) : '';
+  tag(g, S.trial ? row || L.trTry(S.attempt, TR_TRIES) : '⏱ ' + fmtTime(S.time) + (row && ' · ' + row),
       CLOCK.x, CLOCK.y, 19, { plain: true, fit: CLOCK.fit, minX: CLOCK.minX, maxX: CLOCK.maxX, id: 'clock' });
-  if (!cur && remaining() > 0) {   // the tin invites a tap
+  if (!cur && remaining() > 0 && !(S.trial && S.next > 0)) {   // the tin invites a tap
     g.strokeStyle = `rgba(255,240,200,${0.35 + 0.3 * Math.sin(clock * 3)})`; g.lineWidth = 5;
     g.beginPath(); g.arc(TIN.x, TIN.y, TIN.r + 8, 0, TAU); g.stroke();
   }
@@ -3893,7 +4218,7 @@ function render() {
   const g = ctx, sew = phase === 'sew';
   // anything the still layer depends on; a change means repaint it
   const sig = [phase, S.seed, S.tin, S.next, S.sorted, S.placed, S.found, S.diff, S.sewn, settings.lang, S.mode, cur ? cur.idx : -1,
-               S.daily || '', S.race || '', S.notes ? S.notes.map(q => q.got).join('') : ''].join('|');
+               S.daily || '', S.race || '', S.trial ? S.trial.day + S.attempt + trialCovered() : '', S.notes ? S.notes.map(q => q.got).join('') : ''].join('|');
   if (dirty || sig !== lastSig) {
     dirty = false; lastSig = sig;
     if (wantXfade) {   // keep the old picture to fade out over the new one
@@ -3913,7 +4238,7 @@ function render() {
 }
 
 const playing = () => elMenu.classList.contains('hidden') && elEnd.classList.contains('hidden') &&
-  elRules.classList.contains('hidden') && $('album').classList.contains('hidden') && document.hidden !== true;
+  elRules.classList.contains('hidden') && $('album').classList.contains('hidden') && $('board').classList.contains('hidden') && $('trial').classList.contains('hidden') && document.hidden !== true;
 function fmtTime(sec) {
   const t = Math.floor(sec), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, ss = String(t % 60).padStart(2, '0');
   return h ? h + ':' + String(m).padStart(2, '0') + ':' + ss : m + ':' + ss;
@@ -3928,6 +4253,12 @@ function frame(now) {
     const before = Math.floor(S.time / 15);
     S.time += real;
     if (live() && Math.floor(S.time / 15) !== before) save();
+    if (S.trial && !S.over && S.next > 0) {
+      const was = Math.ceil(S.left);
+      S.left -= real;
+      if (S.left <= 0) trialOver(L.trTimeUp);
+      else if (S.left <= 10 && Math.ceil(S.left) !== was) clickSound(1, 0, 0.35);   // the last ten seconds can be heard
+    }
   }
   stepTweens(dt);
   if (cur && cur.state === 'drag') {
@@ -3947,10 +4278,11 @@ function frame(now) {
 S = loadSave();
 hasSave = !!S;
 if (!S) S = freshState();
+A.total = Math.max(A.total || 0, S.sorted || 0);   // games from before the count was kept
 setup();
 resize();
 openMenu();
-window.__tin = () => ({ THEMES, PALETTES, S, cur, phase, pile, stitches, caption, genKeeps, keepText, settings,
+window.__tin = () => ({ trialOf, trialJar, trialPile, trialCovered, trialDays, trialRule, TR_KINDS, bo, openBoard, today, roomId, startTrialAs: (T, n) => { S = trialState(T, n); sprites.clear(); setup(); dirty = true; }, jarPerm: () => jarPerm, THEMES, PALETTES, S, cur, phase, pile, stitches, caption, genKeeps, keepText, settings,
                         wait, A, NOTE, acc, race, raceSend, rareImg, RARES, storyOf, storyK, STORY, buildPile, roll: () => rollTin(), setup: () => setup(), renderAlbum: () => renderAlbum(), check: () => checkEmpty(), lay: () => ({ scale, W, H, TS, JR, portrait, TIN, LID, SEW, CX, CY, JARS, MODEBTN, COAT, NOTE, SHELF, WAIT, CAP, MB, boxes: layBoxes() }), say: (t, n) => say(t, n), mergeAlbum, pattern, noteFits, albumText, today });
 requestAnimationFrame(frame);
 if (ONLINE) {   // came by a friend's link: straight into the room
