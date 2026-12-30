@@ -2239,7 +2239,6 @@ function ambInit() {
     return a;
   };
   amb.mk = mk;
-  amb.tick = mk('Tick.mp3', true);
   amb.kettle = mk('Kettle.mp3', false);
   // iOS only lets a sound start later if a touch started it once: play it silently now
   const k = amb.kettle;
@@ -2259,7 +2258,7 @@ function applyAmbience() {
     for (const key of ['rain', 'fire', 'train', 'tick']) {
       const want = key === 'tick' ? onTk : on && key === settings.bg;
       if (want && !amb[key] && amb.mk) {
-        amb[key] = amb.mk(BG_FILE[key], true);
+        amb[key] = amb.mk(BG_FILE[key] || 'Tick.mp3', true);   // nothing is downloaded before it is wanted
         if (key === 'rain') amb.rain.addEventListener('error', () => { synthRain = true; applyAmbience(); });
       }
       const a = amb[key];
@@ -2557,8 +2556,9 @@ function touched() {
   lset(T_KEY, String(Date.now()));
   if (!acc.user) return;
   acc.dirty = true;
-  // sparing with the free daily writes: at most one every half minute, counted from the first unsaved change
-  if (!acc.timer) acc.timer = setTimeout(() => accPush(), (FIREBASE && FIREBASE.wait) || 30000);
+  // sparing with the free daily writes: at most one every three minutes, counted from the first unsaved change
+  // (leaving the page saves at once, and this device always has everything)
+  if (!acc.timer) acc.timer = setTimeout(() => accPush(), (FIREBASE && FIREBASE.wait) || 180000);
 }
 const parse = s => { try { return JSON.parse(s); } catch (e) { return null; } };
 const progressOf = s => { const o = parse(s); return o ? (o.tin || 1) * 1000 + (o.next || 0) : 0; };
@@ -2592,6 +2592,12 @@ async function oldCloud() {   // where saves lived before the game had its own s
     const f = (await r.json()).fields || {}, v = k => (f[k] && f[k].stringValue) || '';
     return { main: v('main'), daily: v('daily'), album: v('album'), t: +((f.t && f.t.integerValue) || 0) };
   } catch (e) { return null; }
+}
+// leaving the page saves; coming back asks the account only after half a minute away
+let hidAt = 0;
+function accSeen() {
+  if (document.hidden) { hidAt = Date.now(); if (acc.dirty) accPush(true); }
+  else if (Date.now() - hidAt > ((FIREBASE && FIREBASE.away) || 30000)) accPull();
 }
 function accSay(m) { if (m === L.accOk && Date.now() < acc.gotUntil) m = L.accGot; acc.msg = m; refreshMenu(); }
 async function accPush(keepalive) {
@@ -2671,7 +2677,7 @@ async function tgInit() {
     acc.ready = true; acc.user = { uid: TG.uid, displayName: TG.name };
     refreshMenu();
     accPull();
-    document.addEventListener('visibilitychange', () => { if (document.hidden) { if (acc.dirty) accPush(true); } else accPull(); });
+    document.addEventListener('visibilitychange', accSeen);
   } catch (e) { accSay(L.tgOld); }   // the key is two days old: the game still plays, only without the account
 }
 async function accInit() {
@@ -2691,7 +2697,7 @@ async function accInit() {
     });
     document.addEventListener('visibilitychange', () => {
       if (!acc.user) return;
-      if (document.hidden) { if (acc.dirty) accPush(true); } else accPull();
+      accSeen();
     });
   } catch (e) { acc.ready = false; }
 }
@@ -3158,21 +3164,25 @@ async function boardCall(kind, day, v) {
   if (acc.user) h.Authorization = await accAuth();
   const q = { kind, day, guest: devId() };
   let r;
-  if (v > 0) { h['Content-Type'] = 'application/json'; r = await fetch(API + '/board', { method: 'POST', headers: h, body: JSON.stringify(Object.assign(q, { name: nick(), v })) }); }
+  if (v > 0) { h['Content-Type'] = 'text/plain'; r = await fetch(API + '/board', { method: 'POST', headers: h, body: JSON.stringify(Object.assign(q, { name: nick(), v })) }); }
   else r = await fetch(API + '/board?' + new URLSearchParams(q), { headers: h });
   if (!r.ok) throw new Error('board ' + r.status);
+  if (v > 0) bo.sent[kind] = boKey(day, v);
   return r.json();
 }
+const boKey = (day, v) => [day, v, nick(), acc.user ? acc.user.uid : ''].join('|');
 const BOARDS = ['trial', 'week', 'daily', 'total'];
-const bo = { kind: 'trial', data: null, err: false, no: 0 };
+const bo = { kind: 'trial', data: null, err: false, no: 0, sent: {}, kept: {} };   // sent: results the server has; kept: tables seen in the last minute
 function openBoard(kind) { bo.kind = kind || bo.kind; show($('board'), true); $('boNick').value = nick(); loadBoard(); }
 async function loadBoard() {
   const no = ++bo.no, kind = bo.kind, d = today();
   bo.data = null; bo.err = false; renderBoard();
   try {
-    const p = trialRec(d).p;
-    if (kind === 'week' && p > 0) await boardCall('trial', d, p);   // a result that did not get through earlier goes now
+    const p = trialRec(d).p, key = boKey(d, p + '|' + A.total), k = bo.kept[kind];
+    if (k && k.key === key && Date.now() - k.at < 60000) { bo.data = k.t; renderBoard(); return; }
+    if (kind === 'week' && p > 0 && bo.sent.trial !== boKey(d, p)) await boardCall('trial', d, p);   // a result that did not get through earlier goes now
     const t = await boardCall(kind, d, kind === 'trial' ? p : kind === 'total' ? A.total : 0);
+    bo.kept[kind] = { key, t, at: Date.now() };
     if (no === bo.no) { bo.data = t; renderBoard(); }
   } catch (e) { if (no === bo.no) { bo.err = true; renderBoard(); } }
 }
@@ -3374,7 +3384,7 @@ async function loadTop(d, post) {
   try {
     let res;
     if (post && r && r.t >= 30) {
-      const h = { 'Content-Type': 'application/json' };
+      const h = { 'Content-Type': 'text/plain' };
       if (acc.user) h.Authorization = await accAuth();
       res = await fetch(API + '/score', { method: 'POST', headers: h, body: JSON.stringify({ day: d, guest: devId(), name: nick(), time: r.t, miss: r.m }) });
     } else res = await fetch(API + '/scores?day=' + d + '&me=' + devId());
@@ -3407,6 +3417,7 @@ function raceConnect() {
     race.msg = L.raceLost; renderRace();
     race.retry = setTimeout(() => { if (race.code && !race.ws) raceConnect(); }, 2500);
   };
+  ws.onopen = () => { if (race.ws === ws) race.told = ''; };   // after a break the room hears again what I hold
   ws.onerror = () => {};
 }
 function raceJoin(code) { raceLeave(); race.code = code; race.msg = ''; raceConnect(); renderRace(); }
